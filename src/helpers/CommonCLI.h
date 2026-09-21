@@ -335,7 +335,8 @@ class CommonCLI {
   uint8_t _batt_level = 0;  // hysteresis state, see BatteryIcon.h
 
   mesh::RTCClock* getRTCClock() { return _rtc; }
-  const char* advertName(bool with_loc);
+  const char* advertName(size_t budget);
+  size_t nameBudget() const;
   void savePrefs();
   void loadPrefsInt(FILESYSTEM* _fs, const char* filename);
 
