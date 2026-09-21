@@ -2,6 +2,9 @@
 
 #include <cstdint>
 #include <cmath>
+// Real Arduino.h pulls stdio in; code under test (AdvertTimeHelper) relies on
+// sprintf being available in the global namespace from this header alone.
+#include <stdio.h>
 #include "Stream.h"
 
 inline uint32_t g_mock_millis = 0;
