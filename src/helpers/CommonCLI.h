@@ -80,7 +80,8 @@ public:
   // Battery state as an icon on the advertised name (see BatteryIcon.h).
   // Off by default: it costs bytes of the name, so it has to be asked for.
   uint8_t batt_icon = 0;         // boolean
-  uint16_t batt_icon_mv = 0;     // low threshold in mV; 0 = BATT_ICON_LOW_MV
+  uint16_t batt_icon_lo = 0;     // scale bottom in mV; 0 = BATT_ICON_LO_MV
+  uint16_t batt_icon_hi = 0;     // scale top in mV;    0 = BATT_ICON_HI_MV
   // FairnessLimiter runtime tuning; 0 = use the firmware build default.
   uint8_t fair_group_cap = 0, fair_sender_cap = 0, fair_advert_cap = 0;
   uint16_t fair_group_refill_s = 0, fair_sender_refill_s = 0, fair_advert_refill_s = 0;
@@ -184,7 +185,8 @@ private:
       def("adc_mult", _parent->adc_multiplier);
       def("pwr_sav_en", _parent->powersaving_enabled);
       def("bicon", _parent->batt_icon);
-      def("bicon_mv", _parent->batt_icon_mv);
+      def("bicon_lo", _parent->batt_icon_lo);
+      def("bicon_hi", _parent->batt_icon_hi);
     }
   public:
     PowerPrefs(NodePrefs* parent) : _parent(parent) { }
@@ -330,7 +332,7 @@ class CommonCLI {
   // Name handed to AdvertDataBuilder, which keeps the pointer until encodeTo();
   // it has to outlive buildAdvertData(), hence a member and not a local.
   char _adv_name[sizeof(NodePrefs::node_name) + 8];
-  bool _batt_low = false;   // hysteresis state, see BatteryIcon.h
+  uint8_t _batt_level = 0;  // hysteresis state, see BatteryIcon.h
 
   mesh::RTCClock* getRTCClock() { return _rtc; }
   const char* advertName(bool with_loc);
