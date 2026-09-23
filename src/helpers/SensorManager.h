@@ -43,6 +43,7 @@ public:
   virtual const char* getSettingValue(int i) const { return NULL; }
   virtual bool setSettingValue(const char* name, const char* value) { return false; }
   virtual LocationProvider* getLocationProvider() { return NULL; }
+  virtual bool isGPSDetected() const { return false; }
 
   // Asked for when someone with LOCATION permission requests telemetry, so a
   // duty-cycled receiver does not answer with a position that is up to
