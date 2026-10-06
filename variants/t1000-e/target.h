@@ -25,7 +25,6 @@ class T1000SensorManager: public SensorManager {
   uint32_t gps_awake_until = 0;  // millis the current attempt gives up at
 
   void start_gps();
-  void sleep_gps();
   void stop_gps();
   void gpsDutyLoop();
 public:
