@@ -99,7 +99,7 @@ TEST(FairnessLimiter, SenderBucketKeysOnSrcHash) {
 }
 
 TEST(FairnessLimiter, SenderHashes00AndFFAreOrdinaryBuckets) {
-    // Companions don't re-roll 0x00/0xFF identities, so these are real users.
+    // Real senders on the mesh, and every ANON_REQ with such an ephemeral key.
     FairnessLimiter fl;
     fl.refillSenderNormal();
     fl.refillSenderLow();
@@ -157,7 +157,7 @@ TEST(FairnessLimiter, SetCapZeroRestoresDefault) {
     EXPECT_EQ(fl.groupCap(), FAIRNESS_GROUP_CAP);
 }
 
-TEST(FairnessLimiter, RaisedSenderCapAllowsBiggerBurst) {
+TEST(FairnessLimiter, SetSenderCapOverridesDefault) {
     FairnessLimiter fl;
     fl.setSenderNormalCap(100);
     for (int i = 0; i < 200; i++) fl.refillSenderNormal();   // fill to the raised cap
