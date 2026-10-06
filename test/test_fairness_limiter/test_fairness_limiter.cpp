@@ -98,13 +98,18 @@ TEST(FairnessLimiter, SenderBucketKeysOnSrcHash) {
     EXPECT_EQ(fl.deniedSenderNormal(), 1u);
 }
 
-TEST(FairnessLimiter, ReservedSenderHashesAlwaysDeny) {
+TEST(FairnessLimiter, SenderHashes00AndFFAreOrdinaryBuckets) {
+    // Companions don't re-roll 0x00/0xFF identities, so these are real users.
     FairnessLimiter fl;
-    for (int i = 0; i < 5; i++) fl.refillSenderNormal();
+    fl.refillSenderNormal();
+    fl.refillSenderLow();
     Packet z = makePacket(ROUTE_TYPE_FLOOD, PAYLOAD_TYPE_TXT_MSG, {0x10, 0x00, 0, 0});
     Packet f = makePacket(ROUTE_TYPE_FLOOD, PAYLOAD_TYPE_TXT_MSG, {0x10, 0xFF, 0, 0});
-    EXPECT_FALSE(fl.allowPacket(&z));   // 0x00 reserved (Identity.cpp:56)
-    EXPECT_FALSE(fl.allowPacket(&f));   // 0xFF reserved
+    Packet a = makePacket(ROUTE_TYPE_FLOOD, PAYLOAD_TYPE_ADVERT, {0xFF, 0, 0});
+    EXPECT_TRUE(fl.allowPacket(&z));
+    EXPECT_TRUE(fl.allowPacket(&f));
+    EXPECT_TRUE(fl.allowPacket(&a));
+    EXPECT_FALSE(fl.allowPacket(&z));   // and they are still limited like any other
 }
 
 // ── advert bucket (keyed by payload[0] = pubkey first byte) ──────────────────
@@ -159,7 +164,7 @@ TEST(FairnessLimiter, RaisedSenderCapAllowsBiggerBurst) {
     Packet p = makePacket(ROUTE_TYPE_FLOOD, PAYLOAD_TYPE_TXT_MSG, {0x10, 0x22, 0, 0});
     int allowed = 0;
     for (int i = 0; i < 200; i++) if (fl.allowPacket(&p)) allowed++;
-    EXPECT_EQ(allowed, 100);                 // the new cap, not the default 30
+    EXPECT_EQ(allowed, 100);                 // the new cap, not the build default
 }
 
 // ── grid: which buckets we shed ──────────────────────────────────────────────
@@ -175,9 +180,10 @@ TEST(FairnessLimiter, GridReportsDeniedBuckets) {
     char grid[180];
     fl.formatGrid(grid, sizeof(grid));
     std::string s(grid);
-    EXPECT_NE(s.find("group(cap 20):"), std::string::npos);
+    EXPECT_NE(s.find("group(cap " + std::to_string(FAIRNESS_GROUP_CAP) + "):"), std::string::npos);
     EXPECT_NE(s.find("0f=2"), std::string::npos);   // bucket 0x0f denied twice
-    EXPECT_NE(s.find("sender(cap 30): -"), std::string::npos);  // nothing shed there
+    EXPECT_NE(s.find("sender(cap " + std::to_string(FAIRNESS_SENDER_NORMAL_CAP) + "): -"),
+              std::string::npos);                    // nothing shed there
 }
 
 TEST(FairnessLimiter, GridIsNonDestructive) {
