@@ -8,6 +8,9 @@
 #include <helpers/AutoDiscoverRTCClock.h>
 #include <helpers/ArduinoHelpers.h>
 #include <helpers/sensors/EnvironmentSensorManager.h>
+#ifdef BUDKA_LINK_RX_PIN
+  #include <helpers/sensors/BudkaLinkSensorManager.h>
+#endif
 
 #ifdef DISPLAY_CLASS
   #include <helpers/ui/NullDisplayDriver.h>
@@ -19,7 +22,11 @@
 extern XiaoNrf52Board board;
 extern WRAPPER_CLASS radio_driver;
 extern AutoDiscoverRTCClock rtc_clock;
+#ifdef BUDKA_LINK_RX_PIN
+extern BudkaLinkSensorManager sensors;
+#else
 extern EnvironmentSensorManager sensors;
+#endif
 
 bool radio_init();
 mesh::LocalIdentity radio_new_identity();
