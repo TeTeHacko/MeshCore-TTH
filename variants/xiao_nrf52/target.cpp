@@ -16,7 +16,11 @@ WRAPPER_CLASS radio_driver(radio, board);
 VolatileRTCClock fallback_clock;
 AutoDiscoverRTCClock rtc_clock(fallback_clock);
 
+#ifdef BUDKA_LINK_RX_PIN
+BudkaLinkSensorManager sensors;   // on-board sensors + a Chytra Budka on Serial1
+#else
 EnvironmentSensorManager sensors;
+#endif
 
 bool radio_init() {
   rtc_clock.begin(Wire);
