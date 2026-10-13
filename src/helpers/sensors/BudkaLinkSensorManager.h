@@ -8,7 +8,9 @@
 //   CB1 id=0a1b2c t=21.4 h=63 p=1013.2 v1=5.04 i1=0.221 w1=1.11 wh1=310.75
 //       v2=4.96 i2=0.090 w2=0.45 wh2=111.70 mot=3 up=1234*5A\r\n   (one line)
 //
-// Meters are numbered 1..BUDKA_LINK_METERS in id order on the budka. The box's
+// Meter k is the meter's position among the budka's saved BLE devices (sorted
+// by id), so it keeps its number while another meter drops out; numbers above
+// BUDKA_LINK_METERS are ignored here. The box's
 // own sensors (t/h/p/mot) take one LPP channel; meter k gets the k-th channel
 // after it.
 //
