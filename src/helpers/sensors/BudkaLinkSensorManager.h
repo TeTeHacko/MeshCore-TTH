@@ -5,7 +5,12 @@
 // The budka sends one NMEA-style line every ~30 s (firmware/main/mc_link.h in
 // the chytra-budka repo):
 //
-//   CB1 id=fbfe18 t=21.4 h=63 p=1013.2 v=5.04 i=0.221 w=1.11 wh=310.75 mot=3 up=1234*5A\r\n
+//   CB1 id=fbfe18 t=21.4 h=63 p=1013.2 v1=5.04 i1=0.221 w1=1.11 wh1=310.75
+//       v2=4.96 i2=0.090 w2=0.45 wh2=111.70 mot=3 up=1234*5A\r\n   (one line)
+//
+// Meters are numbered 1..BUDKA_LINK_METERS in id order on the budka. The box's
+// own sensors (t/h/p/mot) take one LPP channel; meter k gets the k-th channel
+// after it.
 //
 // `*XX` is the XOR of every byte between the leading 'C' and the '*'. A line
 // with a bad checksum or an unknown version is dropped whole. Keys the budka
@@ -21,6 +26,9 @@
 
 #ifndef BUDKA_LINK_BAUD
   #define BUDKA_LINK_BAUD 115200
+#endif
+#ifndef BUDKA_LINK_METERS
+  #define BUDKA_LINK_METERS 3
 #endif
 #ifndef BUDKA_LINK_STALE_MS
   #define BUDKA_LINK_STALE_MS (120UL * 1000UL)
@@ -43,13 +51,14 @@ private:
     float v = 0;
     unsigned long at = 0;   // millis() of the last update, 0 = never
   };
-  Val t, h, p, volt, amp, watt, wh;
+  Val t, h, p;
+  Val volt[BUDKA_LINK_METERS], amp[BUDKA_LINK_METERS], watt[BUDKA_LINK_METERS], wh[BUDKA_LINK_METERS];
   uint32_t mot = 0;
   bool mot_valid = false;
   unsigned long mot_at = 0;
   unsigned long last_line_ms = 0;
 
-  char line[200];
+  char line[256];
   size_t len = 0;
 
   void handleLine();
