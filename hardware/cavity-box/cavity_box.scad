@@ -5,8 +5,14 @@
 // Víko je vpředu na svislé ploše, s TPU těsněním v drážce a šrouby vně těsnění.
 // Kabel ven vývodkou PG7/M12. Tisk: MK4S, tělo a víko z PETG/ASA, těsnění z TPU.
 //
-// Montáž třemi hadicovými sponami na svislou tyč zábradlí nebo stožár.
+// Montáž třemi stahovacími pásky (UV černé nebo nerez, do 9 mm) na svislou tyč
+// libovolného průřezu. Tunely jsou zapuštěné v zádech, záda zůstávají rovná a celá.
 // Dno je trychtýř do odtokové dírky, takže kondenzát vyteče.
+//
+// Tisk bez supportu ZÁDY DOLŮ: sloupky rostou z podložky, pod přírubou je náběh 45°,
+// díry pro vývodky jsou slzy se špičkou nahoru, vstupy tunelů šikmo 45°.
+// Šrouby: víko 14x M3x8 DIN 912 A2 do zatavených vložek M3x5x5, filtr 4x M3x10
+// s podložkou (uši filtru 4,1 mm) do stejných vložek ve sloupcích.
 //
 // Osy: X = šířka, Z = nahoru, Y = hloubka (čelo/víko v y=0, záda na stožár v y=-depth).
 // Díly: part = "body" | "lid" | "gasket" | "assembly" | "open"
@@ -31,7 +37,7 @@ front_clear  = 8;    // mezi filtrem a víkem
 standoff     = 6;    // sloupky pod filtrem
 mount_dx     = 95;   // rozteč děr v rozích filtru, podélně
 mount_dz     = 51;   //   a napříč
-mount_pilot  = 2.6;  // díry ve filtru 4 mm => šroub M3; 4.0 = zalisovací matice M3
+post_d       = 10;   // sloupek kolem vložky
 
 /* [Tvar] */
 slant   = 15;   // sklon bočnic od svislice [°]
@@ -47,10 +53,10 @@ groove_d   = 2.0;
 gasket_h   = 2.6;  // ~30 % komprese
 gasket_clr = 0.25; // vůle na každé straně drážky
 
-/* [Šrouby víka, M3 samořezné] */
-screw_pilot = 2.6;
-screw_hole  = 3.4;
-screw_head  = 6.2;
+/* [Šrouby M3 a zatavené vložky M3x5x5] */
+insert_hole  = 4.3;  // pro vložku o vnějším průměru 5 mm
+insert_depth = 5.6;  // vložka 5 mm + místo na vytlačený plast
+screw_hole   = 3.4;  // průchozí díra ve víku
 
 /* [Vývody] */
 gland_hole = 12.6;  // PG7 / M12 vývodka (RF240 = 6,1 mm); SMA průchodka F-F = 6.5
@@ -58,13 +64,13 @@ gland_dz   = 0;     // posun díry proti ose SMA (0 = v ose konektoru)
 drain_hole  = 4;    // odtok kondenzátu v nejnižším bodě dna; 0 = bez
 floor_slope = 4;    // dno se ze všech stran svažuje k odtoku [°]
 
-/* [Uchycení: hadicové spony kolem tyče/stožáru] */
-clamp_w    = 14;   // šířka spony + vůle (spona 9–12 mm)
-clamp_gap  = 3.5;  // výška tunelu pro pásek
-clamp_zs   = [0.15, 0.5, 0.85];  // výšky spon jako podíl výšky krabice
-clamp_l    = 64;   // délka lišty se tunelem
-clamp_skin = 4;    // vnější stěna tunelu (nese tah spony)
-clamp_root = 2.5;  // mezi tunelem a zády krabice
+/* [Uchycení: stahovací pásky v zapuštěných tunelech] */
+tie_w     = 10;    // šířka tunelu (pásek do 9 mm)
+tie_gap   = 2.5;   // výška tunelu
+tie_zs    = [0.15, 0.5, 0.85];  // výšky tunelů jako podíl výšky krabice
+tie_l     = 60;    // délka tunelu mezi vstupy (tyč do ~60 mm)
+tie_skin  = 3;     // pod tunelem (strana k tyči)
+tie_root  = 2.5;   // nad tunelem (strana do krabice) – nese tah pásku
 
 lid_t = 3;
 $fn = 48;
@@ -76,7 +82,9 @@ need_w = filter_len + 2 * (sma_len + plug_clear); // potřeba v úrovni spodní 
 in_wb  = need_w - 2 * floor_clear * tn;       // vnitřní šířka u dna
 in_wt  = in_wb + 2 * in_h * tn;               // vnitřní šířka u stropu
 in_d   = standoff + filter_d + front_clear;
-depth  = in_d + wall;
+back_t = tie_skin + tie_gap + tie_root;       // záda s tunely
+depth  = in_d + back_t;
+in_y0  = -depth + back_t;                     // vnitřní plocha zad
 filter_zc = floor_clear + filter_h / 2;       // střed filtru (vnitřní z, dno = 0)
 
 echo(str("vnitřek: dno ", in_wb, " / strop ", in_wt, " x výška ", in_h, " x hloubka ", in_d));
@@ -117,8 +125,9 @@ sma_abs_z = floor_clear + sma_z;              // osa SMA ve vnitřních z
 module mount_post() {
     // sloupek na zadní stěně; díra jen do sloupku, ne skrz stěnu
     difference() {
-        rotate([-90, 0, 0]) cylinder(d = 9, h = standoff);
-        translate([0, 0.5, 0]) rotate([-90, 0, 0]) cylinder(d = mount_pilot, h = standoff);
+        rotate([-90, 0, 0]) cylinder(d = post_d, h = standoff);
+        translate([0, standoff - insert_depth, 0]) rotate([-90, 0, 0])
+            cylinder(d = insert_hole, h = insert_depth + 0.01);
     }
 }
 
@@ -126,19 +135,25 @@ module gland_cut(side) {
     // kolmo na zkosenou bočnici => osa míří ven a dolů
     z = sma_abs_z + gland_dz;
     x = side * (in_wb / 2 + z * tn);
-    translate([x, -depth + wall + standoff + sma_y, z])
+    translate([x, in_y0 + standoff + sma_y, z])
         rotate([0, side * (90 + slant), 0])
-            cylinder(d = gland_hole, h = 4 * wall, center = true);
+            teardrop(gland_hole, 4 * wall);
+}
+
+// válec s převisem 45° ve špičce: osa podle z, špička míří k +y (při tisku nahoru)
+module teardrop(d, h) {
+    linear_extrude(h, center = true)
+        hull() { circle(d = d); rotate(45) square(d / 2); }
 }
 
 // ---- dno jako trychtýř k odtoku ----
-drain_y = -depth + wall + in_d / 2;
+drain_y = in_y0 + in_d / 2;
 funnel_h = 8;
 
 module floor_funnel() {
     difference() {
         intersection() {
-            xz(-depth + wall, 0) trap(0);
+            xz(in_y0, 0) trap(0);
             translate([-in_wt, -depth, 0]) cube([2 * in_wt, depth, funnel_h]);
         }
         translate([0, drain_y, 0])
@@ -149,19 +164,17 @@ module floor_funnel() {
     }
 }
 
-// ---- lišty pro hadicové spony ----
-// Tunel vede vodorovně, takže spona obejme svislou tyč libovolného průřezu.
-// Záda krabice zůstanou celá, tunel je celý v liště.
-clamp_d = clamp_root + clamp_gap + clamp_skin;
-
-module clamp_bar() {
-    translate([-clamp_l / 2, -depth - clamp_d, -clamp_w / 2 - 4])
-        cube([clamp_l, clamp_d + 0.01, clamp_w + 8]);
-}
-
-module clamp_cut() {
-    translate([-clamp_l / 2 - 1, -depth - clamp_root - clamp_gap, -clamp_w / 2])
-        cube([clamp_l + 2, clamp_gap, clamp_w]);
+// ---- tunely pro stahovací pásky ----
+// Vedou vodorovně uvnitř zad, na zadní plochu vyúsťují šikmo pod 45°, takže
+// pásek do tunelu sám zajede a vyjede druhým vstupem. Interiér neprotínají.
+module tie_cut() {
+    y0 = -depth + tie_skin;
+    translate([-tie_l / 2, y0, -tie_w / 2]) cube([tie_l, tie_gap, tie_w]);
+    for (s = [-1, 1]) hull() {
+        translate([s * tie_l / 2 - 0.01, y0, -tie_w / 2]) cube([0.02, tie_gap, tie_w]);
+        translate([s * (tie_l / 2 + tie_skin) + (s > 0 ? 0 : -tie_gap), -depth - 1, -tie_w / 2])
+            cube([tie_gap, 1.01, tie_w]);
+    }
 }
 
 module body() {
@@ -169,22 +182,26 @@ module body() {
         union() {
             xz(-depth, 0) trap_r(wall);
             xz(-flange_t, 0) trap_r(wall + flange);
-            for (f = clamp_zs) translate([0, 0, f * in_h]) clamp_bar();
+            // náběh 45° pod přírubou, aby se dala tisknout zády dolů bez supportu
+            hull() {
+                xz(-flange_t - flange, -flange_t - flange + 0.01) trap_r(wall);
+                xz(-flange_t - 0.01, -flange_t) trap_r(wall + flange);
+            }
         }
-        xz(-depth + wall, 1) trap(0);
+        xz(in_y0, 1) trap(0);
         // drážka pro těsnění
         translate([0, 0.01, 0]) xz(-groove_d, 0) groove2d();
         // šrouby
         for (p = screw_pts())
-            translate([p[0], 1, p[1]]) rotate([90, 0, 0]) cylinder(d = screw_pilot, h = flange_t + 6);
+            translate([p[0], 0.01, p[1]]) rotate([90, 0, 0]) cylinder(d = insert_hole, h = insert_depth);
         for (s = [-1, 1]) gland_cut(s);
         if (drain_hole > 0)
             translate([0, drain_y, -wall - 1]) cylinder(d = drain_hole, h = wall + 2);
-        for (f = clamp_zs) translate([0, 0, f * in_h]) clamp_cut();
+        for (f = tie_zs) translate([0, 0, f * in_h]) tie_cut();
     }
     floor_funnel();
     for (x = [-1, 1], z = [-1, 1])
-        translate([x * mount_dx / 2, -depth + wall, filter_zc + z * mount_dz / 2]) mount_post();
+        translate([x * mount_dx / 2, in_y0, filter_zc + z * mount_dz / 2]) mount_post();
 }
 
 module lid() {
@@ -199,16 +216,16 @@ module gasket() { xz(-groove_d, -groove_d + gasket_h) groove2d(gasket_clr); }
 
 module filter_dummy() {
     color("silver")
-    translate([-filter_len / 2, -depth + wall + standoff, floor_clear])
+    translate([-filter_len / 2, in_y0 + standoff, floor_clear])
         cube([filter_len, filter_d, filter_h]);
     color("gold")
     for (s = [-1, 1])
-        translate([s * filter_len / 2, -depth + wall + standoff + sma_y, sma_abs_z])
+        translate([s * filter_len / 2, in_y0 + standoff + sma_y, sma_abs_z])
             rotate([0, s * 90, 0]) cylinder(d = 6.4, h = sma_len);
 }
 
-// tisk: tělo i víko čelem na podložku (rovná těsnicí plocha), těsnění z TPU naplocho
-if (part == "body")        rotate([-90, 0, 0]) body();
+// tisk: tělo zády dolů, víko těsnicí plochou dolů, těsnění z TPU naplocho
+if (part == "body")        translate([0, 0, depth]) rotate([90, 0, 0]) body();
 else if (part == "lid")    rotate([90, 0, 0]) lid();
 else if (part == "gasket") rotate([-90, 0, 0]) translate([0, groove_d, 0]) gasket();
 else {
