@@ -5,7 +5,7 @@
 // Víko je vpředu na svislé ploše, s TPU těsněním v drážce a šrouby vně těsnění.
 // Kabel ven vývodkou PG7/M12. Tisk: MK4S, tělo a víko z PETG/ASA, těsnění z TPU.
 //
-// Montáž na svislou tyč zábradlí dvěma hranatými třmeny (matice vně, v kapse lišty).
+// Montáž třemi hadicovými sponami na svislou tyč zábradlí nebo stožár.
 // Dno je trychtýř do odtokové dírky, takže kondenzát vyteče.
 //
 // Osy: X = šířka, Z = nahoru, Y = hloubka (čelo/víko v y=0, záda na stožár v y=-depth).
@@ -58,13 +58,13 @@ gland_dz   = 0;     // posun díry proti ose SMA (0 = v ose konektoru)
 drain_hole  = 4;    // odtok kondenzátu v nejnižším bodě dna; 0 = bez
 floor_slope = 4;    // dno se ze všech stran svažuje k odtoku [°]
 
-/* [Zábradlí: hranatý třmen kolem svislé tyče] */
-post_w    = 40;   // šířka tyče zábradlí (jekl) — ZMĚŘIT
-ubolt_d   = 6;    // průměr třmenu (M6)
-ubolt_zs  = [0.22, 0.78];  // výšky třmenů jako podíl výšky krabice
-bar_h     = 20;   // výška lišty pro třmen
-nut_win   = 10;   // kapsa na matici + podložku mezi lištou a zády
-bar_plate = 10;   // tloušťka lišty, kterou prochází třmen
+/* [Uchycení: hadicové spony kolem tyče/stožáru] */
+clamp_w    = 14;   // šířka spony + vůle (spona 9–12 mm)
+clamp_gap  = 3.5;  // výška tunelu pro pásek
+clamp_zs   = [0.15, 0.5, 0.85];  // výšky spon jako podíl výšky krabice
+clamp_l    = 64;   // délka lišty se tunelem
+clamp_skin = 4;    // vnější stěna tunelu (nese tah spony)
+clamp_root = 2.5;  // mezi tunelem a zády krabice
 
 lid_t = 3;
 $fn = 48;
@@ -149,27 +149,19 @@ module floor_funnel() {
     }
 }
 
-// ---- lišta pro hranatý třmen ----
-// Třmen obejme tyč zábradlí, nohy projdou lištou a matice sedí v kapse mezi lištou
-// a zády krabice. Kapsa je otevřená nahoru, dolů i do strany (klíč), záda zůstanou celá.
-leg_x  = (post_w + ubolt_d) / 2;
-bar_l  = 2 * leg_x + 32;
-bar_d  = nut_win + bar_plate;
+// ---- lišty pro hadicové spony ----
+// Tunel vede vodorovně, takže spona obejme svislou tyč libovolného průřezu.
+// Záda krabice zůstanou celá, tunel je celý v liště.
+clamp_d = clamp_root + clamp_gap + clamp_skin;
 
-module ubolt_bar() {
-    translate([-bar_l / 2, -depth - bar_d, -bar_h / 2]) cube([bar_l, bar_d + 0.01, bar_h]);
+module clamp_bar() {
+    translate([-clamp_l / 2, -depth - clamp_d, -clamp_w / 2 - 4])
+        cube([clamp_l, clamp_d + 0.01, clamp_w + 8]);
 }
 
-module ubolt_cut() {
-    for (s = [-1, 1]) {
-        // kapsa na matici, otevřená ven do strany
-        translate([s > 0 ? leg_x - 10 : -bar_l / 2 - 1, -depth - nut_win, -bar_h / 2 - 1])
-            cube([bar_l / 2 - leg_x + 11, nut_win, bar_h + 2]);
-        translate([s * leg_x, -depth - bar_d - 1, 0]) rotate([-90, 0, 0])
-            cylinder(d = ubolt_d + 0.6, h = bar_plate + 2);
-    }
-    // mělké lůžko pro tyč, ať se krabice nepootočí
-    translate([-(post_w + 1) / 2, -depth - bar_d - 1, -bar_h / 2 - 1]) cube([post_w + 1, 3, bar_h + 2]);
+module clamp_cut() {
+    translate([-clamp_l / 2 - 1, -depth - clamp_root - clamp_gap, -clamp_w / 2])
+        cube([clamp_l + 2, clamp_gap, clamp_w]);
 }
 
 module body() {
@@ -177,7 +169,7 @@ module body() {
         union() {
             xz(-depth, 0) trap_r(wall);
             xz(-flange_t, 0) trap_r(wall + flange);
-            for (f = ubolt_zs) translate([0, 0, f * in_h]) ubolt_bar();
+            for (f = clamp_zs) translate([0, 0, f * in_h]) clamp_bar();
         }
         xz(-depth + wall, 1) trap(0);
         // drážka pro těsnění
@@ -188,7 +180,7 @@ module body() {
         for (s = [-1, 1]) gland_cut(s);
         if (drain_hole > 0)
             translate([0, drain_y, -wall - 1]) cylinder(d = drain_hole, h = wall + 2);
-        for (f = ubolt_zs) translate([0, 0, f * in_h]) ubolt_cut();
+        for (f = clamp_zs) translate([0, 0, f * in_h]) clamp_cut();
     }
     floor_funnel();
     for (x = [-1, 1], z = [-1, 1])
