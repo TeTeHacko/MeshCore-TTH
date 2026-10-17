@@ -10,7 +10,8 @@
 // Dno je trychtýř do odtokové dírky, takže kondenzát vyteče.
 //
 // Tisk bez supportu ZÁDY DOLŮ: sloupky rostou z podložky, pod přírubou je náběh 45°,
-// díry pro vývodky jsou slzy se špičkou nahoru, vstupy tunelů šikmo 45°.
+// vstupy tunelů šikmo 45°. Díry pro vývodky jsou kulaté (12,6 mm vodorovně
+// většinou projde i bez supportu, jinak tree support jen tam); `gland_teardrop` = slza.
 // Šrouby: víko 14x M3x8 DIN 912 A2 do zatavených vložek M3x5x5, filtr 4x M3x10
 // s podložkou (uši filtru 4,1 mm) do stejných vložek ve sloupcích.
 //
@@ -61,6 +62,7 @@ screw_hole   = 3.4;  // průchozí díra ve víku
 /* [Vývody] */
 gland_hole = 12.6;  // PG7 / M12 vývodka (RF240 = 6,1 mm); SMA průchodka F-F = 6.5
 gland_dz   = 0;     // posun díry proti ose SMA (0 = v ose konektoru)
+gland_teardrop = false;  // true = slza bez supportu; kulatá díra líp sedí na závit vývodky
 drain_hole  = 4;    // odtok kondenzátu v nejnižším bodě dna; 0 = bez
 floor_slope = 4;    // dno se ze všech stran svažuje k odtoku [°]
 
@@ -137,7 +139,8 @@ module gland_cut(side) {
     x = side * (in_wb / 2 + z * tn);
     translate([x, in_y0 + standoff + sma_y, z])
         rotate([0, side * (90 + slant), 0])
-            teardrop(gland_hole, 4 * wall);
+            if (gland_teardrop) teardrop(gland_hole, 4 * wall);
+            else cylinder(d = gland_hole, h = 4 * wall, center = true);
 }
 
 // válec s převisem 45° ve špičce: osa podle z, špička míří k +y (při tisku nahoru)
