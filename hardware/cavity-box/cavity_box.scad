@@ -2,8 +2,9 @@
 // na stožár. Při pohledu zepředu je profil lichoběžník (dno užší než strop),
 // takže boční stěny jsou zkosené a dívají se dolů. Vývody vedou kolmo na ně,
 // tedy šikmo dolů, a kabel pod krabičkou udělá odkapovou smyčku sám.
-// Víko je vpředu na svislé ploše, s TPU těsněním v drážce a šrouby vně těsnění.
-// Kabel ven vývodkou PG7/M12. Tisk: MK4S, tělo a víko z PETG/ASA, těsnění z TPU.
+// Víko je vpředu na svislé ploše, s těsněním v drážce a šrouby vně těsnění.
+// Kabel ven průchodkou PG11 (projde jí SMA konektor, viz gland_hole). Tisk: MK4S, PETG.
+// Těsnění víka: silikon vytvrzený v drážce (TPU díl `gasket` je jen volitelný).
 //
 // Montáž třemi stahovacími pásky (UV černé nebo nerez, do 9 mm) na svislou tyč
 // libovolného průřezu. Tunely jsou zapuštěné v zádech, záda zůstávají rovná a celá.
@@ -60,7 +61,8 @@ insert_depth = 5.6;  // vložka 5 mm + místo na vytlačený plast
 screw_hole   = 3.4;  // průchozí díra ve víku
 
 /* [Vývody] */
-gland_hole = 12.6;  // PG7 / M12 vývodka (RF240 = 6,1 mm); SMA průchodka F-F = 6.5
+gland_hole = 18.6;  // PG11 (kabel 5–10 mm): SMA ~9,2 mm přes rohy projde s vyjmutou
+                    // a podélně naříznutou vložkou; PG7 = 12.5, ale konektor neprojde
 gland_dz   = 0;     // posun díry proti ose SMA (0 = v ose konektoru)
 gland_teardrop = false;  // true = slza bez supportu; kulatá díra líp sedí na závit vývodky
 drain_hole  = 4;    // odtok kondenzátu v nejnižším bodě dna; 0 = bez
