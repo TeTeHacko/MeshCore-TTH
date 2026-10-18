@@ -1697,6 +1697,13 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
   }
 
   while (*command == ' ') command++; // skip leading spaces
+#ifdef BENCH_FAULT_CMD
+  // Bench builds only (PLATFORMIO_BUILD_FLAGS=-D BENCH_FAULT_CMD): crash on
+  // purpose, to prove the hardfault record survives the reset and gets printed.
+  if (strcmp(command, "hardfault") == 0) {
+    __builtin_trap();   // UDF -> UsageFault, escalates to HardFault
+  }
+#endif
 
   if (strlen(command) > 4 && command[2] == '|') { // optional prefix (for companion radio CLI)
     memcpy(reply, command, 3);                    // reflect the prefix back
