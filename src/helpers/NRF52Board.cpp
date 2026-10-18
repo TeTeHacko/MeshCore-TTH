@@ -12,6 +12,41 @@ extern "C" {
   void retainedClockInvalidate() { g_retained_clock[0] = 0; }
 }
 #endif
+
+// CUSTOM (TeTeHacko): hardfault recorder. On a fault, save the stacked PC/LR/PSR
+// to g_hardfault_record and reset; simple_repeater/main.cpp prints it on the next
+// boot. Both halves had to move here (18. 10. 2026):
+//  - The record lived at a fixed 0x2003FFF0, the top of RAM, which is where the
+//    Adafruit bootloader's stack lands on the reset after the fault. .noinit
+//    (after .bss) survives, same as the retained clock.
+//  - The handler was a patch in the framework's utility/debug.cpp and it NEVER
+//    linked: the core is built as an archive, the startup's weak
+//    HardFault_Handler already satisfies the vector table, so the linker never
+//    pulled debug.o in (nm on any build showed only the weak symbol). An object
+//    of the application is always linked, so a strong definition here wins.
+//    debug.o would only come in with CFG_DEBUG (dbgPrintVersion() in the core's
+//    main.cpp), which would then be a duplicate symbol -- no env sets it.
+#define HARDFAULT_MAGIC 0xFA010DEB
+extern "C" {
+  uint32_t g_hardfault_record[4] __attribute__((section(".noinit")));   // magic, pc, lr, psr
+
+  void HardFault_c_handler(uint32_t* sp) {
+    g_hardfault_record[1] = sp[6];   // stacked PC
+    g_hardfault_record[2] = sp[5];   // stacked LR
+    g_hardfault_record[3] = sp[7];   // stacked xPSR
+    g_hardfault_record[0] = HARDFAULT_MAGIC;
+    NVIC_SystemReset();
+  }
+
+  __attribute__((naked)) void HardFault_Handler(void) {
+    __asm volatile(
+      "tst lr, #4            \n"
+      "ite eq                \n"
+      "mrseq r0, msp         \n"
+      "mrsne r0, psp         \n"
+      "b HardFault_c_handler \n");
+  }
+}
 #include <target.h>
 
 #include <bluefruit.h>

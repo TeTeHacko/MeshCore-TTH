@@ -739,7 +739,8 @@ void setup() {
 #if defined(NRF52_PLATFORM)
   // CUSTOM (TeTeHacko diagnostics): print the hardfault record saved by the
   // patched HardFault_Handler (framework debug.cpp) before the last reset.
-  // 16 B at the end of RAM, reserved in nrf52840_s140_v7_extrafs.ld.
+  // g_hardfault_record in .noinit (NRF52Board.cpp) -- the old fixed 0x2003FFF0 at
+  // the end of RAM was where the bootloader's stack lands on the following reset.
   // NOTE: needs MESH_DEBUG or BOOT_DIAG_DELAY_MS to be readable at all (above).
   // CUSTOM (TeTeHacko): why did this board last restart? The core latches
   // NRF_POWER->RESETREAS in init() before clearing it, and it is the only thing
@@ -764,7 +765,8 @@ void setup() {
   }
 
   {
-    volatile uint32_t* hf = (volatile uint32_t*)0x2003FFF0;
+    extern uint32_t g_hardfault_record[4];   // NRF52Board.cpp, .noinit
+    volatile uint32_t* hf = g_hardfault_record;
     if (hf[0] == 0xFA010DEB) {
       Serial.printf("!!! HARDFAULT before last reboot: PC=%08lX LR=%08lX PSR=%08lX\n",
                     (unsigned long)hf[1], (unsigned long)hf[2], (unsigned long)hf[3]);
