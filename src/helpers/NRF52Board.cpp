@@ -1,5 +1,17 @@
 #if defined(NRF52_PLATFORM)
 #include "NRF52Board.h"
+
+#if !defined(NO_RETAINED_CLOCK)
+// CUSTOM (TeTeHacko): the wall-clock record VolatileRTCClock carries across a warm
+// reset (ArduinoHelpers.h). .noinit: the startup code neither copies nor zeroes it.
+extern "C" {
+  uint32_t g_retained_clock[3] __attribute__((section(".noinit")));
+  uint8_t g_retained_clock_status = 0;
+  // `clkreboot` (CommonCLI.cpp, weak) -- otherwise the record would put the
+  // clock it is throwing away straight back after the reboot.
+  void retainedClockInvalidate() { g_retained_clock[0] = 0; }
+}
+#endif
 #include <target.h>
 
 #include <bluefruit.h>

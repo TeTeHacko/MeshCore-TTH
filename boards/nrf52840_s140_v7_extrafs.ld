@@ -32,6 +32,11 @@ MEMORY
    * demonstrated it surviving. Do not build anything new on this mechanism
    * without proving retention first, and treat a missing hardfault report as
    * "unknown" rather than "no fault happened".
+   *
+   * 18. 10. 2026: what DOES survive is the middle of RAM. The clock record now
+   * lives in .noinit (src/helpers/NRF52Board.cpp), which the linker places right
+   * after .bss -- measured on x1 (XIAO, companion): set +30 days, soft `reboot`,
+   * the clock came back +30 days. The hardfault record should move there too.
    */
   RAM (rwx) :  ORIGIN = 0x20006000, LENGTH = 0x2003FFF0 - 0x20006000
 }
