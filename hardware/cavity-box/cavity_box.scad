@@ -44,13 +44,14 @@ post_d       = 10;   // sloupek kolem vložky
 /* [Tvar] */
 slant   = 15;   // sklon bočnic od svislice [°]
 wall    = 3;
-flange  = 11;   // šířka příruby kolem otvoru (nese drážku i šrouby)
-flange_t = 6;   // tloušťka příruby (díra pro šroub)
-corner_r = 3;
+flange  = 12;   // šířka příruby kolem otvoru (nese drážku i šrouby); 12 = ~238 mm, na MK4 ještě s brimem
+flange_t = 5;   // tloušťka příruby; slepá díra pro vložku pokračuje do náběhu pod ní
+corner_r = 5;   // poloměr vnitřních rohů; ven roste s offsetem (stěna 8, příruba 20),
+                // kulaté rohy se méně odlupují od podložky a náběh má i v rohu 45°
 
 /* [Těsnění] */
-groove_off = 2.0;  // od vnitřní hrany příruby
-groove_w   = 3.0;
+groove_off = 1.5;  // od vnitřní hrany příruby
+groove_w   = 2.5;
 groove_d   = 2.0;
 gasket_h   = 2.6;  // ~30 % komprese
 gasket_clr = 0.25; // vůle na každé straně drážky
@@ -59,10 +60,11 @@ gasket_clr = 0.25; // vůle na každé straně drážky
 insert_hole  = 4.3;  // pro vložku o vnějším průměru 5 mm
 insert_depth = 5.6;  // vložka 5 mm + místo na vytlačený plast
 screw_hole   = 3.4;  // průchozí díra ve víku
+screw_off    = 7.5;  // osa šroubů od vnitřní hrany příruby; vložka musí minout drážku
 
 /* [Vývody] */
-gland_hole = 18.6;  // PG11 (kabel 5–10 mm): SMA ~9,2 mm přes rohy projde s vyjmutou
-                    // a podélně naříznutou vložkou; PG7 = 12.5, ale konektor neprojde
+gland_hole = 19.0;  // PG11 (závit 18,6 mm, tištěná díra vychází menší): SMA ~9,2 mm přes rohy
+                    // projde s vyjmutou a podélně naříznutou vložkou; PG7 = 12.5, ale konektor neprojde
 gland_dz   = 0;     // posun díry proti ose SMA (0 = v ose konektoru)
 gland_teardrop = false;  // true = slza bez supportu; kulatá díra líp sedí na závit vývodky
 drain_hole  = 4;    // odtok kondenzátu v nejnižším bodě dna; 0 = bez
@@ -92,7 +94,9 @@ in_y0  = -depth + back_t;                     // vnitřní plocha zad
 filter_zc = floor_clear + filter_h / 2;       // střed filtru (vnitřní z, dno = 0)
 
 echo(str("vnitřek: dno ", in_wb, " / strop ", in_wt, " x výška ", in_h, " x hloubka ", in_d));
-echo(str("obrys příruby: ", in_wt + 2 * (wall + flange) / cos(slant), " x ", in_h + 2 * (wall + flange)));
+echo(str("obrys příruby: ", 2 * (corner_pt(2, -corner_r)[0] + corner_r + wall + flange), " x ", in_h + 2 * (wall + flange)));
+echo(str("šrouby: vložka od drážky ", screw_off - groove_off - groove_w - insert_hole / 2,
+         ", od okraje ", flange - screw_off - insert_hole / 2));
 
 // Lichoběžník vnitřku posunutý o d ven (rovnoběžně se stěnami), dno vnitřku v z = 0.
 function trap_pts(d) = let(
@@ -101,7 +105,17 @@ function trap_pts(d) = let(
     [[-xb, -d], [xb, -d], [xt, in_h + d], [-xt, in_h + d]];
 
 module trap(d) { polygon(trap_pts(d)); }
-module trap_r(d, r = corner_r) { offset(r = r) offset(delta = -r) trap(d); }
+// Vnitřek se zaoblenými rohy a jeho rovnoběžné offsety: stěna, drážka i příruba mají
+// všude stejnou šířku a rohy se zaoblují s offsetem (ostrý offset dával v rohu převis ~56°).
+module outline(d) { offset(r = corner_r + d) offset(delta = -corner_r) trap(0); }
+
+// vrchol zaobleného rohu `outline(d)` u rohu i lichoběžníku
+function unit(v) = v / norm(v);
+function corner_pt(i, d) = let(
+    P = trap_pts(0), p = P[i],
+    u = unit(P[(i + 3) % 4] - p), v = unit(P[(i + 1) % 4] - p),
+    half = acos(u * v) / 2)
+    p + unit(u + v) * (corner_r / sin(half) - corner_r - d);
 
 // 2D v rovině XZ vytažené v hloubce od y0 do y1
 module xz(y0, y1) {
@@ -110,17 +124,18 @@ module xz(y0, y1) {
 
 // šrouby v ose příruby: rohy + středy delších hran
 function screw_pts() = let(
-    p = trap_pts(wall + flange * 0.55),
+    d = wall + screw_off,
+    p = trap_pts(d),
     mid = function(a, b) (a + b) / 2)
-    concat(p, [mid(p[0], p[1]), mid(p[2], p[3]),
+    concat([for (i = [0:3]) corner_pt(i, d)], [mid(p[0], p[1]), mid(p[2], p[3]),
                mid(p[0], mid(p[0], p[1])), mid(p[1], mid(p[0], p[1])),
                mid(p[2], mid(p[2], p[3])), mid(p[3], mid(p[2], p[3])),
                mid(p[1], p[2]), mid(p[3], p[0])]);
 
 module groove2d(clr = 0) {
     difference() {
-        trap(wall + groove_off + groove_w - clr);
-        trap(wall + groove_off + clr);
+        outline(wall + groove_off + groove_w - clr);
+        outline(wall + groove_off + clr);
     }
 }
 
@@ -158,7 +173,7 @@ funnel_h = 8;
 module floor_funnel() {
     difference() {
         intersection() {
-            xz(in_y0, 0) trap(0);
+            xz(in_y0, 0) outline(0);
             translate([-in_wt, -depth, 0]) cube([2 * in_wt, depth, funnel_h]);
         }
         translate([0, drain_y, 0])
@@ -185,15 +200,15 @@ module tie_cut() {
 module body() {
     difference() {
         union() {
-            xz(-depth, 0) trap_r(wall);
-            xz(-flange_t, 0) trap_r(wall + flange);
+            xz(-depth, 0) outline(wall);
+            xz(-flange_t, 0) outline(wall + flange);
             // náběh 45° pod přírubou, aby se dala tisknout zády dolů bez supportu
             hull() {
-                xz(-flange_t - flange, -flange_t - flange + 0.01) trap_r(wall);
-                xz(-flange_t - 0.01, -flange_t) trap_r(wall + flange);
+                xz(-flange_t - flange, -flange_t - flange + 0.01) outline(wall);
+                xz(-flange_t - 0.01, -flange_t) outline(wall + flange);
             }
         }
-        xz(in_y0, 1) trap(0);
+        xz(in_y0, 1) outline(0);
         // drážka pro těsnění
         translate([0, 0.01, 0]) xz(-groove_d, 0) groove2d();
         // šrouby
@@ -211,7 +226,7 @@ module body() {
 
 module lid() {
     difference() {
-        xz(0, lid_t) trap_r(wall + flange);
+        xz(0, lid_t) outline(wall + flange);
         for (p = screw_pts())
             translate([p[0], lid_t + 1, p[1]]) rotate([90, 0, 0]) cylinder(d = screw_hole, h = lid_t + 2);
     }
