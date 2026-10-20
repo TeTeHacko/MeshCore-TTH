@@ -63,7 +63,7 @@ screw_hole   = 3.4;  // průchozí díra ve víku
 screw_off    = 7.5;  // osa šroubů od vnitřní hrany příruby; vložka musí minout drážku
 
 /* [Vývody] */
-gland_hole = 19.0;  // PG11 (závit 18,6 mm, tištěná díra vychází menší): SMA ~9,2 mm přes rohy
+gland_hole = 18.6;  // PG11 (závit 18,4 mm): SMA ~9,2 mm přes rohy
                     // projde s vyjmutou a podélně naříznutou vložkou; PG7 = 12.5, ale konektor neprojde
 gland_dz   = 0;     // posun díry proti ose SMA (0 = v ose konektoru)
 gland_teardrop = false;  // true = slza bez supportu; kulatá díra líp sedí na závit vývodky
