@@ -2,6 +2,9 @@
 
 #include <helpers/BatteryIcon.h>
 #include <helpers/AdvertDataHelpers.h>
+// Zdroják se vkládá jako v upstream testech (test_empty_contact_slots), ne přes
+// build_src_filter -- jinak by ho test, který si ho vloží sám, měl dvakrát.
+#include "helpers/AdvertDataHelpers.cpp"
 #include <string.h>
 #include <string>
 
