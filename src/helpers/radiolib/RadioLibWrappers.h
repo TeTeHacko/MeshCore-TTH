@@ -110,6 +110,17 @@ public:
   // CUSTOM (TeTeHacko): salvage diagnostics -- see `dio1` in simple_repeater.
   int probeDio1(uint32_t* irq_out, int* dio1_level, int* probe_level);
 #endif
+
+#ifdef RADIO_DIAG
+  // CUSTOM (TeTeHacko): `radiostat` / `radiokick` -- what state is a receiver
+  // that has gone deaf actually in? See RadioLibWrappers.cpp.
+  bool diagHandleCommand(const char* command, char* reply);
+protected:
+  uint32_t _diag_last_rx_ms = 0;   // millis() of the last packet read without error
+  // Chip-side half of the snapshot: mode, IRQ, errors, pins. Default = none.
+  virtual int diagChip(char* out, int sz) { return snprintf(out, sz, " chip=n/a"); }
+public:
+#endif
 };
 
 /**
