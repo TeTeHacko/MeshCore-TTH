@@ -515,6 +515,10 @@ void SensorMesh::handleCommand(ClientInfo* from, uint32_t sender_timestamp, char
       board.setGpio(val);
     }
     sprintf(reply, "%x", board.getGpio());
+#ifdef RADIO_DIAG
+  // CUSTOM (TeTeHacko): `radiostat` / `radiokick` -- see RadioLibWrappers.cpp.
+  } else if (radio_driver.diagHandleCommand(command, reply)) {
+#endif
   } else{
     _cli.handleCommand(sender_timestamp, command, reply);  // common CLI commands
   }
