@@ -17,6 +17,7 @@
 # SCons script, not a module: `Import` and `env` are SCons builtins and
 # Import("env") has to come first, hence the file-wide ruff exemption.
 # ruff: noqa: F821, E402
+# mypy: disable-error-code="name-defined"
 Import("env")
 import re
 import subprocess
