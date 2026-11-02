@@ -657,6 +657,16 @@ bool txPwrHandleCommand(const char* command, char* reply) {
   return true;
 }
 
+#ifdef RADIO_DIAG
+// CUSTOM (TeTeHacko): `radiostat` / `radiokick` -- see RadioLibWrappers.cpp.
+// On the masts since 2. 11. 2026: mast-three came up deaf after a BLE OTA (recv 0,
+// tx_timeout 4, 17 min, a reboot fixed it), the same picture as x4 on 31. 10.
+// The next time it happens on a mast, the state is there to read.
+bool radioDiagHandleCommand(const char* command, char* reply) {
+  return radio_driver.diagHandleCommand(command, reply);
+}
+#endif
+
 #ifdef PIN_DIAG
 // CUSTOM (TeTeHacko): `dio1` -- salvage diagnostic for a node whose radio
 // transmits (a witness hears the frames) but never reports completion, i.e. the
