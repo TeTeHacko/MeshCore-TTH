@@ -43,7 +43,8 @@ twice a day; everything below is on top of that. Our code is marked
   `txpwr` with RadioLib's verdict, `i2c` bus scan, TX-failure counters in the
   status reply, reset reason printed at boot.
 * Text console over BLE next to USB ("dock-quiet": BLE stays dark while USB
-  holds DTR), persisted connection TX power (`blepwr`), `bleconn`, a
+  holds DTR), `ble on|off` saved across reboots (`RPT_BLE_DEFAULT_OFF`: starts
+  off), persisted connection TX power (`blepwr`), `bleconn`, a
   non-blocking BLE TX pump and connection parameters that hold on a weak link.
 * `RADIO_DIAG` build flag: `radiostat` / `radiokick` for an SX1262 receiver
   that stops receiving.
@@ -91,6 +92,13 @@ freshly flashed node does not need the usual round of settings:
 * repeater: the channel filter (`filter add <name>`) is built in for Public,
   `#meshcore` and `#test`, with an empty list -- it does nothing until you
   add a name.
+
+Observer variants (`*_repeater-observer-*`) of the nRF52 repeaters (XIAO,
+SenseCAP Solar, RAK4631, T1000-E, Heltec T114) add the `nodes` / `rxlog` /
+`pktlog` rings and the text console over BLE, for reading the repeater over
+BLE or USB (a repeater observer). The BLE console is **off** after flashing
+(`RPT_BLE_DEFAULT_OFF`): set your own BLE PIN and admin password first, then
+`ble on` (saved, also accepted over the mesh admin CLI).
 
 They apply only to a node with no saved settings (new, or after an erase):
 a reflash keeps whatever the node already has, and regions you removed and
