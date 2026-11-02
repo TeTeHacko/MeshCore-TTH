@@ -49,6 +49,9 @@ public:
   void setDefaultRegion(const RegionEntry* def);
   bool removeRegion(const RegionEntry& region);
   bool clear();
+  // CUSTOM (TeTeHacko): `region put <name>` for each name of a comma-separated
+  // list (flood allowed, parent = wildcard). Returns how many it put.
+  int putDefaults(const char* csv);
   void resetFrom(const RegionMap& src) { num_regions = 0; next_id = src.next_id; }
   int getCount() const { return num_regions; }
   const RegionEntry* getByIdx(int i) const { return &regions[i]; }

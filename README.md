@@ -70,6 +70,23 @@ twice a day; everything below is on top of that. Our code is marked
 * Companion: `gps duty` persists, key export / PIN gated on an unauthenticated
   USB link, bounded build-date copy. KISS modem: off-by-one in the name clamp.
 
+### Public builds: Czech mesh defaults
+
+Releases built from this repository (`pub-release`) come preset for the
+Czech mesh, following the [meshcore.cz](https://meshcore.cz/) wiki, so a
+freshly flashed node does not need the usual round of settings:
+
+* radio 869.432 MHz / 62.5 kHz / SF7 / CR5 (all builds);
+* repeater and room server: zero-hop advert off, flood advert every 25 h,
+  `af 9` (10 % duty cycle);
+* repeater: regions `cz` and `cs` next to `*` -- add your own `cz-<kraj>`
+  with `region put cz-xxx cz` + `region save`;
+* 2-byte path hashes (this fork's default).
+
+They apply only to a node with no saved settings (new, or after an erase):
+a reflash keeps whatever the node already has, and regions you removed and
+saved stay removed. Set a name, an admin password and the BLE PIN yourself.
+
 ### Build
 
 * Version stamping in every nRF52 env (`v1.18.0-tth<sha>`, `+` = dirty tree),

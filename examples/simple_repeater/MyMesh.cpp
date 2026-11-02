@@ -1344,6 +1344,9 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
 
   // defaults
   _prefs.airtime_factor = 1.0;
+#ifdef AIRTIME_FACTOR_DEFAULT   // CUSTOM (TeTeHacko): e.g. 9 = 10 % duty cycle (meshcore.cz)
+  _prefs.airtime_factor = AIRTIME_FACTOR_DEFAULT;
+#endif
   _prefs.rx_delay_base = 0.0f;   // turn off by default, was 10.0;
   _prefs.tx_delay_factor = 0.5f; // was 0.25f
   _prefs.direct_tx_delay_factor = 0.3f; // was 0.2
@@ -1463,7 +1466,18 @@ void MyMesh::begin(FILESYSTEM *fs) {
   next_fair_sender_low_refill = futureMillis(fairAdvertRefillMs());
   next_fair_group_refill = futureMillis(fairGroupRefillMs());
   // TODO: key_store.begin();
+#ifdef DEFAULT_REGIONS
+  // CUSTOM (TeTeHacko): a node that never saved regions gets DEFAULT_REGIONS
+  // (e.g. "cz,cs", meshcore.cz/regiony) -- as if `region put` each + `region
+  // save`. Once /regions2 exists the operator's list wins, removals included.
+  bool regions_saved = _fs->exists("/regions2");
+#endif
   region_map.load(_fs);
+#ifdef DEFAULT_REGIONS
+  if (!regions_saved && region_map.putDefaults(DEFAULT_REGIONS) > 0) {
+    region_map.save(_fs);
+  }
+#endif
 
   // establish default-scope
   {
