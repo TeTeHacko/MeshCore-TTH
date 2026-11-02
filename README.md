@@ -11,7 +11,7 @@ twice a day; everything below is on top of that. Our code is marked
 * **FairnessLimiter** -- token buckets on forwarded floods, keyed on the 1-byte
   ids already in the clear (channel hash, sender hash, advert origin). Port of
   Beanow's proposal [#1502](https://github.com/meshcore-dev/MeshCore/pull/1502),
-  limits re-sized from 30 days of real CZ traffic (`tools/fairness_replay.py`).
+  limits re-sized from 30 days of real CZ traffic.
   `fairness [on|off|grid|cap|refill]`; direct-routed traffic is never limited.
 * **Per-origin advert window** -- each node's flood advert forwarded at most
   once per N hours (`fairness advert <h>|clear`), ported from
@@ -70,21 +70,11 @@ twice a day; everything below is on top of that. Our code is marked
 * Companion: `gps duty` persists, key export / PIN gated on an unauthenticated
   USB link, bounded build-date copy. KISS modem: off-by-one in the name clamp.
 
-### Build, CI, tools
+### Build
 
 * Version stamping in every nRF52 env (`v1.18.0-tth<sha>`, `+` = dirty tree),
-  base version from the upstream tag.
-* `variants/tth_fleet`: our mast envs with an exact, pinned dependency set
-  (PlatformIO has no lockfile); mast images are built and signed in CI.
-* Automatic upstream merge (`.gitea/upstream-sync.sh`), lint gate for
-  `tools/` (`tools/lint.sh`: ruff, mypy, shfmt, shellcheck, yamllint, actionlint).
-* `tools/`: BLE DFU and flashing helpers, bench fleet test, power A/B, RF
-  window comparison against CoreScope, walk/trip reports, telemetry readers,
-  node id generator without path-hash collisions -- see `tools/README.md`.
+  base version from the upstream tag (`tools/build_version.py`).
 * `hardware/cavity-box`: parametric enclosure for a cavity filter on a mast.
-
-Our notes on hardware, power and RF live in `docs/` (`rf-hardware.md`,
-`power-saving.md`, `mesh-analyzer.md`, `budka-link.md`).
 
 ---
 
