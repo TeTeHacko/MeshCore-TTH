@@ -1869,6 +1869,11 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     // verdict, which `set tx` swallows. See main.cpp.
     extern bool txPwrHandleCommand(const char* command, char* reply);
     if (txPwrHandleCommand(command, reply)) return;
+#ifdef RADIO_DIAG
+    // CUSTOM (TeTeHacko): `radiostat` / `radiokick` -- see main.cpp.
+    extern bool radioDiagHandleCommand(const char* command, char* reply);
+    if (radioDiagHandleCommand(command, reply)) return;
+#endif
 #ifdef PIN_DIAG
     // CUSTOM (TeTeHacko): `dio1` — is the DIO1 IRQ line alive, and if not, which
     // END of it is broken? Salvage diagnostics, see main.cpp.
