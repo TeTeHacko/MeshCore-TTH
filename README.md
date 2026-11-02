@@ -81,7 +81,10 @@ freshly flashed node does not need the usual round of settings:
   `af 9` (10 % duty cycle);
 * repeater: regions `cz` and `cs` next to `*` -- add your own `cz-<kraj>`
   with `region put cz-xxx cz` + `region save`;
-* 2-byte path hashes (this fork's default).
+* 2-byte path hashes (this fork's default);
+* repeater: the channel filter (`filter add <name>`) is built in for Public,
+  `#meshcore` and `#test`, with an empty list -- it does nothing until you
+  add a name.
 
 They apply only to a node with no saved settings (new, or after an erase):
 a reflash keeps whatever the node already has, and regions you removed and
