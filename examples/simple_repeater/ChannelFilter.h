@@ -82,7 +82,7 @@ bool MyMesh::filterHandleCommand(const char* command, char* reply, int reply_max
     return true;
   }
 
-  strcpy(reply, "Err - filter [add|del <name>|list|clear]");
+  strcpy(reply, "Err - filter [add|del <name>|list|clear|hash|age|dryrun]");
   return true;
 }
 
@@ -107,8 +107,17 @@ bool MyMesh::filterHandleCommand(const char* command, char* reply, int reply_max
 //     stays intact.
 //   * Runtime-editable over RF admin and persisted in prefs (f_dhash/f_dhash_n),
 //     so an incident response is `filter hash add 43`, not a mast reflash.
+//
+// THROTTLE (tth #3, 2. 11. 2026): an entry may carry an interval --
+// `filter hash add 43 60` lets one packet of that byte through per 60 s and
+// drops the rest, so a chatty channel is tamed instead of cut off. The window
+// state is RAM only (first match after boot passes) and only a pass moves it;
+// see HashThrottle in src/helpers/ChannelGate.h. Interval 0 = block, as before.
+//
+// `filter dryrun on` counts every verdict of `filter` (hash, age, sender deny)
+// but forwards anyway -- the way to try a new rule on a live mast.
 
-bool MyMesh::filterHashDenied(const mesh::Packet* packet) const {
+bool MyMesh::filterHashDenied(const mesh::Packet* packet) {
   uint8_t n = _prefs.deny_hash_n;
   if (n == 0) return false;
   uint8_t type = packet->getPayloadType();
@@ -116,13 +125,25 @@ bool MyMesh::filterHashDenied(const mesh::Packet* packet) const {
   if (packet->payload_len < 1) return false;
   if (n > sizeof(_prefs.deny_hash)) n = sizeof(_prefs.deny_hash);
   for (int i = 0; i < n; i++) {
-    if (_prefs.deny_hash[i] == packet->payload[0]) return true;
+    if (_prefs.deny_hash[i] != packet->payload[0]) continue;
+    uint16_t secs = _prefs.deny_hash_secs[i];
+    if (secs != 0 && hash_throttle.pass(i, secs, millis())) {
+      filter_hash_passed++;
+      return false;
+    }
+    filter_hash_dropped++;
+    return !_prefs.filter_dry_run;
   }
   return false;
 }
 
-// `filter hash` -- show list + drop counter; `filter hash add|del <hex>` --
-// edit (1 byte, e.g. `43` or `0x43`); `filter hash clear` -- empty the list.
+// `filter hash` -- show list + counters (passed = let through by a throttle);
+// `filter hash add <hex> [secs]` -- block (no secs / 0) or throttle to one
+// packet per secs; re-adding a listed byte changes its interval;
+// `filter hash del <hex>`; `filter hash clear`.
+// Listing: `43` = blocked, `43/60` = throttled to one per 60 s. The Ansible
+// module (tth.meshcore.meshcore_filter_hash) parses this line -- keep the
+// "filter hash: dropped N, passed M, deny:" shape stable.
 bool MyMesh::filterHashHandleCommand(const char* command, char* reply, int reply_max) {
   if (memcmp(command, "filter hash", 11) != 0 || (command[11] != 0 && command[11] != ' ')) return false;
 
@@ -133,6 +154,8 @@ bool MyMesh::filterHashHandleCommand(const char* command, char* reply, int reply
   if (strcmp(arg, "clear") == 0) {
     _prefs.deny_hash_n = 0;
     memset(_prefs.deny_hash, 0, sizeof(_prefs.deny_hash));
+    memset(_prefs.deny_hash_secs, 0, sizeof(_prefs.deny_hash_secs));
+    hash_throttle.reset();
     savePrefs();
     strcpy(reply, "OK - hash deny list cleared");
     return true;
@@ -145,35 +168,123 @@ bool MyMesh::filterHashHandleCommand(const char* command, char* reply, int reply
     if (hex[0] == '0' && (hex[1] == 'x' || hex[1] == 'X')) hex += 2;
     char* end;
     long v = strtol(hex, &end, 16);
-    if (end == hex || *end != 0 || end - hex > 2 || v < 0 || v > 0xFF) {
+    if (end == hex || (*end != 0 && *end != ' ') || end - hex > 2 || v < 0 || v > 0xFF) {
       strcpy(reply, "Err - 1 byte hex, e.g. 43");
       return true;
+    }
+    long secs = 0;
+    if (*end == ' ') {
+      if (is_del) { strcpy(reply, "Err - filter hash del <hex>"); return true; }
+      const char* s = end + 1;
+      secs = strtol(s, &end, 10);
+      if (end == s || *end != 0 || secs < 0 || secs > 65535) {
+        strcpy(reply, "Err - secs 0..65535 (0 = block)");
+        return true;
+      }
     }
     int at = -1;
     for (int i = 0; i < n; i++) {
       if (_prefs.deny_hash[i] == (uint8_t)v) { at = i; break; }
     }
     if (is_add) {
-      if (at >= 0) { strcpy(reply, "Err - already listed"); return true; }
-      if (n >= sizeof(_prefs.deny_hash)) { strcpy(reply, "Err - list full"); return true; }
-      _prefs.deny_hash[n++] = (uint8_t)v;
+      if (at >= 0) {
+        if (_prefs.deny_hash_secs[at] == (uint16_t)secs) { strcpy(reply, "Err - already listed"); return true; }
+        _prefs.deny_hash_secs[at] = (uint16_t)secs;   // change of interval
+        hash_throttle.reset(at);
+      } else {
+        if (n >= sizeof(_prefs.deny_hash)) { strcpy(reply, "Err - list full"); return true; }
+        _prefs.deny_hash[n] = (uint8_t)v;
+        _prefs.deny_hash_secs[n] = (uint16_t)secs;
+        hash_throttle.reset(n);
+        n++;
+      }
     } else {
       if (at < 0) { strcpy(reply, "Err - not listed"); return true; }
-      for (int i = at; i + 1 < n; i++) _prefs.deny_hash[i] = _prefs.deny_hash[i + 1];
-      _prefs.deny_hash[--n] = 0;
+      for (int i = at; i + 1 < n; i++) {
+        _prefs.deny_hash[i] = _prefs.deny_hash[i + 1];
+        _prefs.deny_hash_secs[i] = _prefs.deny_hash_secs[i + 1];
+      }
+      hash_throttle.remove(at);
+      --n;
+      _prefs.deny_hash[n] = 0;
+      _prefs.deny_hash_secs[n] = 0;
     }
     _prefs.deny_hash_n = n;
     savePrefs();
     // fall through to the listing as the reply
   } else if (arg[0] != 0 && strcmp(arg, "list") != 0) {
-    strcpy(reply, "Err - filter hash [add|del <hex>|list|clear]");
+    strcpy(reply, "Err - filter hash [add <hex> [secs]|del <hex>|list|clear]");
     return true;
   }
 
-  int len = snprintf(reply, reply_max, "filter hash: dropped %u, deny:", filter_hash_dropped);
-  if (n == 0 && len < reply_max) snprintf(&reply[len], reply_max - len, " (nic)");
+  int len = snprintf(reply, reply_max, "filter hash: dropped %u, passed %u, deny:",
+                     filter_hash_dropped, filter_hash_passed);
+  if (n == 0 && len < reply_max) len += snprintf(&reply[len], reply_max - len, " (nic)");
   for (int i = 0; i < n && len < reply_max; i++) {
-    len += snprintf(&reply[len], reply_max - len, " %02X", _prefs.deny_hash[i]);
+    if (_prefs.deny_hash_secs[i]) {
+      len += snprintf(&reply[len], reply_max - len, " %02X/%u", _prefs.deny_hash[i], _prefs.deny_hash_secs[i]);
+    } else {
+      len += snprintf(&reply[len], reply_max - len, " %02X", _prefs.deny_hash[i]);
+    }
   }
   return true;
+}
+
+// `filter dryrun [on|off]` -- verdicts of `filter` (hash, age, sender deny)
+// are counted but the packet is forwarded anyway. Persisted (f_dry).
+// `filter age [<min>|off]` -- refuse to forward a group text the node can
+// DECRYPT (channels of FILTER_CHANNEL_PSKS) whose sender timestamp is older
+// than <min> minutes by THIS node's clock (1..10080). Off by default.
+//   * It judges the sender's clock: a companion that never got a time sync
+//     stamps 2024 and is dropped. On the CZ mesh 2. 11. 2026 every one of the
+//     5/2026 messages older than 10 min was such a clock, none a reflood --
+//     hence opt-in, and days rather than minutes.
+//   * Inactive while our own clock reads before 2026 (RTC-less boot). A clock
+//     running AHEAD is not detected and makes everything look old -- check the
+//     drift (tools/fw_status.py) before turning it on.
+bool MyMesh::filterMiscHandleCommand(const char* command, char* reply, int reply_max) {
+  if (strcmp(command, "filter dryrun") == 0 || strcmp(command, "filter dryrun on") == 0
+      || strcmp(command, "filter dryrun off") == 0) {
+    if (command[13] == ' ') {
+      _prefs.filter_dry_run = (command[15] == 'n') ? 1 : 0;
+      savePrefs();
+      snprintf(reply, reply_max, "OK - filter dry-run %s", _prefs.filter_dry_run ? "on" : "off");
+    } else {
+      snprintf(reply, reply_max, "filter dry-run %s", _prefs.filter_dry_run ? "on" : "off");
+    }
+    return true;
+  }
+
+  if (memcmp(command, "filter age", 10) != 0 || (command[10] != 0 && command[10] != ' ')) return false;
+#ifndef FILTER_CHANNEL_PSKS
+  strcpy(reply, "Err - no channel keys in this build (FILTER_CHANNEL_PSKS)");
+  return true;
+#else
+  const char* arg = (command[10] == ' ') ? &command[11] : "";
+  bool changed = false;
+  if (strcmp(arg, "off") == 0) {
+    _prefs.filter_age_min = 0;
+    changed = true;
+  } else if (arg[0] != 0) {
+    char* end;
+    long v = strtol(arg, &end, 10);
+    if (end == arg || *end != 0 || v < 0 || v > MSG_AGE_MAX_MINUTES) {
+      snprintf(reply, reply_max, "Err - filter age <1..%d min>|off", MSG_AGE_MAX_MINUTES);
+      return true;
+    }
+    _prefs.filter_age_min = (uint16_t)v;
+    changed = true;
+  }
+  if (changed) savePrefs();
+
+  if (_prefs.filter_age_min == 0) {
+    snprintf(reply, reply_max, "%sfilter age off, dropped %u", changed ? "OK - " : "", filter_age_dropped);
+  } else {
+    uint32_t now = getRTCClock()->getCurrentTime();
+    snprintf(reply, reply_max, "%sfilter age %um%s%s, dropped %u", changed ? "OK - " : "",
+             _prefs.filter_age_min, _prefs.filter_dry_run ? " DRY-RUN" : "",
+             now < MSG_AGE_CLOCK_VALID_FROM ? " (clock not set, inactive)" : "", filter_age_dropped);
+  }
+  return true;
+#endif
 }
