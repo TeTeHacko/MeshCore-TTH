@@ -369,9 +369,14 @@ protected:
 #endif
   // CUSTOM (TeTeHacko): FairnessLimiter veto. mesh::Mesh consults this as the
   // LAST condition of every forward decision, so a token is only taken for a
-  // packet that would otherwise transmit. Runtime kill switch in prefs.
+  // packet that would otherwise transmit. Buckets have a runtime kill switch
+  // (`fairness on|off`), the advert window its own (`fairness advert 0`).
+  // What gets shed is also summed as airtime -- in dry-run, what WOULD be.
   bool takeForwardingRateLimit(const mesh::Packet* packet) override {
-    return !_prefs.fairness_enabled || fairness_limiter.allowPacket(packet);
+    bool ok = fairness_limiter.allowPacket(packet, _ms->getMillis());
+    FairShed why = fairness_limiter.lastShed();
+    if (why != FAIR_SHED_NONE) fairness_limiter.addShedAirtime(why, _radio->getEstAirtimeFor(packet->getRawLength()));
+    return ok;
   }
   const char* getLogDateTime() override;
   void logRxRaw(float snr, float rssi, const uint8_t raw[], int len) override;
