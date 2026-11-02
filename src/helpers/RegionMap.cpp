@@ -280,6 +280,27 @@ bool RegionMap::removeRegion(const RegionEntry& region) {
   return true;  // success
 }
 
+int RegionMap::putDefaults(const char* csv) {
+  int n = 0;
+  char name[sizeof(regions[0].name)];
+  while (csv && *csv) {
+    int len = 0;
+    while (csv[len] && csv[len] != ',') len++;
+    if (len > 0 && len < (int)sizeof(name)) {
+      memcpy(name, csv, len);
+      name[len] = 0;
+      auto r = putRegion(name, wildcard.id);
+      if (r) {
+        r->flags = 0;   // flood allowed, same as `region put`
+        n++;
+      }
+    }
+    csv += len;
+    if (*csv == ',') csv++;
+  }
+  return n;
+}
+
 bool RegionMap::clear() {
   num_regions = 0;
   return true;  // success
