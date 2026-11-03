@@ -718,6 +718,23 @@ so the icon and the Grafana percentage tell one story.
 
 ---
 
+#### Radio silence watchdog (repeater only)
+**Usage:**
+- `get radio.silence`
+- `set radio.silence <minutes>`
+- `get radio.reboots`
+
+**Parameters:**
+- `minutes`: 1-1440, or `0`/`off` to disable.
+
+**Description:** Recovers a receiver that has gone deaf while the node keeps running (the hardware watchdog only catches a frozen loop). After `minutes` without a single received frame — a receive error counts as heard, too — the receiver is re-armed (IRQs cleared, RX restarted). If nothing arrives within a further quarter of the threshold (at least 5 minutes), the node reboots.
+
+To keep a quiet site out of a reboot loop, each such reboot doubles the threshold for the next boot (up to 16×); the first frame received afterwards resets it. `get radio.silence` shows the threshold, the current multiplier, how long the receiver has been quiet and the stage (0 healthy, 1 re-armed). `get radio.reboots` counts the reboots done by this watchdog; it survives power loss. Pick a threshold well above the longest quiet spell the site normally has.
+
+**Default:** `0` (off)
+
+---
+
 #### Enable or disable Multi-Acks support
 **Usage:**
 - `get multi.acks`
