@@ -718,7 +718,7 @@ so the icon and the Grafana percentage tell one story.
 
 ---
 
-#### Radio silence watchdog (repeater only)
+#### Radio silence watchdog (repeater and sensor)
 **Usage:**
 - `get radio.silence`
 - `set radio.silence <minutes>`
@@ -732,6 +732,22 @@ so the icon and the Grafana percentage tell one story.
 To keep a quiet site out of a reboot loop, each such reboot doubles the threshold for the next boot (up to 16×); the first frame received afterwards resets it. `get radio.silence` shows the threshold, the current multiplier, how long the receiver has been quiet and the stage (0 healthy, 1 re-armed). `get radio.reboots` counts the reboots done by this watchdog; it survives power loss. Pick a threshold well above the longest quiet spell the site normally has.
 
 **Default:** `0` (off)
+
+---
+
+#### Reboot into the bootloader (repeater and sensor, nRF52, local console only)
+**Usage:**
+- `dfu [uf2|serial|ota]`
+
+**Description:** Reboots straight into the Adafruit bootloader: `uf2` (default) brings up the UF2 drive, `serial` only the CDC port for `adafruit-nrfutil`, `ota` BLE DFU. Refused over the mesh, where it would leave the node waiting in the bootloader with no way back.
+
+---
+
+#### Why the board last reset (repeater and sensor)
+**Usage:**
+- `get boot`
+
+**Description:** The reset reason latched at boot (`RESETREAS` on nRF52: `0x1` reset pin, `0x2` watchdog, `0x4` software reset, `0x8` lockup, `0` power-on) and, if the board crashed, the hardfault record (PC, LR, PSR). The same is printed once at boot, but on a build without a settle delay the console is not open yet at that moment.
 
 ---
 
