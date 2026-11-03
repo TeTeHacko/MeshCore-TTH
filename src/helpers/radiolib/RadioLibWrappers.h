@@ -84,6 +84,9 @@ public:
   void loop() override;
 
   uint32_t getPacketsRecv() const { return n_recv; }
+  // CUSTOM (TeTeHacko): first recovery step of the radio silence watchdog --
+  // drop latched IRQs and re-arm RX. Leaves a transmit in progress alone.
+  void kickRx();
   uint32_t getPacketsRecvErrors() const { return n_recv_errors; }
   uint32_t getPacketsSent() const { return n_sent; }
   void resetStats() { n_recv = n_sent = n_recv_errors = 0; }

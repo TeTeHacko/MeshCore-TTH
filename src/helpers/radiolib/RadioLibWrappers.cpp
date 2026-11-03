@@ -89,6 +89,12 @@ void RadioLibWrapper::doResetAGC() {
   _radio->sleep();  // warm sleep to reset analog frontend
 }
 
+void RadioLibWrapper::kickRx() {
+  if (state == STATE_TX_WAIT) return;   // mid-transmit: next check will try again
+  _radio->clearIrqFlags(0xFFFFFFFF);    // a latched IRQ keeps DIO1 high: no new edge
+  idle();                               // standby; Dispatcher re-arms RX on its next loop
+}
+
 void RadioLibWrapper::resetAGC() {
   // make sure we're not mid-receive of packet!
   if ((state & STATE_INT_READY) != 0 || isReceivingPacket()) return;
