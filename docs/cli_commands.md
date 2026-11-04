@@ -718,7 +718,7 @@ so the icon and the Grafana percentage tell one story.
 
 ---
 
-#### Radio silence watchdog (repeater and sensor)
+#### Radio silence watchdog (repeater, sensor, room server)
 **Usage:**
 - `get radio.silence`
 - `set radio.silence <minutes>`
@@ -735,7 +735,7 @@ To keep a quiet site out of a reboot loop, each such reboot doubles the threshol
 
 ---
 
-#### Reboot into the bootloader (repeater and sensor, nRF52, local console only)
+#### Reboot into the bootloader (repeater, sensor, room server; nRF52, local console only)
 **Usage:**
 - `dfu [uf2|serial|ota]`
 
@@ -743,7 +743,7 @@ To keep a quiet site out of a reboot loop, each such reboot doubles the threshol
 
 ---
 
-#### Why the board last reset (repeater and sensor)
+#### Why the board last reset (repeater, sensor, room server)
 **Usage:**
 - `get boot`
 

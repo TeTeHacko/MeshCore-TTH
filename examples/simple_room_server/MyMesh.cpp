@@ -950,6 +950,10 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     command += 3;
   }
 
+  // CUSTOM (TeTeHacko): dfu (local only), radio silence watchdog, `get boot`.
+  extern bool maintHandleCommand(uint32_t sender_timestamp, const char* command, char* reply);
+  if (maintHandleCommand(sender_timestamp, command, reply)) return;
+
   // handle ACL related commands
   if (memcmp(command, "setperm ", 8) == 0) {   // format:  setperm {pubkey-hex} {permissions-int8}
     char* hex = &command[8];
