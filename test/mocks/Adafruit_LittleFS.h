@@ -39,6 +39,8 @@ public:
     (*_files)[_name].append((const char*)buf, n);
     return n;
   }
+  uint32_t position() { return size(); }   // whole-file writes only
+  uint32_t size() { return (uint32_t)(*_files)[_name].size(); }
   void close() {}
 };
 
@@ -54,6 +56,13 @@ public:
   bool exists(const char* name) { return files.count(name) > 0; }
   bool remove(const char* name) { return files.erase(name) > 0; }
   bool mkdir(const char*) { return true; }
+  bool rename(const char* from, const char* to) {
+    auto f = files.find(from);
+    if (f == files.end()) return false;
+    files[to] = f->second;
+    files.erase(f);
+    return true;
+  }
   Adafruit_LittleFS_Namespace::File open(const char* name, uint8_t mode = FILE_O_READ) {
     if (mode == FILE_O_WRITE) {
       if (fail_next_write_open) {

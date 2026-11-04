@@ -172,6 +172,16 @@ Repeater navíc:
   ne falešné „zařízení odpovědělo“) a sběrnici obnoví, takže čidla po uvolnění zase odpovídají bez
   restartu. Adafruit PR #873, který převzal i naši opravu; ověřeno na XIAO se
   SCL na GND.
+* **Výpadek napájení při ukládání už nesmaže identitu ani nastavení (nRF52).**
+  Celý souborový systém má 7 stránek flash po 4 kB a uložení čehokoli některou
+  z nich smaže a zapíše znovu, i s cizími soubory, které v ní leží; samotný
+  soubor se navíc nejdřív smazal a pak psal. Náš framework teď každou stránku
+  nejdřív zapíše do žurnálu (2 stránky na `0xEB000`, u companionů s ExtraFS na
+  `0xD2000`) a po výpadku ji při startu dokončí, a soubory se píšou vedle
+  (`<soubor>.tmp`) a pak přejmenují (port upstream PR #3763; i `/ble_pin`
+  a `/ble_pwr`). V simulaci výpadku po každém kroku se neztratilo nic, dokud
+  je na nový soubor místo; když není, přepíše se jako dřív na místě. Uložení
+  nastavení trvá asi 2 s místo 0,5 s a na OTA deltu zbylo 56 kB místo 64.
 * RSSI každého paketu se zaznamená při příjmu.
 * Kontakt, který aplikace přidá bez polohy, už nedostane jako polohu smetí ze
   zásobníku (`ContactInfo` se před vyplněním vynuluje); v poli to vypadalo
@@ -580,6 +590,17 @@ The repeater also has:
   100 ms, a read within ~0.3 s; not a false "device ACKed") and resets the bus, so the sensors answer again once
   it is released, without a reboot. Adafruit PR #873, which took our fix in
   too; tested on a XIAO with SCL tied to GND.
+* **A power loss during a save no longer loses the identity or the settings
+  (nRF52).** The whole filesystem is 7 flash pages of 4 kB, and saving anything
+  erases and rewrites some of them, along with the other files in them; the
+  saved file itself was removed first and written after. Our framework now
+  writes every page to a journal first (2 pages at `0xEB000`, at `0xD2000` on
+  companions with ExtraFS) and finishes it at the next boot, and files are
+  written aside (`<file>.tmp`) and renamed (port of upstream PR #3763; also
+  `/ble_pin` and `/ble_pwr`). In a simulation of a power cut after every step
+  nothing was lost as long as the new file fits; when it does not, it is
+  rewritten in place as before. Saving the settings takes about 2 s instead of
+  0.5 s, and an OTA delta has 56 kB instead of 64.
 * Per-packet RSSI captured at RX.
 * A contact the app adds without a location no longer gets stack garbage as
   its location (`ContactInfo` is zeroed before the fill); in the field it
