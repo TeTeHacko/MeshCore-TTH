@@ -24,6 +24,11 @@ bool maintHandleCommand(uint32_t sender_timestamp, const char* command, char* re
   return maint.handleCommand(sender_timestamp, command, reply);
 }
 
+// CUSTOM (TeTeHacko): binary firmware chunks (REQ_TYPE_FW_OTA), see helpers/FwUpdate.h.
+int maintHandleRequest(bool admin, const uint8_t* req, int len, uint8_t* reply, int reply_max) {
+  return maint.handleRequest(admin, req, len, reply, reply_max);
+}
+
 void halt() {
   while (1) ;
 }

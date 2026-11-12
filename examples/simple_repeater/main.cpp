@@ -652,6 +652,11 @@ bool maintHandleCommand(uint32_t sender_timestamp, const char* command, char* re
   return maint.handleCommand(sender_timestamp, command, reply);
 }
 
+// CUSTOM (TeTeHacko): binary firmware chunks (REQ_TYPE_FW_OTA), see helpers/FwUpdate.h.
+int maintHandleRequest(bool admin, const uint8_t* req, int len, uint8_t* reply, int reply_max) {
+  return maint.handleRequest(admin, req, len, reply, reply_max);
+}
+
 #ifdef RADIO_DIAG
 // CUSTOM (TeTeHacko): `radiostat` / `radiokick` -- see RadioLibWrappers.cpp.
 // On the masts since 2. 11. 2026: mast-three came up deaf after a BLE OTA (recv 0,
