@@ -80,6 +80,13 @@ označený `CUSTOM (TeTeHacko)`. Nic z toho nemění protokol na rádiu.
   SX1262 mezi krátkými okny poslechu spí. Ve veřejných buildech je zabudovaný
   a **vypnutý**; `max` na lavici ušetřil ~2,3 mA bez ztráty paketů
   ([docs/power.md](docs/power.md)). Jen SX1262, ne LR1110 (T1000-E).
+* Podpěťová pojistka při startu (`PWRMGT_VOLTAGE_BOOTLOCK`) je na nRF52
+  **vypnutá**, stejně jako v upstreamu od v1.18.0
+  ([#2377](https://github.com/meshcore-dev/MeshCore/pull/2377)): pevný práh
+  3,3 V nepouštěl k životu uzly na LiFePO4 nebo LTO. Firmware tak naběhne na
+  jakékoli chemii článku; před hlubokým vybitím má chránit BMS nebo ochranná
+  destička článku. Konfigurovatelná pojistka podle chemie čeká na upstream
+  ([#2088](https://github.com/meshcore-dev/MeshCore/pull/2088)).
 
 ### Senzory a companiony
 
@@ -256,6 +263,13 @@ twice a day; everything below is on top of that. Our code is marked
   the public releases and **off**; `max` saved ~2.3 mA on the bench with no
   packet loss ([docs/power.md](docs/power.md)). SX1262 only, not the LR1110
   (T1000-E).
+* The nRF52 boot undervoltage lock (`PWRMGT_VOLTAGE_BOOTLOCK`) is **off**,
+  as in upstream since v1.18.0
+  ([#2377](https://github.com/meshcore-dev/MeshCore/pull/2377)): its fixed
+  3.3 V threshold kept LiFePO4 and LTO nodes from booting. The firmware boots
+  on any cell chemistry; deep-discharge protection is up to the BMS or the
+  cell's protection board. A configurable, chemistry-aware lock is waiting
+  for upstream ([#2088](https://github.com/meshcore-dev/MeshCore/pull/2088)).
 
 ### Sensors and companions
 
