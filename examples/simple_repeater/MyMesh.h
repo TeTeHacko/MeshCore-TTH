@@ -415,10 +415,17 @@ protected:
 
 #if ENV_INCLUDE_GPS == 1
   void applyGpsPrefs() {
-    // 0 off / 1 on / 2 duty cycle -- pass the mode through, not a boolean, or
-    // a duty-cycled node comes back from a reboot with GPS powered forever.
-    const char* mode = _prefs.gps_enabled == 2 ? "2" : (_prefs.gps_enabled ? "1" : "0");
-    sensors.setSettingValue("gps", mode);
+    if (sensors.getSettingByKey("gps_interval") != nullptr) {
+      // gps_interval was introduced only for EnvironmentSensorManager
+      // and has little interest ... kept only as a legacy
+      char interval[11];
+      snprintf(interval, sizeof(interval), "%lu", (unsigned long)_prefs.gps_interval);
+      sensors.setSettingValue("gps_interval", interval);
+    }
+    _prefs.getGpsPrefs()->apply(sensors);
+    // 2 = duty cycle -- apply() only knows on/off, and a duty-cycled node must
+    // not come back from a reboot with GPS powered forever
+    if (_prefs.gps_enabled == 2) sensors.setSettingValue("gps", "2");
   }
 #endif
 

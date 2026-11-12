@@ -20,13 +20,12 @@ protected:
   uint8_t      next_available_channel = TELEM_CHANNEL_SELF + 1;
 
   bool     gps_detected = false;
-  bool     gps_active = false;
   uint32_t gps_update_interval_sec = 1;
 
   #if ENV_INCLUDE_GPS
-  // Duty-cycle state. `gps_duty` is the mode; `gps_active` stays the truth
-  // about the receiver being powered, so everything that already reads it
-  // (telemetry, settings) keeps working unchanged.
+  // Duty-cycle state. `gps_duty` is the mode; the provider's isGpsOn() stays
+  // the truth about the receiver being powered, so everything that already
+  // reads it (telemetry, settings) keeps working unchanged.
   bool     gps_duty = false;
   uint32_t gps_wake_at = 0;      // millis of the next sync attempt
   uint32_t gps_awake_until = 0;  // millis the current attempt gives up at
@@ -36,10 +35,6 @@ protected:
   void stop_gps();
   void gpsDutyLoop();
   void initBasicGPS();
-  #ifdef RAK_BOARD
-  void rakGPSInit();
-  bool gpsIsAwake(uint8_t ioPin);
-  #endif
   #endif
 
 public:

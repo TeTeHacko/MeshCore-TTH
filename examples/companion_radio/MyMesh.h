@@ -208,13 +208,16 @@ public:
 
 #if ENV_INCLUDE_GPS == 1
   void applyGpsPrefs() {
-    // 0 off / 1 on / 2 duty cycle (see EnvironmentSensorManager::gpsDutyLoop)
-    sensors.setSettingValue("gps", _prefs.gps_enabled == 2 ? "2" : (_prefs.gps_enabled ? "1" : "0"));
-    if (_prefs.gps_interval > 0) {
-      char interval_str[12];  // Max: 24 hours = 86400 seconds (5 digits + null)
-      sprintf(interval_str, "%u", _prefs.gps_interval);
-      sensors.setSettingValue("gps_interval", interval_str);
+    if (_prefs.gps_interval > 0 &&
+        sensors.getSettingByKey("gps_interval") != nullptr) {
+      char interval[11];
+      snprintf(interval, sizeof(interval), "%lu", (unsigned long)_prefs.gps_interval);
+      sensors.setSettingValue("gps_interval", interval);
     }
+    _prefs.getGpsPrefs()->apply(sensors);
+    // 2 = duty cycle (see EnvironmentSensorManager::gpsDutyLoop); apply() only
+    // knows on/off, so switch the sensor manager into duty after it
+    if (_prefs.gps_enabled == 2) sensors.setSettingValue("gps", "2");
   }
 #endif
 
