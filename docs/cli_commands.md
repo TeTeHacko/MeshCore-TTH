@@ -97,7 +97,7 @@ I2C RTC the clock is volatile: it starts at the build epoch and only ticks from
 transmits and a receiver drops a stale timestamp as a replay. Automatic sources,
 in order of preference:
 
-- **GPS** (`gps duty` is enough — see `docs/power-saving.md`);
+- **GPS** (`gps duty` is enough — see `docs/power.md`);
 - **an attached host** — `tools/ble_cli.py <MAC> "time {epoch}"`, the
   `meshcore-ble-bridge`/`meshcore-serial-bridge` scrape, or
   `tools/xiao_uf2_flash.sh`, which sets it right after every flash;
