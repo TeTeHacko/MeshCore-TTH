@@ -1,11 +1,18 @@
 // CUSTOM (TeTeHacko): in-place delta update, see FwPatch.h.
 //
+// C++ file on purpose: `helpers/*.cpp` is in every nRF52 env's build_src_filter,
+// a .c file would need a filter entry in each of them. detools compiles as C++
+// unchanged. Only nRF52 and the native test build it (ARDUINO without
+// NRF52_PLATFORM = ESP32/RP2040/STM32, nothing to do there).
+//
 // This translation unit compiles the vendored detools + heatshrink decoder
 // (src/helpers/fwpatch/detools, unmodified, see README.tth.md there) together
 // with the driver below. On the node tools/ota_ramlib.py moves the whole object
 // to RAM and redirects memcpy/memset to the local copies at the bottom, so not a
 // single instruction or table of the real run lives in the flash it rewrites
 // (tools/ota_check_ramfunc.sh checks the result).
+
+#if defined(NRF52_PLATFORM) || !defined(ARDUINO)
 
 // --- vendored code, configured here instead of editing it ------------------------
 #define HEATSHRINK_CONFIG_H                   // skip the vendored config, these values win
@@ -29,12 +36,15 @@
 
 // --- driver --------------------------------------------------------------------
 
+// keeps GCC from turning these byte loops back into memcpy/memset calls
+#define FWP_NOLIBC __attribute__((optimize("no-tree-loop-distribute-patterns")))
+
 static uint8_t g_page[FWP_PAGE];
 static struct detools_apply_patch_in_place_t g_dt;
 
 #define NO_PAGE ((uintptr_t)-1)
 
-static void fwp_copy(uint8_t *d, const uint8_t *s, uint32_t n) {
+FWP_NOLIBC static void fwp_copy(uint8_t *d, const uint8_t *s, uint32_t n) {
   while (n--)
     *d++ = *s++;
 }
@@ -168,23 +178,24 @@ int fwp_run(fwp_job *j) {
   return 0;
 }
 
-// --- RAM copies of the two libc calls the compiler and detools emit -----------
+extern "C" {
+// --- RAM copies of the libc calls the compiler and detools emit -----------
 // tools/ota_ramlib.py renames memcpy/memset/memmove in this object to these, so
 // the real run never jumps back into flash libc.
-void *fwp_memcpy(void *d, const void *s, size_t n) {
+FWP_NOLIBC void *fwp_memcpy(void *d, const void *s, size_t n) {
   uint8_t *dd = (uint8_t *)d;
   const uint8_t *ss = (const uint8_t *)s;
   while (n--)
     *dd++ = *ss++;
   return d;
 }
-void *fwp_memset(void *d, int c, size_t n) {
+FWP_NOLIBC void *fwp_memset(void *d, int c, size_t n) {
   uint8_t *dd = (uint8_t *)d;
   while (n--)
     *dd++ = (uint8_t)c;
   return d;
 }
-void *fwp_memmove(void *d, const void *s, size_t n) {
+FWP_NOLIBC void *fwp_memmove(void *d, const void *s, size_t n) {
   uint8_t *dd = (uint8_t *)d;
   const uint8_t *ss = (const uint8_t *)s;
   if (dd < ss) {
@@ -198,3 +209,6 @@ void *fwp_memmove(void *d, const void *s, size_t n) {
   }
   return d;
 }
+} // extern "C"
+
+#endif
