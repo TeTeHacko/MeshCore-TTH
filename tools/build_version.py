@@ -25,8 +25,11 @@ from datetime import datetime
 
 
 def git(cwd, *args):
-    return subprocess.check_output(("git",) + args, cwd=cwd,
-                                   stderr=subprocess.DEVNULL).decode().strip()
+    return (
+        subprocess.check_output(("git",) + args, cwd=cwd, stderr=subprocess.DEVNULL)
+        .decode()
+        .strip()
+    )
 
 
 cwd = env.subst("$PROJECT_DIR")
@@ -44,15 +47,24 @@ cwd = env.subst("$PROJECT_DIR")
 # version string of the thing it was protecting.
 base = "nover"
 try:
-    tag = git(cwd, "describe", "--tags", "--abbrev=0",
-              "--match", "*v[0-9]*", "--exclude", "*+tth*",
-              "--exclude", "backup/*")
+    tag = git(
+        cwd,
+        "describe",
+        "--tags",
+        "--abbrev=0",
+        "--match",
+        "*v[0-9]*",
+        "--exclude",
+        "*+tth*",
+        "--exclude",
+        "backup/*",
+    )
     # Cut at the 'v' that STARTS THE VERSION, not at the first 'v' in the tag:
     # "room-server-v1.17.0" has one in "server", and find("v") turned the base
     # into "ver-v1.17.0". Every earlier upstream tag we saw (companion-, repeater-)
     # happened to have no 'v' in its prefix, so this hid until v1.17.0.
     m = re.search(r"v[0-9]", tag)
-    base = tag[m.start():] if m else tag
+    base = tag[m.start() :] if m else tag
 except Exception:
     pass
 
@@ -79,10 +91,12 @@ VER_LIMIT, DATE_LIMIT = 19, 11
 # so this only bites if upstream's version string grows unusually long.
 marker = "-tth"
 room = VER_LIMIT - len(base) - len(marker) - len(dirty)
-version = "%s%s%s%s" % (base, marker, sha[:max(4, room)], dirty)
+version = "%s%s%s%s" % (base, marker, sha[: max(4, room)], dirty)
 if len(version) > VER_LIMIT:
-    print("build_version.py: WARNING: %r is %d chars, will truncate to %d on "
-          "the companion protocol" % (version, len(version), VER_LIMIT))
+    print(
+        "build_version.py: WARNING: %r is %d chars, will truncate to %d on "
+        "the companion protocol" % (version, len(version), VER_LIMIT)
+    )
 
 # yymmdd hhmm = exactly 11. Not pretty, but complete and sortable; the readable
 # "%d %b %Y %H:%M" is 17 and lost its time to the 12-byte field.
@@ -107,9 +121,13 @@ build_date = now.strftime("%y%m%d %H%M")[:DATE_LIMIT]
 # the tree is already fully recompiled each time.
 build_epoch = int(now.timestamp())
 
-env.Append(CPPDEFINES=[
-    ("FIRMWARE_VERSION", env.StringifyMacro(version)),
-    ("FIRMWARE_BUILD_DATE", env.StringifyMacro(build_date)),
-    ("FIRMWARE_BUILD_EPOCH", str(build_epoch)),
-])
+env.Append(
+    CPPDEFINES=[
+        ("FIRMWARE_VERSION", env.StringifyMacro(version)),
+        ("FIRMWARE_BUILD_DATE", env.StringifyMacro(build_date)),
+        ("FIRMWARE_BUILD_EPOCH", str(build_epoch)),
+        # src/helpers/FwUpdate refuses a package built for another env
+        ("FW_OTA_TARGET", env.StringifyMacro(env["PIOENV"])),
+    ]
+)
 print("build_version.py: %s (Build: %s, epoch %d)" % (version, build_date, build_epoch))
