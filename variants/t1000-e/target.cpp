@@ -98,7 +98,7 @@ void T1000SensorManager::stop_gps() {
 // The off-state is stop_gps(), which (AirohaGpsDriver::stop() since the upstream
 // GPS refactor) keeps GPS_VRTC_EN asserted and puts the AG3335 into RTC backup sleep,
 // so the receiver retains its almanac and the next window gets a warm fix
-// instead of a cold start every 30 minutes.
+// instead of a cold start in every window.
 void T1000SensorManager::gpsDutyLoop() {
   if (!gps_duty) return;
 
