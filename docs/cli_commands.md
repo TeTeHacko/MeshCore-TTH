@@ -580,7 +580,7 @@ also runs in continuous RX.
 **Note:** Measured 12. 11. 2026 on a XIAO nRF52840 + Wio-SX1262 at 5 V
 (866.5 MHz / SF8 / BW62.5, A/B/A/B, 15 min cells): `max` saves **~2.3 mA**
 (cell repeatability 0.3 mA). A 3-board zero-hop test lost nothing on `max`
-(0/120). See `docs/power.md`.
+(0/240 over two runs, the second on the public release). See `docs/power.md`.
 
 ---
 

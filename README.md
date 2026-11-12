@@ -102,7 +102,7 @@ uzel nepotřebuje obvyklé kolečko nastavování:
 
 * rádio 869,432 MHz / 62,5 kHz / SF7 / CR5 (všechny buildy);
 * repeater a room server: zero-hop advert vypnutý, flood advert každých 25 h,
-  `af 9` (10% duty cycle);
+  duty cycle 10 % (`get dutycycle` → `10.0%`; zastaralé `af` je 9);
 * repeater: regiony `cz` a `cs` vedle `*` – vlastní `cz-<kraj>` přidáš přes
   `region put cz-xxx cz` + `region save`;
 * 2bajtové path hashe (výchozí v tomto forku);
@@ -129,10 +129,14 @@ Releasy do `tth-654d53f3` `ble pin` nemají: BLE tam nech vypnuté a používej 
 
 ### Nahrání releasu
 
-Soubory jsou v [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases),
-jedna sada pro každou desku a roli (`<deska>_<role>-<sha>`): `.zip` a `.uf2`
-pro nRF52, `.bin` pro ESP32 (`-merged.bin` je celý obraz pro prázdnou desku,
-obyčejný `.bin` aktualizace). Kontrolní součty jsou v `SHA256SUMS`.
+Soubory jsou v [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases).
+Release se jmenuje podle upstreamové verze a data, např.
+`v1.18.0+tth.20261112` (druhý téhož dne `.2`), a v popisu má změny od
+předchozího releasu. Pro každou desku a roli je jedna sada
+(`<deska>_<role>-<release>`, např. `Xiao_nrf52_repeater-v1.18.0+tth.20261112.zip`):
+`.zip` a `.uf2` pro nRF52, `.bin` pro ESP32 (`-merged.bin` je celý obraz pro
+prázdnou desku, obyčejný `.bin` aktualizace). Kontrolní součty jsou
+v `SHA256SUMS`. Releasy do 12. 11. 2026 se jmenovaly `tth-<sha>`.
 
 **nRF52 (XIAO, RAK4631, SenseCAP Solar, T1000-E, T114) přes
 [webový flasher MeshCore](https://flasher.meshcore.io)** – Chrome, Edge nebo
@@ -145,7 +149,8 @@ Chromium na počítači (Web Serial; ne Firefox ani Safari):
 4. Klikni na **Flash!** a vyber ten nový port. Zhruba 30 s, pak se deska
    restartuje do nového firmwaru.
 5. **Console** ve flasheru (nebo jakýkoli sériový terminál, 115200) ověří
-   výsledek: `ver` ukáže `v1.xx.x-tth<sha>`, sha odpovídá názvu souboru.
+   výsledek: `ver` ukáže `v1.xx.x-tth<sha>`, stejně jako řádek „Verze v uzlu“
+   v popisu releasu.
 
 **Neklikej na Erase Flash**, pokud nechceš nový uzel: smaže identitu (klíč
 uzlu a všechno, co ho zná) i veškeré nastavení. Obyčejné nahrání je zachová.
@@ -272,7 +277,7 @@ freshly flashed node does not need the usual round of settings:
 
 * radio 869.432 MHz / 62.5 kHz / SF7 / CR5 (all builds);
 * repeater and room server: zero-hop advert off, flood advert every 25 h,
-  `af 9` (10 % duty cycle);
+  10 % duty cycle (`get dutycycle` → `10.0%`; the deprecated `af` reads 9);
 * repeater: regions `cz` and `cs` next to `*` -- add your own `cz-<kraj>`
   with `region put cz-xxx cz` + `region save`;
 * 2-byte path hashes (this fork's default);
@@ -299,10 +304,14 @@ up to `tth-654d53f3` do not have `ble pin`: keep BLE off there and use USB.
 
 ### Flashing a release
 
-Files are in [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases),
-one set per board and role (`<board>_<role>-<sha>`): `.zip` and `.uf2` for
-nRF52 boards, `.bin` for ESP32 (`-merged.bin` is the full image for a blank
-board, the plain `.bin` an update). `SHA256SUMS` lists the checksums.
+Files are in [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases).
+A release is named after the upstream version and the date, e.g.
+`v1.18.0+tth.20261112` (a second one that day `.2`), and its notes list the
+changes since the previous release. One set per board and role
+(`<board>_<role>-<release>`, e.g. `Xiao_nrf52_repeater-v1.18.0+tth.20261112.zip`):
+`.zip` and `.uf2` for nRF52 boards, `.bin` for ESP32 (`-merged.bin` is the
+full image for a blank board, the plain `.bin` an update). `SHA256SUMS` lists
+the checksums. Releases up to 12. 11. 2026 were named `tth-<sha>`.
 
 **nRF52 (XIAO, RAK4631, SenseCAP Solar, T1000-E, T114) with the
 [MeshCore web flasher](https://flasher.meshcore.io)** -- Chrome, Edge or
@@ -315,7 +324,8 @@ Chromium on a computer (Web Serial; not Firefox or Safari):
 4. Click **Flash!** and pick that new port. About 30 s, then the board
    restarts into the new firmware.
 5. **Console** in the flasher (or any serial terminal, 115200) checks the
-   result: `ver` shows `v1.xx.x-tth<sha>`, the sha from the file name.
+   result: `ver` shows `v1.xx.x-tth<sha>`, the same as the "Verze v uzlu"
+   (node version) line in the release notes.
 
 **Do not click Erase Flash** unless you want a new node: it wipes the
 identity (the node's key and everything that knows it) together with all
