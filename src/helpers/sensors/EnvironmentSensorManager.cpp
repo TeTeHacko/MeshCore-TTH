@@ -114,6 +114,9 @@ static Adafruit_INA3221 INA3221;
 #ifndef TELEM_INA219_ADDRESS
 #define TELEM_INA219_ADDRESS    0x40      // INA219 single channel current sensor I2C address
 #endif
+#ifndef TELEM_INA219_SHUNT_VALUE
+#define TELEM_INA219_SHUNT_VALUE 0.100    // CUSTOM (TeTeHacko): what Adafruit's calibration assumes
+#endif
 #include <Adafruit_INA219.h>
 static Adafruit_INA219 INA219(TELEM_INA219_ADDRESS);
 #endif
@@ -144,6 +147,18 @@ static INA226 INA226(TELEM_INA226_ADDRESS, TELEM_WIRE);
 #define TELEM_INA226_ALT_ADDR(addr) ((uint8_t)((addr) == 0x40 ? 0x44 : 0x40))
 static class INA226 INA226_ALT(TELEM_INA226_ALT_ADDR(TELEM_INA226_ADDRESS), TELEM_WIRE);
 static class INA226* active_ina226 = &INA226;   // `class`: the object INA226 hides the type
+#endif
+
+#if ENV_INCLUDE_INA219 || ENV_INCLUDE_INA226 || ENV_INCLUDE_INA3221
+// CUSTOM (TeTeHacko): the shunt is a property of the module, not of the
+// firmware -- `sensor set ina.shunt <mOhm>`, kept in prefs (ina_shunt), 0 = the
+// build's value for the chip. INA219/INA226 current is computed here from the
+// shunt voltage (as in the Chytra Budka), so a new value needs no recalibration;
+// INA3221 gets it through its driver.
+static float ina_shunt_mohm = 0;
+static float ina_shunt_ohm(float build_default) {
+  return ina_shunt_mohm > 0 ? ina_shunt_mohm / 1000.0f : build_default;
+}
 #endif
 
 #if ENV_INCLUDE_MLX90614
@@ -326,7 +341,7 @@ static void query_lps22hb(uint8_t ch, uint8_t, CayenneLPP& lpp) {
 static uint8_t init_ina3221(TwoWire* wire, uint8_t addr) {
   if (!INA3221.begin(addr, wire)) return 0;
   for (int i = 0; i < TELEM_INA3221_NUM_CHANNELS; i++) {
-    INA3221.setShuntResistance(i, TELEM_INA3221_SHUNT_VALUE);
+    INA3221.setShuntResistance(i, ina_shunt_ohm(TELEM_INA3221_SHUNT_VALUE));
   }
   // Each enabled hardware channel becomes its own telemetry channel.
   uint8_t enabled = 0;
@@ -401,9 +416,11 @@ static void query_ina219(uint8_t ch, uint8_t, CayenneLPP& lpp) {
   // begin() selects 12-bit single-sample bus and shunt conversions, 532 us each:
   // 3 ms covers the wake-up and one fresh pair with margin.
   delay(3);
-  lpp.addVoltage(ch, active_ina219->getBusVoltage_V());
-  lpp.addCurrent(ch, active_ina219->getCurrent_mA() / 1000.0f);
-  lpp.addPower(ch, active_ina219->getPower_mW() / 1000.0f);
+  const float volts = active_ina219->getBusVoltage_V();
+  const float amps = active_ina219->getShuntVoltage_mV() / 1000.0f / ina_shunt_ohm(TELEM_INA219_SHUNT_VALUE);
+  lpp.addVoltage(ch, volts);
+  lpp.addCurrent(ch, amps);
+  lpp.addPower(ch, volts * amps);
   active_ina219->powerSave(true);
 }
 #endif
@@ -451,9 +468,11 @@ static void query_ina226(uint8_t ch, uint8_t, CayenneLPP& lpp) {
     ina->shutDown();
     return;
   }
-  lpp.addVoltage(ch, ina->getBusVoltage());
-  lpp.addCurrent(ch, ina->getCurrent_mA() / 1000.0f);
-  lpp.addPower(ch, ina->getPower_mW() / 1000.0f);
+  const float volts = ina->getBusVoltage();
+  const float amps = ina->getShuntVoltage() / ina_shunt_ohm(TELEM_INA226_SHUNT_VALUE);
+  lpp.addVoltage(ch, volts);
+  lpp.addCurrent(ch, amps);
+  lpp.addPower(ch, volts * amps);
   ina->shutDown();
 }
 #endif
@@ -820,11 +839,21 @@ bool EnvironmentSensorManager::querySensors(uint8_t requester_permissions, Cayen
 }
 
 
+// CUSTOM (TeTeHacko): an INA chip whose shunt `ina.shunt` applies to is active.
+bool EnvironmentSensorManager::hasShuntIna() const {
+  for (int j = 0; j < _active_sensor_count; j++) {
+    const char* n = _active_sensors[j].name;
+    if (n && (strcmp(n, "INA219") == 0 || strcmp(n, "INA226") == 0 || strcmp(n, "INA3221") == 0)) return true;
+  }
+  return false;
+}
+
 int EnvironmentSensorManager::getNumSettings() const {
   int settings = 0;
   #if ENV_INCLUDE_GPS
     if (gps_detected) settings += 1;  // GPS enablement
   #endif
+  if (hasShuntIna()) settings += 1;  // ina.shunt
   return settings;
 }
 
@@ -835,6 +864,7 @@ const char* EnvironmentSensorManager::getSettingName(int i) const {
       return "gps";
     }
   #endif
+  if (hasShuntIna() && i == settings++) return "ina.shunt";
   return NULL;
 }
 
@@ -849,10 +879,34 @@ const char* EnvironmentSensorManager::getSettingValue(int i) const {
       return _location->isGpsOn() ? "1" : "0";
     }
   #endif
+  #if ENV_INCLUDE_INA219 || ENV_INCLUDE_INA226 || ENV_INCLUDE_INA3221
+  if (hasShuntIna() && i == settings++) {
+    static char buf[16];   // mOhm; 0 = the build's value
+    snprintf(buf, sizeof(buf), "%.3f", ina_shunt_mohm);
+    return buf;
+  }
+  #endif
   return NULL;
 }
 
 bool EnvironmentSensorManager::setSettingValue(const char* name, const char* value) {
+  #if ENV_INCLUDE_INA219 || ENV_INCLUDE_INA226 || ENV_INCLUDE_INA3221
+  if (strcmp(name, "ina.shunt") == 0) {
+    if (!hasShuntIna()) return false;
+    // a number of mOhm, 0 = the build's value; atof() alone would take "nan"
+    const char* c = value;
+    if (!((*c >= '0' && *c <= '9') || *c == '.')) return false;
+    float mohm = atof(value);
+    if (!(mohm >= 0.0f && mohm <= 10000.0f)) return false;
+    ina_shunt_mohm = mohm;
+    #if ENV_INCLUDE_INA3221
+    for (int i = 0; i < TELEM_INA3221_NUM_CHANNELS; i++) {
+      INA3221.setShuntResistance(i, ina_shunt_ohm(TELEM_INA3221_SHUNT_VALUE));
+    }
+    #endif
+    return true;
+  }
+  #endif
   #if ENV_INCLUDE_GPS
   if (gps_detected && strcmp(name, "gps") == 0) {
     if (strcmp(value, "0") == 0) {

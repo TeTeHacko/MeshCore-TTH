@@ -319,6 +319,7 @@ void setup() {
 #if ENV_INCLUDE_GPS == 1
   the_mesh.applyGpsPrefs();
 #endif
+  sensors.applyInaShunt(the_mesh.getNodePrefs()->ina_shunt_mohm);   // CUSTOM (TeTeHacko)
 
 #ifdef DISPLAY_CLASS
   ui_task.begin(disp, &sensors, the_mesh.getNodePrefs());  // still want to pass this in as dependency, as prefs might be moved
