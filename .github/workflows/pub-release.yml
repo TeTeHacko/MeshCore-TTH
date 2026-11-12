@@ -46,7 +46,10 @@ env:
   # FILTER_CHANNEL_PSKS = [channel_filter] in platformio.ini (#meshcore, Public,
   # #test -- public keys): compiles the repeater's `filter` (deny-forward by
   # sender name); inert until an operator adds a name.
+  # WITH_RX_POWERSAVING compiles `set radio.rxps` (SX1262 RX duty cycle); off
+  # until an operator sets it.
   PUB_FLAGS: >-
+    -D WITH_RX_POWERSAVING
     -D LORA_FREQ=869.432 -D LORA_BW=62.5 -D LORA_SF=7 -D LORA_CR=5
     -D ADVERT_INTERVAL_DEFAULT=0 -D FLOOD_ADVERT_INTERVAL_DEFAULT=25
     -D AIRTIME_FACTOR_DEFAULT=9.0 -D DEFAULT_REGIONS=\"cz,cs\"
