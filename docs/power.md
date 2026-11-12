@@ -116,10 +116,20 @@ in absolute terms; the 33 mA base is this bench (meter, BLE advertising), not
 a node. Behind the XIAO's linear regulator the battery sees the same current:
 ~7-8 mW at 3.3 V.
 
-Reception: a 3-board zero-hop matrix (20 rounds, each link witnessed by
-another board) lost 0/120 with rxps off, 1/120 at `on` (level 3) and 0/120 at
-`max`; rxps stayed armed with no error counts. One loss in 120 is not
-distinguishable from chance. Not measured: mixed SF/preamble senders, a busy
+Reception: a 3-board zero-hop matrix (x1, x3, x4; rxps switched on x1 and x4,
+x3 the reference with rxps off; 20 rounds per phase, each link witnessed by
+another board), run twice -- on the development build, then repeated on the
+public release `v1.18.0+tth.20261112` (`ver` v1.18.0-tthd4afea1):
+
+| phase | development build | public release | together |
+|---|---|---|---|
+| rxps off | 0/120 | 1/120 | 1/240 |
+| `on` (level 3) | 1/120 | 2/120 | 3/240 |
+| `max` (level 8) | 0/120 | 0/120 | **0/240** |
+
+rxps stayed armed throughout, no error counts. Single losses happen with rxps
+off as well, and of the three at level 3 one was on x3, which had rxps off: the
+bench shows no degradation at any level. Not measured: mixed SF/preamble senders, a busy
 live mesh. On a mast, where 2 mA of ~24 is not the problem, leave it off.
 
 ## MCU sleep

@@ -44,7 +44,7 @@ env:
   GITEA: https://git.rfa.cz
   KEEP: 5
   # 869.432/62.5/SF7/CR5; repeater + room server: zero-hop advert off, flood
-  # advert 25 h, af 9 (= 10 % duty cycle); repeater: regions cz,cs next to *.
+  # advert 25 h, AIRTIME_FACTOR 9 (= `dutycycle` 10 %); repeater: regions cz,cs next to *.
   # Path hash 2 B is this fork's default anyway. TX power stays the board's.
   # FILTER_CHANNEL_PSKS = [channel_filter] in platformio.ini (#meshcore, Public,
   # #test -- public keys): compiles the repeater's `filter` (deny-forward by
@@ -183,11 +183,34 @@ jobs:
           set -euo pipefail
           api="$GITEA/api/v1/repos/$GITHUB_REPOSITORY"
           auth="header = \"Authorization: token $TOKEN\""
-          note='BLE PIN 123456 and admin password "password" are placeholders: change them after flashing.
-          *-observer: repeater with a BLE console (OFF after flashing: set a PIN, then send ble on) and the
-          rxlog / pktlog rings for the repeater observer.
-          Czech mesh defaults (meshcore.cz): 869.432 MHz / 62.5 kHz / SF7 / CR5; repeater: zero-hop advert off,
-          flood advert 25 h, af 9 (10 % duty cycle), regions cz + cs. Apply to a fresh or erased node only.'
+          readme="$GITEA/$GITHUB_REPOSITORY#o-tomto-forku-meshcore-tth"
+          note=$(cat <<EOF
+          - **BLE PIN \`123456\` a admin heslo \`password\` jsou zástupné.** Po nahrání je změň: \`password <nové>\` (nejvýš 15
+            znaků), \`ble pin <6 číslic>\`.
+          - **Výchozí nastavení pro český mesh** ([meshcore.cz](https://meshcore.cz/)): 869,432 MHz / 62,5 kHz / SF7 / CR5;
+            repeater a room server: zero-hop advert vypnutý, flood advert á 25 h, duty cycle 10 % (\`get dutycycle\`); repeater:
+            regiony \`cz\` a \`cs\`. **Platí jen pro nový nebo smazaný uzel** – nové nahrání ponechá uložené nastavení.
+          - **\`*-observer\`**: repeater s BLE konzolí a buffery \`rxlog\` / \`pktlog\` pro repeater observer. BLE je po nahrání
+            vypnuté: nejdřív \`ble pin\`, pak \`ble on\`.
+          - **RX duty cycle** (\`set radio.rxps\`, jen SX1262) je zabudovaný a vypnutý.
+          - Ověření: \`ver\` ukáže verzi z řádku *Verze v uzlu* výše. Co fork mění proti upstreamu: [README]($readme).
+
+          <details><summary>English</summary>
+
+          - **BLE PIN \`123456\` and admin password \`password\` are placeholders.** Change them after flashing: \`password
+            <new>\` (15 characters at most), \`ble pin <6 digits>\`.
+          - **Czech mesh defaults** ([meshcore.cz](https://meshcore.cz/)): 869.432 MHz / 62.5 kHz / SF7 / CR5; repeater and room
+            server: zero-hop advert off, flood advert every 25 h, 10 % duty cycle (\`get dutycycle\`); repeater: regions \`cz\`
+            and \`cs\`. **A fresh or erased node only** – a reflash keeps the saved settings.
+          - **\`*-observer\`**: repeater with a BLE console and the \`rxlog\` / \`pktlog\` rings for the repeater observer. BLE
+            is off after flashing: \`ble pin\` first, then \`ble on\`.
+          - **RX duty cycle** (\`set radio.rxps\`, SX1262 only) is built in and off.
+          - Check: \`ver\` shows the version from the *Verze v uzlu* (node version) line above. What the fork changes against
+            upstream: [README]($readme).
+
+          </details>
+          EOF
+          )
           web="$GITEA/$GITHUB_REPOSITORY"
           gh=https://github.com/meshcore-dev/MeshCore
           max=60
@@ -255,8 +278,8 @@ jobs:
             [ "$n" -le "$max" ] || echo "- … a dalších $((n - max)) · and $((n - max)) more"
             echo
             echo "### Po flashi · after flashing"
+            echo
             echo "$note"
-            echo "What this fork changes against upstream: see README.md."
             echo
             echo "commit $SHA, run $GITHUB_RUN_NUMBER"
           )
