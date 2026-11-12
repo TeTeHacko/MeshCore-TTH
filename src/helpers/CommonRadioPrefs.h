@@ -1,9 +1,16 @@
 #pragma once
 #include "ConfigSerializer.h"
 #include "KeyValueStore.h"
+#ifdef WITH_RX_POWERSAVING
+#include "radiolib/RXPowerSaving.h"
+#endif
 
 class CommonRadioPrefs : public ConfigSerializer, public KeyValueStore {
   bool _is_dirty = false;
+#ifdef WITH_RX_POWERSAVING
+  uint8_t _active_sf = 0;   // what the radio runs now (tempradio differs from prefs)
+  float _active_bw = 0;
+#endif
 protected:
   CommonRadioPrefs() { }
 public:
@@ -63,6 +70,15 @@ public:
   virtual void setFEMTxGain(uint8_t g) = 0;
 
   bool handleCommand(const char* command, uint32_t sender_timestamp, char* reply);
+
+#ifdef WITH_RX_POWERSAVING
+  // CUSTOM (TeTeHacko): RXPS, see radiolib/RXPowerSaving.h. Prefs that carry an
+  // RXPS config override getRxPowerSavingConfig(); apply after every change of
+  // the radio's SF/BW (the timing is in symbols).
+  virtual RxPowerSavingConfig* getRxPowerSavingConfig() { return nullptr; }
+  bool applyRxPowerSaving(uint8_t sf, float bw);
+  bool isRxPowerSavingCalibrationActive() const;
+#endif
 
   bool setByKey(const char* key, const char* value) override;   // for dynamic key/value access
   bool getByKey(const char* key, char* value, size_t max_len) override;

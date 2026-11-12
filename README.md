@@ -76,11 +76,20 @@ označený `CUSTOM (TeTeHacko)`. Nic z toho nemění protokol na rádiu.
   a záznam o hardfaultu přežijí teplý reset (`.noinit`); `clkreboot`.
 * Na solárních uzlech žádná blikající LED a pomalejší BLE advertising; stav
   baterie jako ikona na konci advertovaného jména (volitelné).
+* Volitelný RX duty cycle (`set radio.rxps`, port PowerSaving z EasySkyMesh):
+  SX1262 mezi krátkými okny poslechu spí. Ve veřejných buildech je zabudovaný
+  a **vypnutý**; `max` na lavici ušetřil ~2,3 mA bez ztráty paketů
+  ([docs/power.md](docs/power.md)). Jen SX1262, ne LR1110 (T1000-E).
 
 ### Senzory a companiony
 
 * `simple_sensor`: telemetrie z externí stanice po UART
   (`BudkaLinkSensorManager`, jeden LPP kanál na veličinu), `sensor read`.
+* Senzory, které jinak měří nepřetržitě (INA219, INA226, INA260, INA3221,
+  BMP280), mezi čteními telemetrie spí a měří jen na vyžádání (nápad a první
+  patch pro INA219: Alkel Brostl). Čipy INA se rozlišují podle ID, takže
+  INA226 už se nedetekuje jako INA219. Odpor bočníku se nastavuje za běhu
+  a ukládá se: `sensor set ina.shunt <mΩ>`.
 * Companion: `gps duty` přežije reboot, export klíče a PIN jsou na
   neověřeném USB spojení zamčené, kopie data sestavení má hlídanou délku.
   KISS modem: oprava o jedna vedle při zkracování jména.
@@ -237,11 +246,21 @@ twice a day; everything below is on top of that. Our code is marked
   hardfault record survive a warm reset (`.noinit`); `clkreboot`.
 * No blinking LED and slower BLE advertising on solar nodes; battery level as
   an icon at the end of the advertised name (opt-in).
+* Optional RX duty cycle (`set radio.rxps`, ported from EasySkyMesh
+  PowerSaving): the SX1262 sleeps between short listening windows. Built into
+  the public releases and **off**; `max` saved ~2.3 mA on the bench with no
+  packet loss ([docs/power.md](docs/power.md)). SX1262 only, not the LR1110
+  (T1000-E).
 
 ### Sensors and companions
 
 * `simple_sensor`: telemetry from an external station over UART
   (`BudkaLinkSensorManager`, one LPP channel per meter), `sensor read`.
+* Sensors that would otherwise convert continuously (INA219, INA226, INA260,
+  INA3221, BMP280) sleep between telemetry reads and measure on demand (idea
+  and first INA219 patch: Alkel Brostl). INA chips are told apart by their ID,
+  so an INA226 is no longer taken for an INA219. The shunt is set at runtime
+  and saved: `sensor set ina.shunt <mOhm>`.
 * Companion: `gps duty` persists, key export / PIN gated on an unauthenticated
   USB link, bounded build-date copy. KISS modem: off-by-one in the name clamp.
 

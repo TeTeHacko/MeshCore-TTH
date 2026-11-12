@@ -2,6 +2,15 @@
 
 #include <Mesh.h>
 #include <RadioLib.h>
+#ifdef WITH_RX_POWERSAVING
+// CUSTOM (TeTeHacko): RX duty cycle ("RXPS"), ported from EasySkyMesh PowerSaving
+// v18 (IoTThinks/MeshCore, MIT). Build-flag only and off at runtime by default:
+// without the flag this class is byte-for-byte what it was. See RXPowerSaving.h.
+#include "RXPowerSaving.h"
+#if defined(LORA_POLL_IRQ)
+  #error "WITH_RX_POWERSAVING and LORA_POLL_IRQ do not mix: polling the IRQ register wakes a duty-cycling chip"
+#endif
+#endif
 
 #ifdef USE_CC310_HW_CRYPTO
 #include <Adafruit_nRFCrypto.h>
@@ -11,7 +20,11 @@ struct PacketMillis {
   uint32_t payloadMillis;   // header-valid   -> rx-done deadline
 };
 
-class RadioLibWrapper : public mesh::Radio {
+class RadioLibWrapper : public mesh::Radio
+#ifdef WITH_RX_POWERSAVING
+  , public RxPowerSavingControl
+#endif
+{
 protected:
   PhysicalLayer* _radio;
   mesh::MainBoard* _board;
@@ -26,6 +39,51 @@ protected:
 
   void idle();
   void startRecv();
+#ifdef WITH_RX_POWERSAVING
+  // RXPS state. _rx_ps_enabled = what the config asks for, _rx_ps_armed = the
+  // chip is duty cycling right now (cleared by anything that takes it out).
+  bool _rx_ps_restart_pending = false;
+  bool _rx_ps_config_error = false;
+  bool _rx_ps_enabled = false;
+  bool _rx_ps_armed = false;
+  uint32_t _rx_ps_rx_us = RX_POWERSAVING_DEFAULT_RX_US;
+  uint32_t _rx_ps_sleep_us = RX_POWERSAVING_DEFAULT_SLEEP_US;
+  uint32_t _rx_ps_eff_rx_us = 0;      // periods the driver actually armed with
+  uint32_t _rx_ps_eff_sleep_us = 0;
+  int16_t _rx_ps_last_error = 0;
+  uint32_t n_rx_ps_arm_failures = 0;
+  RxPowerSavingArmRetryState _rx_ps_arm_retry;
+  // Noise floor while duty cycling: RSSI cannot be sampled in the sleep phase,
+  // so every NF_CALIB_INTERVAL the receiver goes continuous for a short window.
+  bool _nf_calib_active = false;
+  unsigned long _nf_last_calib = 0;
+  unsigned long _nf_calib_deadline = 0;
+  unsigned long _nf_sample_from = 0;
+  // RSSI/SNR of the last packet, read at RX: reading the registers later, with
+  // the chip asleep between windows, would wake it and return nothing useful.
+  float _last_rssi = 0, _last_snr = 0;
+  bool _last_metrics_valid = false;
+
+  void requestRestartRecv();
+  bool isPacketPendingOrReceiving();
+  void prepareForRadioConfig();
+  void sampleNoiseFloorOnce();
+  bool publishNoiseFloor();
+  void noiseFloorCalibCheck();
+  void endNoiseFloorCalib(unsigned long now);
+  int16_t startReceiveMode();
+  void stopReceiveDutyCycle();
+  // eff_rx_us/eff_sleep_us report the periods the driver really programmed.
+  virtual int16_t armDutyCycle(RadioLibIrqFlags_t irq_flags, RadioLibIrqFlags_t irq_mask,
+                               uint32_t* eff_rx_us, uint32_t* eff_sleep_us) {
+    (void)irq_flags; (void)irq_mask; (void)eff_rx_us; (void)eff_sleep_us;
+    return RADIOLIB_ERR_UNSUPPORTED;
+  }
+  virtual int16_t stopDutyCycleHardware() { return _radio->standby(); }
+  virtual int16_t startContinuousReceive() { return _radio->startReceive(); }
+  virtual bool isPacketReady();
+  virtual bool isChipBusy() { return false; }
+#endif
 #ifdef LORA_POLL_IRQ
   void pollIrq();   // CUSTOM (TeTeHacko): DIO1-less completion detection, see .cpp
 #endif
@@ -41,7 +99,17 @@ public:
   }
 
   void begin() override;
+#ifdef WITH_RX_POWERSAVING
+  virtual void powerOff() { if (_rx_ps_armed) stopReceiveDutyCycle(); _radio->sleep(); }
+
+  virtual bool supportsRxPowerSaving() const { return false; }
+  void setRxPowerSavingConfigError(bool invalid) override { _rx_ps_config_error = invalid; }
+  bool setRxPowerSaving(bool enabled, uint32_t rx_us, uint32_t sleep_us) override;
+  RxPowerSavingStatus getRxPowerSavingStatus() const override;
+  bool isRxPowerSavingCalibrationActive() const override { return _nf_calib_active; }
+#else
   virtual void powerOff() { _radio->sleep(); }
+#endif
   int recvRaw(uint8_t* bytes, int sz) override;
   uint32_t getEstAirtimeFor(int len_bytes) override;
   bool startSendRaw(const uint8_t* bytes, int len) override;
@@ -89,7 +157,14 @@ public:
   void kickRx();
   uint32_t getPacketsRecvErrors() const { return n_recv_errors; }
   uint32_t getPacketsSent() const { return n_sent; }
+#ifdef WITH_RX_POWERSAVING
+  void resetStats() {
+    n_recv = n_sent = n_recv_errors = n_rx_ps_arm_failures = 0;
+    _rx_ps_arm_retry.reset();   // a fresh set of arm attempts, see startReceiveMode()
+  }
+#else
   void resetStats() { n_recv = n_sent = n_recv_errors = 0; }
+#endif
 
   virtual float getLastRSSI() const override;
   virtual float getLastSNR() const override;
