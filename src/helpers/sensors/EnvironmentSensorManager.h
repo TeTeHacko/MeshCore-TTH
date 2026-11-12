@@ -13,6 +13,8 @@ protected:
   struct ActiveSensor {
     void    (*query)(uint8_t channel, uint8_t sub_channel, CayenneLPP& telemetry);
     uint8_t   sub_channel;
+    const char* name;      // CUSTOM (TeTeHacko): the driver that claimed the address,
+    uint8_t     address;   // for `i2c` -- the table's first name there can be a different chip
   };
 
   ActiveSensor _active_sensors[MAX_ACTIVE_SENSORS];
