@@ -12,7 +12,19 @@ class CustomSX1262Wrapper : public RadioLibWrapper {
 public:
   CustomSX1262Wrapper(CustomSX1262& radio, mesh::MainBoard& board) : RadioLibWrapper(radio, board) { }
 
+#ifdef WITH_RX_POWERSAVING
+  // The duty-cycle sleep floor is this board's TCXO delay + 1000 us (RadioLib
+  // subtracts it from the sleep; below it the register underflows).
+  uint32_t rxPowerSavingTransitionUs() const override {
+    return ((CustomSX1262 *)_radio)->getTcxoDelay() + 1000;
+  }
+  bool supportsRxPowerSaving() const override { return true; }
+#endif
+
   void setParams(float freq, float bw, uint8_t sf, uint8_t cr) override {
+#ifdef WITH_RX_POWERSAVING
+    prepareForRadioConfig();
+#endif
     ((CustomSX1262 *)_radio)->setFrequency(freq);
     ((CustomSX1262 *)_radio)->setSpreadingFactor(sf);
     ((CustomSX1262 *)_radio)->setBandwidth(bw);
@@ -29,8 +41,17 @@ public:
     return crc;
   }
   bool isReceivingPacket() override {
+#ifdef WITH_RX_POWERSAVING
+    // In the sleep phase (BUSY high) an SPI probe of the IRQ flags would wake the
+    // chip and break the cycle -- and there is nothing to receive. Outside RXPS
+    // this stays a real channel check: Dispatcher::checkSend() relies on it.
+    if (_rx_ps_armed && ((CustomSX1262 *)_radio)->isChipBusy()) return false;
+#endif
     return ((CustomSX1262 *)_radio)->isReceiving();
   }
+#ifdef WITH_RX_POWERSAVING
+  bool isChipBusy() override { return ((CustomSX1262 *)_radio)->isChipBusy(); }
+#endif
 #if defined(LORA_POLL_IRQ) || defined(PIN_DIAG)
   // CUSTOM (TeTeHacko): SX126x native status bits. TIMEOUT is in the mask because
   // an RX window that expires has to end the wait too -- with the DIO1 line dead
@@ -42,8 +63,10 @@ public:
   float getCurrentRSSI() override {
     return ((CustomSX1262 *)_radio)->getRSSI(false);
   }
+#ifndef WITH_RX_POWERSAVING   // with it, the base class answers from the values cached at RX
   float getLastRSSI() const override { return ((CustomSX1262 *)_radio)->getRSSI(); }
   float getLastSNR() const override { return ((CustomSX1262 *)_radio)->getSNR(); }
+#endif
 
   float packetScore(float snr, int packet_len) override {
     int sf = ((CustomSX1262 *)_radio)->spreadingFactor;
@@ -51,11 +74,17 @@ public:
   }
   uint8_t getSpreadingFactor() const override { return ((CustomSX1262 *)_radio)->spreadingFactor; }
   virtual void powerOff() override {
+#ifdef WITH_RX_POWERSAVING
+    if (_rx_ps_armed) stopReceiveDutyCycle();
+#endif
     ((CustomSX1262 *)_radio)->sleep(false);
   }
 
   bool supportsRxBoostedGain() const override { return true; }
   bool setRxBoostedGainMode(bool en) override {
+#ifdef WITH_RX_POWERSAVING
+    prepareForRadioConfig();
+#endif
     return ((CustomSX1262 *)_radio)->setRxBoostedGainMode(en) == RADIOLIB_ERR_NONE;
   }
   bool getRxBoostedGainMode() const override {
@@ -63,6 +92,26 @@ public:
   }
 
   void doResetAGC() override { sx126xResetAGC((SX126x *)_radio, getRxBoostedGainMode()); }
+
+#ifdef WITH_RX_POWERSAVING
+protected:
+  int16_t armDutyCycle(RadioLibIrqFlags_t irq_flags, RadioLibIrqFlags_t irq_mask,
+                       uint32_t* eff_rx_us, uint32_t* eff_sleep_us) override {
+    // RadioLib programs exactly what is asked (it subtracts the wake-up
+    // transition from the sleep internally).
+    *eff_rx_us = _rx_ps_rx_us;
+    *eff_sleep_us = _rx_ps_sleep_us;
+    return ((CustomSX1262 *)_radio)->startReceiveDutyCycle(_rx_ps_rx_us, _rx_ps_sleep_us, irq_flags, irq_mask);
+  }
+  int16_t stopDutyCycleHardware() override {
+    int16_t standby_err = _radio->standby();
+    int16_t rtc_err = ((CustomSX1262 *)_radio)->stopRTC();
+    return standby_err != RADIOLIB_ERR_NONE ? standby_err : rtc_err;
+  }
+  // continuous RX keeps the preamble-detect IRQ, like CustomSX1262::startReceive()
+  int16_t startContinuousReceive() override { return ((CustomSX1262 *)_radio)->startReceive(); }
+public:
+#endif
 
 #ifdef RADIO_DIAG
 protected:
