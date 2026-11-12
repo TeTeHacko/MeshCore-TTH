@@ -535,7 +535,7 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
     } else if (memcmp(command, "gps duty", 8) == 0) {
       // Power GPS only around a clock sync. For a node that runs GPS purely for
       // the (volatile) RTC this is the same service at a fraction of the power;
-      // position keeps coming from prefs, see `set loc`. Duty owns the cadence,
+      // position keeps coming from prefs, see `set advert.loc`. Duty owns the cadence,
       // so a `gps period` left over would fight it.
       if (_sensors->setSettingValue("gps", "2")) {
         _prefs->getGpsPrefs()->setGpsPeriod(*_sensors, 0);
