@@ -5,7 +5,7 @@ files `c/detools.{c,h}` and `c/heatshrink/*`, copied **unmodified**.
 Licences: detools BSD-2-Clause (`LICENSE`, includes bsdiff/sais notices),
 heatshrink ISC (`heatshrink/README.rst`).
 
-Used only by `src/helpers/FwPatch.c`, which `#include`s both `.c` files and
+Used only by `src/helpers/FwPatch.cpp`, which `#include`s both `.c` files and
 configures them there (heatshrink 11/10 static, heatshrink-only detools, no
 file I/O) -- so nothing in this directory needs editing. Nothing here is in any
 `build_src_filter` on its own.
