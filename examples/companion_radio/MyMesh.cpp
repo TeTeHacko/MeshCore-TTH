@@ -1928,6 +1928,10 @@ void MyMesh::handleCmdFrame(size_t len) {
           savePrefs();
         }
         #endif
+        if (strcmp(sp, "ina.shunt") == 0) {   // CUSTOM (TeTeHacko): survives a reboot
+          _prefs.ina_shunt_mohm = atof(np);
+          savePrefs();
+        }
         writeOKFrame();
       } else {
         writeErrFrame(ERR_CODE_ILLEGAL_ARG);

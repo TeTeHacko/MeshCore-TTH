@@ -1525,6 +1525,9 @@ void MyMesh::begin(FILESYSTEM *fs) {
 
   radio_driver.setParams(_prefs.freq, _prefs.bw, _prefs.sf, _prefs.cr);
   radio_driver.setTxPower(_prefs.tx_power_dbm);
+#ifdef WITH_RX_POWERSAVING
+  _prefs.getRadioPrefs()->applyRxPowerSaving(_prefs.sf, _prefs.bw);   // CUSTOM (TeTeHacko)
+#endif
 
   radio_driver.setRxBoostedGainMode(_prefs.rx_boosted_gain);
   MESH_DEBUG_PRINTLN("RX Boosted Gain Mode: %s",
@@ -1540,6 +1543,7 @@ void MyMesh::begin(FILESYSTEM *fs) {
 #if ENV_INCLUDE_GPS == 1
   applyGpsPrefs();
 #endif
+  sensors.applyInaShunt(_prefs.ina_shunt_mohm);   // CUSTOM (TeTeHacko)
 }
 
 void MyMesh::sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint32_t delay_millis, uint8_t path_hash_size) {
@@ -1948,12 +1952,18 @@ void MyMesh::loop() {
   if (set_radio_at && millisHasNowPassed(set_radio_at)) { // apply pending (temporary) radio params
     set_radio_at = 0;                                     // clear timer
     radio_driver.setParams(pending_freq, pending_bw, pending_sf, pending_cr);
+#ifdef WITH_RX_POWERSAVING
+    _prefs.getRadioPrefs()->applyRxPowerSaving(pending_sf, pending_bw);   // timing is in symbols
+#endif
     MESH_DEBUG_PRINTLN("Temp radio params");
   }
 
   if (revert_radio_at && millisHasNowPassed(revert_radio_at)) { // revert radio params to orig
     revert_radio_at = 0;                                        // clear timer
     radio_driver.setParams(_prefs.freq, _prefs.bw, _prefs.sf, _prefs.cr);
+#ifdef WITH_RX_POWERSAVING
+    _prefs.getRadioPrefs()->applyRxPowerSaving(_prefs.sf, _prefs.bw);
+#endif
     MESH_DEBUG_PRINTLN("Radio params restored");
   }
 
@@ -1981,6 +1991,10 @@ void MyMesh::loop() {
 bool MyMesh::hasPendingWork() const {
 #if defined(WITH_BRIDGE)
   if (bridge.isRunning()) return true;  // bridge needs WiFi radio, can't sleep
+#endif
+#ifdef WITH_RX_POWERSAVING
+  // no MCU sleep while the noise-floor window samples RSSI
+  if (radio_driver.isRxPowerSavingCalibrationActive()) return true;
 #endif
   return _mgr->getOutboundTotal() > 0;
 }

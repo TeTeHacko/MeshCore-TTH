@@ -545,6 +545,45 @@ so the icon and the Grafana percentage tell one story.
 
 ---
 
+#### View or change the RX duty cycle (rxps) -- CUSTOM (TeTeHacko)
+**Usage:**
+- `get radio.rxps`
+- `set radio.rxps off|on|balanced|max`
+- `set radio.rxps level <1-10> [preamble <16|32>]`
+- `set radio.rxps max preamble <16|32>`
+
+The SX1262 sleeps between short listening windows (`SetRxDutyCycle`) instead
+of listening all the time, and stays awake through a packet once it hears a
+preamble. Ported from EasySkyMesh PowerSaving v18 (IoTThinks). Repeater, room
+server and sensor; SX1262 only (an LR11x0 reports `supported=no`). Present
+only in builds with `-D WITH_RX_POWERSAVING` (the public releases have it) and
+off until you set it; the setting is saved.
+
+**Parameters:**
+- `on` (= `conservative`, level 3), `balanced` (level 6), `max` (level 8): the
+  higher the level, the longer the sleep. The named presets assume senders
+  with a 16-symbol preamble (the MeshCore default), so they are safe on a
+  mixed mesh.
+- `level <n>`: the same scale by number; without `preamble` it follows the SF.
+  9 (`overdrive`) and 10 (`riskyWorkingMax`) are past the datasheet's timing
+  condition -- 10 is known to lose packets.
+- `<rx_us> <sleep_us>`: raw window lengths.
+
+`get radio.rxps` shows the requested and the effective state
+(`desired=on,effective=armed`), the window lengths and two error counters. If
+arming fails three times in a row, the radio falls back to continuous RX by
+itself (`effective=continuous`, `fail` counts up). The noise-floor calibration
+also runs in continuous RX.
+
+**Default:** `off`
+
+**Note:** Measured 12. 11. 2026 on a XIAO nRF52840 + Wio-SX1262 at 5 V
+(866.5 MHz / SF8 / BW62.5, A/B/A/B, 15 min cells): `max` saves **~2.3 mA**
+(cell repeatability 0.3 mA). A 3-board zero-hop test lost nothing on `max`
+(0/240 over two runs, the second on the public release). See `docs/power.md`.
+
+---
+
 ### Routing
 
 #### View or change this node's repeat flag
@@ -1268,6 +1307,24 @@ Covers serial NMEA receivers (`MicroNMEALocationProvider`).
 **Parameters:**
 - `key`: Sensor setting name
 - `value`: The value to set the sensor to
+
+---
+
+#### Set the INA current sensor's shunt resistor
+**Usage:**
+- `sensor get ina.shunt`
+- `sensor set ina.shunt <mOhm>`
+
+**Parameters:**
+- `mOhm`: the shunt on the module, in milliohms (`10` for a shunt marked `R010`,
+  `100` for `R100`); `0` = the build's value (100 mOhm unless the build sets
+  `TELEM_INA219_SHUNT_VALUE` / `TELEM_INA226_SHUNT_VALUE` / `TELEM_INA3221_SHUNT_VALUE`)
+
+**Note:** Listed only when an INA219, INA226 or INA3221 was detected at boot.
+Saved, applies at once and survives a reboot; it also works over the mesh as
+admin, and on a companion as the custom variable `ina.shunt`. With the wrong value
+the current is off by the ratio -- LaskaKit's INA226 modules carry 10 mOhm, the
+default assumes 100. Current is reported in steps of 1 mA (CayenneLPP).
 
 ---
 
