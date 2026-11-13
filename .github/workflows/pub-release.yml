@@ -330,7 +330,8 @@ jobs:
           for c in $(git log --first-parent --format=%H "$base..$SHA"); do
             if git rev-parse -q --verify "$c^2" >/dev/null; then
               git log -1 --format=%s "$c" | grep -q '^Merge upstream' && continue
-              ours+=$(git log --no-merges --format="$fmt" "$c^1..$c^2")$'\n'
+              # ^base: a merge of main into a branch carries what is released already
+              ours+=$(git log --no-merges --format="$fmt" "$c^1..$c^2" "^$base")$'\n'
             else
               ours+=$(git log -1 --format="$fmt" "$c")$'\n'
             fi
