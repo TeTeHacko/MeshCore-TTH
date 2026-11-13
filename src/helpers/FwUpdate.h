@@ -39,7 +39,7 @@
 
 // Binary request carrying firmware data (over the mesh, admin only). Upstream
 // request types are 0x01..0x07; 0xF0 is far from them on purpose.
-//   [0xF0]['w'][sid u16][offset u32 LE][len u8][crc16 of data][data]  chunk,
+//   [0xF0]['w'][sid u16][offset u32 LE][len u8][crc16 of sid..len + data][data]  chunk,
 //                                      no reply; a bad crc is dropped. The
 //                                      length is explicit (the node only sees
 //                                      the decrypted size padded to 16 B); sid
