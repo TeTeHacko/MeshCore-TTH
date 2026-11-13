@@ -35,11 +35,13 @@
 // Received data is tracked in units of FW_OTA_UNIT bytes, so text chunks (96 B)
 // and binary chunks (FW_OTA_BCHUNK) can both land in it.
 #define FW_OTA_UNIT   32
-#define FW_OTA_BCHUNK 160 // binary chunk: 5 units, fits one encrypted REQ (166 B max)
+#define FW_OTA_BCHUNK 128 // binary chunk: 4 units; the companion host frame (176 B) limits it
 
 // Binary request carrying firmware data (over the mesh, admin only). Upstream
 // request types are 0x01..0x07; 0xF0 is far from them on purpose.
-//   [0xF0]['w'][offset u32 LE][data]   chunk, no reply (fire and forget)
+//   [0xF0]['w'][offset u32 LE][len u8][data]  chunk, no reply. The length is
+//                                      explicit: the node only sees the
+//                                      decrypted size padded to 16 B.
 //   [0xF0]['m']                        reply: [state][units u16][count u16]
 //                                      [missing unit index u16 ...]
 //   state: 0 idle, 1 receiving, 2 ready, 3 failed, 4 busy (manifest/verify)
