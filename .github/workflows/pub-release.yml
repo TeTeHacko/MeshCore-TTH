@@ -41,7 +41,7 @@ name: pub-release
   workflow_dispatch:
     inputs:
       ref:
-        description: "commit to build (sha or ref)"
+        description: "commit to build: FULL sha, branch or tag (checkout takes no short sha)"
         required: false
         default: "main"
       replace:
