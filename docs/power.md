@@ -137,7 +137,7 @@ live mesh. On a mast, where 2 mA of ~24 is not the problem, leave it off.
 `powersaving on` makes the nRF52 wait in WFE between events (it wakes on any
 interrupt, including LoRa DIO1). Upstream ships it **off**, and it was missing
 from our provisioning, so every node built from that file ran the core at 64 MHz
-around the clock. It is now in `tools/provision/repeater-cz-silent.txt`.
+around the clock. It is now in our provisioning file.
 
 **But it buys about 1 mA, not the 3-4 that seemed obvious.** Measured with GPS
 held off so its sync windows could not pollute the cells: paired estimate
@@ -171,5 +171,5 @@ drain directly costs collected frames.
    40.9 mA against 24.1-24.5 in its neighbours). Put `gps off` in every cell of
    such a run and restore `gps duty` afterwards.
 
-See `tools/README.md` (`power_ab.py`) for the alternating-cell design that makes
+See `tools/power_ab.py --help` for the alternating-cell design that makes
 these deltas trustworthy in the first place.

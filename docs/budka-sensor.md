@@ -40,7 +40,7 @@ Budka `mc_tx` pad → XIAO **D0**, GND ↔ GND, each board on its own USB. A
 A line with a bad checksum is dropped whole; a value not refreshed for 2 min is
 left out. Meter channels stay reserved while a meter is missing.
 
-Read it with `tools/budka_telem.py <companion-port> <sensor-name>`. The sensor
+Read it with `.tth/tools/budka_telem.py <companion-port> <sensor-name>`. The sensor
 answers only clients in its ACL — a request from anyone else is dropped
 (`recv matches no peers` in a `MESH_DEBUG` build). Add the companion from the
 sensor's USB console with `setperm <companion-pubkey> 1`, or log in as admin.
