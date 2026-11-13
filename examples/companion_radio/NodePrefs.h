@@ -53,6 +53,7 @@ public:
   uint8_t default_scope_key[16];
   float tz_offset = 0;
   float adc_multiplier = 0;   // battery ADC multiplier, 0 = board default
+  float ina_shunt_mohm = 0;   // CUSTOM (TeTeHacko): INA shunt in mOhm, 0 = build default
 #ifdef ENABLE_WIFI_INTERFACE
   #ifndef WIFI_SSID
     #define WIFI_SSID ""
@@ -225,6 +226,7 @@ private:
       def("tel_env", _parent->telemetry_mode_env);
       def("tz_offset", _parent->tz_offset);
       def("adc_mult", _parent->adc_multiplier);
+      def("ina_shunt", _parent->ina_shunt_mohm);
     }
   public:
     CompanionPrefs(NodePrefs* parent) : _parent(parent) { }

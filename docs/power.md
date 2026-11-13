@@ -13,7 +13,7 @@ figures are.
 | **GPS running continuously** | **46.0 mA** (spread 43.7-47.5) | `gps duty` recovers 42-45 of it |
 | BLE advertising + Bluefruit's blinking LED | see below | defaults changed, LED off, 1 s interval |
 | `powersaving on` (MCU light sleep) | **~1 mA, not separable from zero** | keep it on (free), but it is not a lever |
-| RX duty cycle (EasySkyMesh "rxps") | ~2 mA on our SF7 preset | **not worth pre-release code** whose failure mode is a deaf repeater |
+| RX duty cycle (`set radio.rxps`, from EasySkyMesh) | **~2.3 mA** at `max` (XIAO, 12. 11. 2026) | opt-in, off by default: worth it on a small panel, see below |
 | `radio.rxgain off` | ~0.7 mA | **no** — 1-3 dB of sensitivity is what a mast node is for |
 | FEM LNA control | n/a | SenseCap has no FEM, only an RXEN switch |
 
@@ -89,12 +89,55 @@ Bench boards keep both upstream behaviours (`-D RPT_BLE_CONN_LED=1`,
 stands: ship with BLE **on**, verify the node on site, and only then turn it off
 over the mesh — otherwise a node that does not come up has no way in.
 
+## RX duty cycle (rxps)
+
+Ported from EasySkyMesh PowerSaving v18 behind `-D WITH_RX_POWERSAVING` (the
+public releases have it), SX1262 only, **off until set**. The radio listens in
+short windows and sleeps between them, staying awake through a packet once it
+hears a preamble; after three failed arms it falls back to continuous RX by
+itself. Commands: `docs/cli_commands.md`, `radio.rxps`.
+
+Measured 12. 11. 2026 on a XIAO nRF52840 + Wio-SX1262 (not the SenseCAP of
+the rest of this page), bench preset 866.5 MHz / SF8 / BW62.5, fed at 5 V
+through an INA226 (10 mOhm) read every 5 s; the only other load was a UC96 on
+the XIAO's USB port. A/B/A/B, 15 min cells, the first 2 min of each dropped:
+
+| cell | rxps | mean | median |
+|---|---|---|---|
+| 1 | off | 33.84 mA | 32.2 mA |
+| 2 | max | 31.31 mA | 30.5 mA |
+| 3 | off | 33.53 mA | 32.5 mA |
+| 4 | max | 31.36 mA | 30.3 mA |
+
+`max` (level 8) against the mean of its neighbours: **-2.4 / -2.2 mA**, pooled
+-2.35 mA (medians -1.95 mA); off vs off differs by 0.3 mA, max vs max by
+0.05 mA. That is the radio's share, so it carries over to other SX1262 boards
+in absolute terms; the 33 mA base is this bench (meter, BLE advertising), not
+a node. Behind the XIAO's linear regulator the battery sees the same current:
+~7-8 mW at 3.3 V.
+
+Reception: a 3-board zero-hop matrix (x1, x3, x4; rxps switched on x1 and x4,
+x3 the reference with rxps off; 20 rounds per phase, each link witnessed by
+another board), run twice -- on the development build, then repeated on the
+public release `v1.18.0+tth.20261112` (`ver` v1.18.0-tthd4afea1):
+
+| phase | development build | public release | together |
+|---|---|---|---|
+| rxps off | 0/120 | 1/120 | 1/240 |
+| `on` (level 3) | 1/120 | 2/120 | 3/240 |
+| `max` (level 8) | 0/120 | 0/120 | **0/240** |
+
+rxps stayed armed throughout, no error counts. Single losses happen with rxps
+off as well, and of the three at level 3 one was on x3, which had rxps off: the
+bench shows no degradation at any level. Not measured: mixed SF/preamble senders, a busy
+live mesh. On a mast, where 2 mA of ~24 is not the problem, leave it off.
+
 ## MCU sleep
 
 `powersaving on` makes the nRF52 wait in WFE between events (it wakes on any
 interrupt, including LoRa DIO1). Upstream ships it **off**, and it was missing
 from our provisioning, so every node built from that file ran the core at 64 MHz
-around the clock. It is now in `tools/provision/repeater-cz-silent.txt`.
+around the clock. It is now in our provisioning file.
 
 **But it buys about 1 mA, not the 3-4 that seemed obvious.** Measured with GPS
 held off so its sync windows could not pollute the cells: paired estimate
@@ -128,5 +171,5 @@ drain directly costs collected frames.
    40.9 mA against 24.1-24.5 in its neighbours). Put `gps off` in every cell of
    such a run and restore `gps duty` afterwards.
 
-See `tools/README.md` (`power_ab.py`) for the alternating-cell design that makes
+See `tools/power_ab.py --help` for the alternating-cell design that makes
 these deltas trustworthy in the first place.

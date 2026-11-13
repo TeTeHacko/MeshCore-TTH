@@ -58,4 +58,5 @@ public:
   const char* getSettingValue(int i) const override;
   bool setSettingValue(const char* name, const char* value) override;
   int scanI2C(char* dest, size_t max_len) override;
+  bool hasShuntIna() const;   // CUSTOM (TeTeHacko): `ina.shunt` applies
 };

@@ -5,12 +5,15 @@
 # PLATFORMIO_BUILD_FLAGS after each env's flags: last -D wins.
 #
 # 869.432/62.5/SF7/CR5; repeater + room server: zero-hop advert off, flood
-# advert 25 h, af 9 (= 10 % duty cycle); repeater: regions cz,cs next to *.
+# advert 25 h, AIRTIME_FACTOR 9 (= `dutycycle` 10 %); repeater: regions cz,cs next to *.
 # Path hash 2 B is this fork's default anyway. TX power stays the board's.
 # FILTER_CHANNEL_PSKS = [channel_filter] in platformio.ini (#meshcore, Public,
 # #test -- public keys): compiles the repeater's `filter` (deny-forward by
 # sender name); inert until an operator adds a name.
-PUB_FLAGS='-D LORA_FREQ=869.432 -D LORA_BW=62.5 -D LORA_SF=7 -D LORA_CR=5
+# WITH_RX_POWERSAVING compiles `set radio.rxps` (SX1262 RX duty cycle); off
+# until an operator sets it.
+PUB_FLAGS='-D WITH_RX_POWERSAVING
+-D LORA_FREQ=869.432 -D LORA_BW=62.5 -D LORA_SF=7 -D LORA_CR=5
 -D ADVERT_INTERVAL_DEFAULT=0 -D FLOOD_ADVERT_INTERVAL_DEFAULT=25
 -D AIRTIME_FACTOR_DEFAULT=9.0 -D DEFAULT_REGIONS=\"cz,cs\"
 -D FILTER_CHANNEL_PSKS=\"2fa78a5aef618e7c2a78f0ab5c8869b3,8b3387e9c5cdea6ac9e5edbaa115cd72,9cd8fcf22a47333b591d96a2b848b73f\"'
