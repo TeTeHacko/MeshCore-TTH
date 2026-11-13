@@ -26,9 +26,9 @@ that may become a base has to land there BEFORE it is flashed by other means
 (not in Arch repos: the home-scripts venv has it).
 
 The private key never goes into the repo. Default: ~/.config/meshcore-ota/test.key
-(the bench key, PEM). CI signs with the fleet key FW_SIGNING_KEY (OpenSSH format,
-the one that signs the mast releases); its public half is the default
-[ota] pubkey in platformio.ini, so mast builds take only CI-signed packages.
+(the bench key, PEM). CI signs with the public OTA key meshcore-ota@tth-pub
+(secret OTA_SIGNING_KEY, OpenSSH format); its public half is the default
+[ota] pubkey in platformio.ini, so release images take only CI-signed packages.
 --elf packs a given ELF instead of .pio/build/<env>/firmware.elf.
 
 Target and build epoch come from the ELF (the image's MCFW-TAGS string, also
@@ -352,8 +352,8 @@ def gitea_token() -> str:
     return m.group(1)
 
 
-def fleet_pubkey() -> str | None:
-    """[ota] pubkey of the committed platformio.ini: the fleet key CI signs with.
+def release_pubkey() -> str | None:
+    """[ota] pubkey of the committed platformio.ini: the OTA key CI signs with.
     NOT platformio.local.ini -- that one carries the bench key."""
     import configparser
 
@@ -441,7 +441,7 @@ def cmd_fetch(args: argparse.Namespace) -> None:
             )
         name = hits[0]["file"]
     data = checked(name)
-    pub = args.pubkey or fleet_pubkey()
+    pub = args.pubkey or release_pubkey()
     if pub:
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(pub)).verify(
             data[192:256], data[:192]
@@ -490,7 +490,7 @@ def main() -> None:
     g.add_argument("--full", action="store_true", help="the full image package")
     p.add_argument("--out")
     p.add_argument(
-        "--pubkey", help="default: the fleet key, [ota] pubkey of platformio.ini"
+        "--pubkey", help="default: the release OTA key, [ota] pubkey of platformio.ini"
     )
     p.add_argument("--allowed-signers", default=str(SIGNERS))
     args = ap.parse_args()
