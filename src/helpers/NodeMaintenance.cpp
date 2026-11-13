@@ -100,7 +100,9 @@ void NodeMaintenance::begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks
 
 void NodeMaintenance::loop() {
   dfuTick();
+#ifdef FW_OTA
   _fw.loop();
+#endif
   switch (_silence.poll(millis(), radioActivity())) {
     case RadioSilenceWatchdog::KICK_RX:
       Serial.printf("radio silence: nothing received for %lu min, re-arming RX\n",
@@ -249,7 +251,9 @@ bool NodeMaintenance::dfuCommand(uint32_t sender_timestamp, const char* command,
 
 bool NodeMaintenance::handleCommand(uint32_t sender_timestamp, const char* command, char* reply) {
   if (dfuCommand(sender_timestamp, command, reply)) return true;
+#ifdef FW_OTA
   if (_fw.handleCommand(sender_timestamp, command, reply)) return true;
+#endif
   if (silenceCommand(command, reply)) return true;
   if (strcmp(command, "get boot") == 0) {
 #if defined(NRF52_PLATFORM)
