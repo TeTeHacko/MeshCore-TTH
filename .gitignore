@@ -29,5 +29,5 @@ __pycache__/
 # PID soubor lokálního helperu (běhový balast, ne konfigurace)
 ether.pid
 
-# data z pochůzkových testů (tools/walk.sh fetch) — polohy, necommitovat
+# data z pochůzkových testů (.tth/tools/walk.sh fetch) — polohy, necommitovat
 walk-data/
