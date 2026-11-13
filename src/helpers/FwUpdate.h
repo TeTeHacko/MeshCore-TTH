@@ -23,7 +23,9 @@
 //   fw w <offset> <base64>     one chunk, offset a multiple of FW_OTA_CHUNK
 //   fw missing                 first missing chunk offsets (for resending)
 //   fw verify                  signature + hashes + dry-run inflate
-//   fw apply [force]           battery gate, then copy and reboot
+//   fw apply [force] [downgrade]  battery gate, then copy and reboot; both
+//                              arguments local only (no downgrade over the mesh)
+//   fw ver                     target and build epoch a package for this image needs
 //   fw abort                   forget the staged package
 //   fw bl                      print the bootloader settings page
 
@@ -113,6 +115,7 @@ private:
   // request). Then only a DELTA is accepted: a full image is ~300 kB, hours of
   // airtime on a shared channel -- it goes over USB or the BLE console.
   bool _remote = false;
+  bool _older = false; // the package is not newer than this image (manifest build_epoch)
   bool _base_known = false;
   uint8_t _base_sha[32];
   // The manifest is checked from this RAM copy, not from the stage in flash: three
