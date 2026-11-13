@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Signer of the public -ota firmware images and their SHA256SUMS (ssh-keygen -Y
+# verify -f tools/ota_allowed_signers -I meshcore-ota@tth-pub -n meshcore-ota).
+# The same key, as raw Ed25519 hex, is [ota] pubkey in platformio.ini.
+meshcore-ota@tth-pub namespaces="meshcore-ota" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIId3tuGoSUETtw9B9e11vz8qjrqWNbqx3D0g79GoOYCQ
