@@ -605,7 +605,9 @@ bool FwUpdate::checkManifest() {
       return false;
     }
     if (memcmp(m->base_sha, baseSha(), 32) != 0) {
-      strcpy(_err, "wrong base image");
+      const uint8_t *b = baseSha();
+      sprintf(_err, "wrong base image (pkg %02x%02x%02x%02x, node %02x%02x%02x%02x)", m->base_sha[0],
+              m->base_sha[1], m->base_sha[2], m->base_sha[3], b[0], b[1], b[2], b[3]);
       return false;
     }
   }
