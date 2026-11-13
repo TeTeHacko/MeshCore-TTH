@@ -43,6 +43,19 @@ a different board.
 | `ble_dfu.py` | legacy Nordic DFU over BLE for the Adafruit nRF52 bootloader (buttonless, both phases) |
 | `build_version.py` | PlatformIO pre-script: real version and build time for `ver` |
 
+## Admin-pushed firmware update (experimental `-ota` images)
+
+| tool | what |
+|---|---|
+| `ota_pack.py` | `fetch` a signed package of a release and check it; `info`; build and sign your own (`pack`, `diff`) |
+| `ota_push.py` | push a package over the USB console (text, or the mesh protocol via `fw bin`) |
+| `ota_mesh_push.py` | push a delta over the mesh through a companion, as admin |
+| `ota_ramlib.py` | PlatformIO script: runs the delta applier from RAM (a build dependency) |
+| `ota_check_ramfunc.sh` | checks that an `-ota` build's RAM code never calls into flash |
+| `ota_allowed_signers` | the release signer (`ssh-keygen -Y verify`) |
+
+How it works: [docs/ota.md](../docs/ota.md).
+
 ## Bench and diagnostics
 
 | tool | what |

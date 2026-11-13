@@ -1,7 +1,7 @@
 #pragma once
 
 // CUSTOM (TeTeHacko): firmware update pushed by an admin, no bootloader change.
-// Design and the reasons behind it: docs/ota-admin.md.
+// Design and the reasons behind it: docs/ota.md.
 //
 // Two package formats, one signed 256 B manifest:
 //   1  deflate-compressed full image, staged in the free flash above the running

@@ -204,7 +204,7 @@ zůstane v bootloaderu a vrátí se přes USB/BLE DFU.
   Nástroje: `tools/ota_push.py` (USB), `tools/ota_mesh_push.py` (přes mesh
   skrz companion; potřebuje pythonovou knihovnu `meshcore`, admin heslo bere
   z `[secrets] admin_pw` v `platformio.local.ini`), `tools/ota_pack.py info`.
-  Postup a čísla: [docs/ota-admin.md](docs/ota-admin.md).
+  Postup a čísla: [docs/ota.md](docs/ota.md).
 * **Experimentální**: vyzkoušeno na XIAO na lavici přes USB i přes mesh
   (1 hop). Vadný nový firmware nemá kam se vrátit (není druhá banka) – nový
   release nejdřív na jednom uzlu na dosah. Stojí ~10 kB RAM navíc.
@@ -424,7 +424,7 @@ cut during the rewrite leaves it in the bootloader, back via USB/BLE DFU.
   mesh through a companion; needs the `meshcore` Python library, takes the
   admin password from `[secrets] admin_pw` in `platformio.local.ini`),
   `tools/ota_pack.py info`. How it works and bench numbers:
-  [docs/ota-admin.md](docs/ota-admin.md).
+  [docs/ota.md](docs/ota.md).
 * **Experimental**: tried on XIAO boards on the bench over USB and over the
   mesh (1 hop). A bad new firmware has nothing to fall back to (no second
   bank) -- try a new release on one node within reach first. Costs ~10 kB of
