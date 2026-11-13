@@ -111,7 +111,7 @@ private:
   uint8_t _mani[FW_OTA_MANIFEST_SIZE];
   bool _flash_diff = false;
   char _version[48] = { 0 };
-  char _err[48] = { 0 };
+  char _err[64] = { 0 };
   unsigned long _apply_at = 0;
   static constexpr uint32_t MAX_UNITS = (0xED000 - 0x27000) / FW_OTA_UNIT + 1; // whole stage
   uint8_t _have[(MAX_UNITS + 7) / 8];
