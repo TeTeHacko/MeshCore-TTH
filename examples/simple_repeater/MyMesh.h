@@ -521,6 +521,9 @@ public:
 
   // To check if there is pending work
   bool hasPendingWork() const;
+  // CUSTOM (TeTeHacko): for the TX stall watchdog (helpers/NodeMaintenance.h).
+  int txQueued() const { return _mgr->getOutboundTotal(); }
+  int txDue() const { return _mgr->getOutboundCount(_ms->getMillis()); }
 
   bool setRxBoostedGain(bool enable) override;
 

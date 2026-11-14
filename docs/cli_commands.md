@@ -774,6 +774,20 @@ To keep a quiet site out of a reboot loop, each such reboot doubles the threshol
 
 ---
 
+#### TX stall watchdog (repeater)
+**Usage:**
+- `get radio.txstall`
+- `set radio.txstall <minutes>`
+
+**Parameters:**
+- `minutes`: 1-1440, or `0`/`off` to disable. Not saved: the build default (`RADIO_TXSTALL_MIN`) is back after a reboot.
+
+**Description:** Recovers a node that still receives but no longer transmits. If packets wait in the outbound queue and the sent counter does not move for `minutes`, the radio is re-armed (IRQs cleared, back to standby); if still nothing goes out within a further quarter of the threshold (at least 5 minutes), the node reboots. An empty queue never counts, so a quiet site cannot trigger it. `get radio.txstall` shows the threshold, the queue (in total and due now), how long nothing has been sent and the stage (0 healthy, 1 re-armed). Its reboots are counted in `get radio.reboots` and are logged with the queue numbers.
+
+**Default:** `15`
+
+---
+
 #### Reboot into the bootloader (repeater, sensor, room server; nRF52, local console only)
 **Usage:**
 - `dfu [uf2|serial|ota]`
