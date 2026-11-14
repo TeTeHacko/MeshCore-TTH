@@ -1129,7 +1129,7 @@ void loop() {
 #endif
 
   the_mesh.loop();
-  maint.loop();   // CUSTOM (TeTeHacko): deferred `dfu`, deaf-receiver watchdog
+  maint.loop(the_mesh.txQueued(), the_mesh.txDue());   // CUSTOM (TeTeHacko): deferred `dfu`, deaf-receiver and TX stall watchdogs
   sensors.loop();
 #ifdef DISPLAY_CLASS
   ui_task.loop();
