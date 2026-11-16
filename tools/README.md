@@ -49,7 +49,8 @@ a different board.
 |---|---|
 | `ota_pack.py` | `fetch` a signed package of a release and check it; `info`; build and sign your own (`pack`, `diff`) |
 | `ota_push.py` | push a package over the USB console (text, or the mesh protocol via `fw bin`) |
-| `ota_mesh_push.py` | push a delta over the mesh through a companion, as admin |
+| `ota_mesh_push.py` | push a delta over the mesh through a companion, as admin (`--side`: on a side channel via `tempradio`) |
+| `ota_collection.py` | finds the OTA engine both push tools run: the tth.meshcore Ansible collection's module_utils |
 | `ota_ramlib.py` | PlatformIO script: runs the delta applier from RAM (a build dependency) |
 | `ota_check_ramfunc.sh` | checks that an `-ota` build's RAM code never calls into flash |
 | `ota_allowed_signers` | the release signer (`ssh-keygen -Y verify`) |
