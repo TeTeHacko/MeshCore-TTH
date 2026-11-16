@@ -101,6 +101,14 @@ tools/ota_mesh_push.py /dev/serial/by-id/<companion> <node pubkey prefix> pkg.mc
 tools/ota_push.py /dev/serial/by-id/<node> pkg.mcfw --apply
 ```
 
+### From a phone
+
+The [tth fork of meshcore-open](https://git.rfa.cz/tth-pub/meshcore-open)
+(Android, Obtainium) has it in the repeater management of an admin: Firmware
+update (OTA). With no file chosen it reads the node's target and image and
+takes the delta from the latest release (checked against `SHA256SUMS`); the
+side channel below is a switch there.
+
 ### Off the shared channel: `--side`
 
     tools/ota_mesh_push.py <companion> <node> pkg.mcfw --apply \
