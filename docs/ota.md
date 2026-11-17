@@ -79,14 +79,18 @@ What the node checks before it touches its own image:
 
 No second bank, no automatic rollback. The checks above stop a *corrupt* package,
 but firmware that passes them and still boots into a broken state keeps running.
-Two watchdogs catch that, both **off by default** -- turn them on for nodes you
-push to:
+Two watchdogs catch that. The deaf-receiver one is **off by default** -- turn it
+on for nodes you push to; the TX stall one is on in repeaters:
 
-    set radio.silence <min>   reboot if the radio hears nothing for <min> (persisted);
-                              catches an OTA that boots with a dead radio
-    set radio.txstall <min>   reboot if the TX queue stalls (RAM only)
+    set radio.silence <min>   re-arm the receiver, then reboot, if it hears nothing
+                              for <min> (persisted, off by default); catches an OTA
+                              that boots with a dead radio
+    set radio.txstall <min>   the same when the TX queue stalls (repeater only, on
+                              at 15 min by default, a change holds until reboot)
     get radio.reboots         watchdog reboots so far (survives power loss)
     get boot                  why the board last reset, plus the hardfault record
+
+Details: `docs/cli_commands.md`, "Radio silence watchdog" and "TX stall watchdog".
 
 A node that will not boot at all has to be reflashed over USB/BLE DFU. After an
 `fw apply` over **BLE** the bond can drop (a supervision timeout while the node
