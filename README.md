@@ -56,6 +56,9 @@ vypnuté, dokud je nezapnete.
 
 ### Diagnostika a provoz
 
+Všechny příkazy forku, kde je který build má a výchozí hodnoty:
+[docs/tth-commands.md](docs/tth-commands.md).
+
 Repeater, room server i senzor (všechno s textovou konzolí) mají:
 
 * **Watchdogy rádia.** Hardwarový watchdog chytí jen zamrzlou smyčku; dva naše
@@ -75,19 +78,19 @@ Repeater, room server i senzor (všechno s textovou konzolí) mají:
     napájení); `get boot` – proč se deska naposledy resetovala a záznam
     o hardfaultu (vypíše se i při startu).
 * `dfu [uf2|serial|ota]` – spolehlivý reboot do bootloaderu (jen z lokální
-  konzole).
+  konzole); `i2c` – sken sběrnice.
 
 Repeater navíc:
 
 * `blink` (rozbliká LED, i přes mesh – najdete uzel na stožáru), `txpwr`
-  (vysílací výkon do restartu, s verdiktem RadioLibu), `i2c` (sken sběrnice),
-  `dio1` (stav přerušení v čipu proti úrovni na pinu), čítače chyb vysílání ve
-  stavové odpovědi.
-* Textová konzole přes BLE vedle USB, `ble on|off` uložené přes reboot
-  (`RPT_BLE_DEFAULT_OFF`: startuje vypnuté), vlastní BLE PIN (`ble pin`),
-  uložený vysílací výkon spojení (`blepwr`), `bleconn`, neblokující BLE
-  vysílání a parametry spojení, které vydrží i na slabém linku.
-* Jen observer varianty (`*-observer`): pasivní analyzátor v konzoli – `nodes`
+  (vysílací výkon do restartu, s verdiktem RadioLibu), čítače chyb vysílání
+  ve stavové odpovědi.
+* Jen observer varianty (`*-observer`): textová konzole přes BLE vedle USB,
+  `ble on|off` uložené přes reboot (`RPT_BLE_DEFAULT_OFF`: startuje vypnuté),
+  vlastní BLE PIN (`ble pin`), uložený vysílací výkon spojení (`blepwr`),
+  `bleconn`, neblokující BLE vysílání a parametry spojení, které vydrží i na
+  slabém linku.
+* Taky jen observer varianty: pasivní analyzátor v konzoli – `nodes`
   (slyšené repeatery a roomy, klíč pro spojení více cest), `rxlog` (každý
   slyšený rámec: typ, cesta, SNR, RSSI), `pktlog` (surové rámce pro feed
   observeru), velké stránkované odpovědi.
@@ -98,6 +101,8 @@ Repeater navíc:
   * `RADIO_DIAG`: `radiostat` (stav přijímače SX1262 bez zásahu) a
     `radiokick rx|clrirq|standby|agc` (jeden krok obnovy, od nejjemnějšího –
     první, který pomůže, ukáže rozbitou vrstvu);
+  * `PIN_DIAG`: `dio1` (stav přerušení v čipu proti úrovni na pinu – který
+    konec mrtvé linky DIO1 je přerušený);
   * `LORA_POLL_IRQ`: provoz bez DIO1 pro desku s mrtvou linkou přerušení.
 
 ### Opravy jádra
@@ -338,6 +343,9 @@ off until you turn them on.
 
 ### Diagnostics and operations
 
+Every command of the fork, which builds have it and the defaults:
+[docs/tth-commands.md](docs/tth-commands.md).
+
 Repeater, room server and sensor (everything with a text console) have:
 
 * **Radio watchdogs.** The hardware watchdog only catches a frozen loop; two
@@ -358,19 +366,19 @@ Repeater, room server and sensor (everything with a text console) have:
     loss); `get boot` -- why the board last reset, and the hardfault record
     (also printed at boot).
 * `dfu [uf2|serial|ota]` -- a deterministic reboot into the bootloader (local
-  console only).
+  console only); `i2c` -- bus scan.
 
 The repeater also has:
 
 * `blink` (flashes the LED, also over the mesh -- finds a node on a mast),
-  `txpwr` (TX power until reboot, with RadioLib's verdict), `i2c` (bus scan),
-  `dio1` (the chip's IRQ status against the level on the pin), TX-failure
+  `txpwr` (TX power until reboot, with RadioLib's verdict), TX-failure
   counters in the status reply.
-* Text console over BLE next to USB, `ble on|off` saved across reboots
-  (`RPT_BLE_DEFAULT_OFF`: starts off), own BLE PIN (`ble pin`), persisted
-  connection TX power (`blepwr`), `bleconn`, a non-blocking BLE TX pump and
-  connection parameters that hold on a weak link.
-* Observer variants only (`*-observer`): a passive analyzer in the console --
+* Observer variants only (`*-observer`): text console over BLE next to USB,
+  `ble on|off` saved across reboots (`RPT_BLE_DEFAULT_OFF`: starts off), own
+  BLE PIN (`ble pin`), persisted connection TX power (`blepwr`), `bleconn`, a
+  non-blocking BLE TX pump and connection parameters that hold on a weak
+  link.
+* Also observer variants only: a passive analyzer in the console --
   `nodes` (heard repeaters/rooms, multi-path join key), `rxlog` (every frame
   heard, type/path/SNR/RSSI), `pktlog` (raw frames for an observer feed), big
   paged replies.
@@ -381,6 +389,8 @@ The repeater also has:
   * `RADIO_DIAG`: `radiostat` (SX1262 receiver state, hands off) and
     `radiokick rx|clrirq|standby|agc` (one recovery step at a time, gentlest
     first -- the first that helps names the broken layer);
+  * `PIN_DIAG`: `dio1` (the chip's IRQ status against the level on the pin --
+    which end of a dead DIO1 line is broken);
   * `LORA_POLL_IRQ`: DIO1-less operation for a board with a dead IRQ line.
 
 ### Core fixes
