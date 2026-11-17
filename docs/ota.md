@@ -1,5 +1,9 @@
 # Admin-pushed firmware update (experimental `-ota` images)
 
+> [!WARNING]
+> Part of an experimental fork, not meant for regular users: its releases
+> are a rolling release on MeshCore `dev` (see the [README](../README.md)).
+
 The `*-ota` and `*-observer-ota` images of this fork's releases can take a new
 firmware from their admin -- over the USB or BLE console, or **over the mesh,
 as remote admin CLI**. Nothing changes in the bootloader and there is no second
