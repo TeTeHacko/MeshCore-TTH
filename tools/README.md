@@ -3,7 +3,9 @@
 
 Host-side tools for MeshCore nodes of this fork: consoles, flashing, bench
 tests and diagnostics. Every script answers `--help` without touching a port,
-a node or the network.
+a node or the network. They serve an experimental fork that is not meant for
+regular users (see the [README](../README.md)); several of them transmit or
+reflash a node.
 
 ## Your boards: the local config
 
