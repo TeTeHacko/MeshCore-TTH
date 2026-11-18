@@ -160,6 +160,11 @@ void ClientACL::orphanTimestamp(const ClientInfo* c) {
 }
 
 void ClientACL::persistTimestamp(ClientInfo* c, uint32_t sender_timestamp, uint32_t now) {
+  // Admins only. A guest can only read, and anybody gets in as one when the
+  // guest password is empty (the default): its every request would be a flash
+  // write, and its floors would push the admins' out of the orphan list. Its
+  // floor stays in RAM, as upstream.
+  if (!c->isAdmin()) return;
   if (sender_timestamp <= c->saved_timestamp) return;          // retry, or nothing new
   if (sender_timestamp > now + ACL_TS_MAX_AHEAD) return;      // runaway sender clock
   c->saved_timestamp = sender_timestamp;
