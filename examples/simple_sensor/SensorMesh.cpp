@@ -387,12 +387,11 @@ uint8_t SensorMesh::handleLoginReq(const mesh::Identity& sender, const uint8_t* 
       MESH_DEBUG_PRINTLN("Possible login replay attack!");
       return 0;  // FATAL: client table is full -OR- replay attack
     }
-    acl.persistTimestamp(client, sender_timestamp, getRTCClock()->getCurrentTime());  // CUSTOM (TeTeHacko): before acting
-
     MESH_DEBUG_PRINTLN("Login success!");
     client->last_timestamp = sender_timestamp;
     client->last_activity = getRTCClock()->getCurrentTime();
     client->permissions |= PERM_ACL_ADMIN;
+    acl.persistTimestamp(client, sender_timestamp, getRTCClock()->getCurrentTime());  // CUSTOM (TeTeHacko): admin only, so after the role
     memcpy(client->shared_secret, secret, PUB_KEY_SIZE);
 
     dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
