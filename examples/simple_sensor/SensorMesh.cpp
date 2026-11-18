@@ -387,6 +387,7 @@ uint8_t SensorMesh::handleLoginReq(const mesh::Identity& sender, const uint8_t* 
       MESH_DEBUG_PRINTLN("Possible login replay attack!");
       return 0;  // FATAL: client table is full -OR- replay attack
     }
+    acl.persistTimestamp(client, sender_timestamp, getRTCClock()->getCurrentTime());  // CUSTOM (TeTeHacko): before acting
 
     MESH_DEBUG_PRINTLN("Login success!");
     client->last_timestamp = sender_timestamp;
@@ -619,6 +620,7 @@ void SensorMesh::onPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     memcpy(&timestamp, data, 4);
 
     if (timestamp > from->last_timestamp) {  // prevent replay attacks
+      acl.persistTimestamp(from, timestamp, getRTCClock()->getCurrentTime());  // CUSTOM (TeTeHacko): before acting
       uint8_t reply_len = handleRequest(from, timestamp, data[4], &data[5], len - 5);
       if (reply_len == 0) return;  // invalid command
 
@@ -649,6 +651,7 @@ void SensorMesh::onPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     uint8_t flags = (data[4] >> 2);   // message attempt number, and other flags
 
     if (sender_timestamp > from->last_timestamp) {  // prevent replay attacks
+      acl.persistTimestamp(from, sender_timestamp, getRTCClock()->getCurrentTime());  // CUSTOM (TeTeHacko): before acting
       if (flags == TXT_TYPE_PLAIN) {
         bool handled = handleIncomingMsg(*from, sender_timestamp, &data[5], flags, len - 5);
         if (handled) { // if msg was handled then send an ack
