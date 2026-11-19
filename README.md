@@ -169,9 +169,12 @@ Repeater navíc:
   patch pro INA219: Alkel Brostl). Čipy INA se rozlišují podle ID, takže
   INA226 už se nedetekuje jako INA219. Odpor bočníku se nastavuje za běhu
   a ukládá se: `sensor set ina.shunt <mΩ>`.
-* Companion: `gps duty` přežije reboot, export klíče a PIN jsou na
-  neověřeném USB spojení zamčené, kopie data sestavení má hlídanou délku.
-  KISS modem: oprava o jedna vedle při zkracování jména.
+* Companion: `gps duty` přežije reboot, kopie data sestavení má hlídanou
+  délku. Export privátního klíče, čtení BLE PINu a jeho změna (i přes CLI
+  `set pin`) jdou jen přes spárované BLE, ne přes USB, UART ani WiFi/TCP,
+  a odpověď s klíčem či PINem jde jen tam, odkud přišel dotaz. (Merge v1.17
+  tu kontrolu potichu vyřadil; build bez BLE bere své jediné rozhraní dál
+  jako důvěryhodné.) KISS modem: oprava o jedna vedle při zkracování jména.
 
 ### Veřejné buildy: výchozí nastavení pro český mesh
 
@@ -485,8 +488,12 @@ The repeater also has:
   and first INA219 patch: Alkel Brostl). INA chips are told apart by their ID,
   so an INA226 is no longer taken for an INA219. The shunt is set at runtime
   and saved: `sensor set ina.shunt <mOhm>`.
-* Companion: `gps duty` persists, key export / PIN gated on an unauthenticated
-  USB link, bounded build-date copy. KISS modem: off-by-one in the name clamp.
+* Companion: `gps duty` persists, bounded build-date copy. Private key
+  export, reading the BLE PIN and changing it (CLI `set pin` included) work
+  only over paired BLE, never over USB, a UART or WiFi/TCP, and the reply that
+  carries the key or PIN goes back only where the request came from. (The
+  v1.17 merge had silently disabled that gate; a build without BLE still
+  trusts its one transport.) KISS modem: off-by-one in the name clamp.
 
 ### Public builds: Czech mesh defaults
 
