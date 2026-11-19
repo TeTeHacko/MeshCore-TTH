@@ -927,6 +927,16 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
 
 void CommonCLI::handleGetCmd(uint32_t sender_timestamp, char* command, char* reply) {
   const char* config = &command[4];
+#ifdef LOCKED_NODE
+  // CUSTOM (TeTeHacko): a locked node gives its secrets to nobody -- not to the
+  // USB console (no login: whoever holds the board), not to the BLE console, not
+  // to an admin over the mesh. docs/locked-bootloader.md, point 4.
+  if (memcmp(config, "prv.key", 7) == 0 || memcmp(config, "guest.password", 14) == 0 ||
+      memcmp(config, "bridge.secret", 13) == 0) {
+    strcpy(reply, "Error: locked build");
+    return;
+  }
+#endif
   if (memcmp(config, "allow.read.only", 15) == 0) {
     sprintf(reply, "> %s", _prefs->allow_read_only ? "on" : "off");
   } else if (memcmp(config, "flood.advert.interval", 21) == 0) {
