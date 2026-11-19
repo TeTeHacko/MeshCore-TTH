@@ -193,6 +193,15 @@ Platí jen pro uzel bez uloženého nastavení (nový nebo po `erase`): nové
 nahrání ponechá, co už uzel má, a regiony, které jsi smazal a uložil,
 zůstanou smazané. Jméno a admin heslo si nastav sám.
 
+**BLE PIN companionu je veřejný `123456`** (desky s displejem si losují
+vlastní a ukážou ho). Kdo se s ním spáruje, má companion celý: zprávy,
+kontakty, export privátního klíče. Po prvním spárování ho proto změň
+v aplikaci. A s deskou v ruce nechrání nic ani PIN, ani heslo: flash není
+zamčená a bootloader přijme jakýkoli firmware. Ztracený nebo ukradený uzel
+ber jako vyzrazený – u repeateru změň admin heslo všude, kde bylo stejné,
+a vyhoď jeho klíč z ACL; u companionu ber kanály, které na něm byly, jako
+známé.
+
 Varianty observer (`*_repeater-observer-*`) nRF52 repeaterů (XIAO, SenseCAP
 Solar, RAK4631, T1000-E, Heltec T114) přidávají buffery `nodes` / `rxlog` /
 `pktlog` a textovou konzoli přes BLE, aby šel repeater číst přes USB nebo BLE
@@ -498,6 +507,15 @@ freshly flashed node does not need the usual round of settings:
 They apply only to a node with no saved settings (new, or after an erase):
 a reflash keeps whatever the node already has, and regions you removed and
 saved stay removed. Set a name and an admin password yourself.
+
+**The companion's BLE PIN is the public `123456`** (boards with a display
+draw their own and show it). Whoever pairs with it owns the companion:
+messages, contacts, private key export. So change it in the app after the
+first pairing. And with the board in hand neither the PIN nor a password
+protects anything: the flash is not locked and the bootloader takes any
+firmware. Treat a lost or stolen node as compromised -- for a repeater,
+change the admin password wherever it was the same and drop its key from
+ACLs; for a companion, treat the channels it held as known.
 
 Observer variants (`*_repeater-observer-*`) of the nRF52 repeaters (XIAO,
 SenseCAP Solar, RAK4631, T1000-E, Heltec T114) add the `nodes` / `rxlog` /
