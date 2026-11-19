@@ -1,0 +1,5 @@
+# P-256 public key of the signed (SIGNED_FW) Adafruit bootloader of a locked node,
+# X || Y big-endian hex = SIGNED_FW_QX, SIGNED_FW_QY (docs/locked-bootloader.md).
+# The private half is the CI secret BL_SIGNING_KEY of tth/meshcore-tth, generated
+# straight into it on 19. 11. 2026; nobody has seen it.
+debd215fe1d6442c968ef6b8c5ed26f48ad7f6ce2062a10bb80c8de72acb94788bd377ed041046c1974c401fea07c2ac660a8dcd0dec213c721f570e118f3937
