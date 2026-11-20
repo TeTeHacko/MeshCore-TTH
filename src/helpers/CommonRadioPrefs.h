@@ -6,7 +6,6 @@
 #endif
 
 class CommonRadioPrefs : public ConfigSerializer, public KeyValueStore {
-  bool _is_dirty = false;
 #ifdef WITH_RX_POWERSAVING
   uint8_t _active_sf = 0;   // what the radio runs now (tempradio differs from prefs)
   float _active_bw = 0;
@@ -14,10 +13,6 @@ class CommonRadioPrefs : public ConfigSerializer, public KeyValueStore {
 protected:
   CommonRadioPrefs() { }
 public:
-  void markDirty() { _is_dirty = true; }
-  void clearDirty() { _is_dirty = false; }
-  bool isDirty() const { return _is_dirty; }
-
   virtual float getFreq() const = 0;
   virtual void setFreq(float f) = 0;
 
