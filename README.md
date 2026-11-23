@@ -158,7 +158,12 @@ Repeater navíc:
   3,3 V nepouštěl k životu uzly na LiFePO4 nebo LTO. Firmware tak naběhne na
   jakékoli chemii článku; před hlubokým vybitím má chránit BMS nebo ochranná
   destička článku. Konfigurovatelná pojistka podle chemie čeká na upstream
-  ([#2088](https://github.com/meshcore-dev/MeshCore/pull/2088)).
+  ([#2088](https://github.com/meshcore-dev/MeshCore/pull/2088)). Výjimkou je
+  `SenseCap_Solar_repeater` (Li-ion, naše stožáry): pojistka je zapnutá
+  a oba prahy jdou nastavit za běhu, i přes mesh jako admin –
+  `set pwr.bootlock <mV>|off` (výchozí 3300, pod ním uzel nenaběhne a spí,
+  dokud se článek nezotaví) a `set pwr.cutoff <mV>|off` (výchozí vypnuto,
+  pod ním se běžící uzel vypne); `get pwr` ([docs/power.md](docs/power.md)).
 
 ### Senzory a companiony
 
@@ -477,7 +482,13 @@ The repeater also has:
   3.3 V threshold kept LiFePO4 and LTO nodes from booting. The firmware boots
   on any cell chemistry; deep-discharge protection is up to the BMS or the
   cell's protection board. A configurable, chemistry-aware lock is waiting
-  for upstream ([#2088](https://github.com/meshcore-dev/MeshCore/pull/2088)).
+  for upstream ([#2088](https://github.com/meshcore-dev/MeshCore/pull/2088)). The exception
+  is `SenseCap_Solar_repeater` (Li-ion, our masts): the lock is on and both
+  thresholds are settable at runtime, also as an admin over the mesh --
+  `set pwr.bootlock <mV>|off` (default 3300; below it the node does not start
+  and sleeps until the cell recovers) and `set pwr.cutoff <mV>|off` (default
+  off; below it a running node switches off); `get pwr`
+  ([docs/power.md](docs/power.md)).
 
 ### Sensors and companions
 
