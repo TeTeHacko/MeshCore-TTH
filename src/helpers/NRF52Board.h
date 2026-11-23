@@ -71,6 +71,14 @@ public:
   #ifdef PWRMGT_LPCOMP_AIN
     bool getWakeLpcompSupported() const override { return true; }
   #endif
+  // CUSTOM (TeTeHacko): entry points for runtime battery thresholds
+  // (PWRMGT_RUNTIME, helpers/LowVoltageGuard.h via NodeMaintenance). The boot
+  // check reads only voltage_bootlock; the wake is armed by initiateShutdown().
+  bool bootVoltageCheck(uint16_t bootlock_mv) {
+    PowerMgtConfig c = { 0, 0, bootlock_mv };
+    return checkBootVoltage(&c);
+  }
+  void lowVoltageShutdown() { initiateShutdown(SHUTDOWN_REASON_LOW_VOLTAGE); }
 #endif
 };
 

@@ -66,7 +66,9 @@ void SenseCapSolarBoard::begin() {
 #endif
 
 #ifdef NRF52_POWER_MANAGEMENT
+#ifndef PWRMGT_RUNTIME   // CUSTOM (TeTeHacko): NodeMaintenance checks it with the saved threshold
   checkBootVoltage(&power_config);
+#endif
 #endif
 
   delay(10);   // give sx1262 some time to power up
