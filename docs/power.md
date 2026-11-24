@@ -240,6 +240,11 @@ unnecessary idle draw that affect all nRF52 boards (not only SenseCAP Solar):
 - **Disconnect GPS UART pins while GPS is off**: `NmeaGpsDriver::stopHardware()`
   now resets the UART TX/RX pins via `nrf_gpio_cfg_default()` after `Uart::end()`,
   preventing back-powering of the unpowered GPS receiver through GPIO/ESD paths.
+- **Disable unused I2C bus & lower noise-floor calibration rate**: on nRF52,
+  `EnvironmentSensorManager::begin()` calls `Wire.end()` when the I2C bus scan
+  finds zero devices (re-enabling temporarily for the `i2c` CLI command).
+  `NOISE_FLOOR_CALIB_INTERVAL` is raised from 2 s to 10 s to cut idle SPI
+  wake-ups 5x.
 
 ## Measuring this yourself — two traps
 

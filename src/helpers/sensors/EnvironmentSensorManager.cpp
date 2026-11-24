@@ -8,6 +8,10 @@
 #define TELEM_WIRE &Wire  // Use default I2C bus for Environment Sensors
 #endif
 
+#ifdef NRF52_PLATFORM
+static bool telem_wire_stopped = false;
+#endif
+
 // ============================================================
 // Sensor library includes and static driver instances
 // ============================================================
@@ -715,6 +719,11 @@ bool EnvironmentSensorManager::begin() {
   bool detected[128] = {};
   scanI2CBus(TELEM_WIRE, detected);
 
+  bool any_i2c_device = false;
+  for (uint8_t addr = 0x08; addr < 0x78; addr++) {
+    if (detected[addr]) { any_i2c_device = true; break; }
+  }
+
   // Walk the sensor table and initialize only detected devices.
   _active_sensor_count = 0;
   for (size_t i = 0; i < SENSOR_TABLE_SIZE && _active_sensor_count < MAX_ACTIVE_SENSORS; i++) {
@@ -741,6 +750,15 @@ bool EnvironmentSensorManager::begin() {
     }
   }
 
+#ifdef NRF52_PLATFORM
+  if (!any_i2c_device) {
+    // No device ACKed anywhere on the bus (neither sensor nor RTC/display):
+    // disable TWIM to avoid idle peripheral/pull-up draw.
+    (TELEM_WIRE)->end();
+    telem_wire_stopped = true;
+  }
+#endif
+
   return true;
 }
 
@@ -765,6 +783,13 @@ static size_t appendWhole(char* dest, size_t used, size_t max_len, const char* s
 }
 
 int EnvironmentSensorManager::scanI2C(char* dest, size_t max_len) {
+#ifdef NRF52_PLATFORM
+  bool restarted = telem_wire_stopped;
+  if (restarted) {
+    (TELEM_WIRE)->begin();
+    telem_wire_stopped = false;
+  }
+#endif
   bool found[128] = {};
   scanI2CBus(TELEM_WIRE, found);
 
@@ -789,6 +814,13 @@ int EnvironmentSensorManager::scanI2C(char* dest, size_t max_len) {
     used = appendWhole(dest, used, max_len, one);
     n++;
   }
+
+#ifdef NRF52_PLATFORM
+  if (restarted && n == 0) {
+    (TELEM_WIRE)->end();
+    telem_wire_stopped = true;
+  }
+#endif
 
   if (n == 0) {
     used = appendWhole(dest, 0, max_len, "no I2C device answered");
