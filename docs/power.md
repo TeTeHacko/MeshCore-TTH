@@ -237,6 +237,9 @@ unnecessary idle draw that affect all nRF52 boards (not only SenseCAP Solar):
   2 MHz) from `NRF_SPIM3` to `NRF_SPIM2`. Adafruit `SPIClass::endTransaction()`
   disables `SPIM3` without the Errata 195 workaround, leaving ~1.2-2 mA idle
   draw after the first SPI transaction.
+- **Disconnect GPS UART pins while GPS is off**: `NmeaGpsDriver::stopHardware()`
+  now resets the UART TX/RX pins via `nrf_gpio_cfg_default()` after `Uart::end()`,
+  preventing back-powering of the unpowered GPS receiver through GPIO/ESD paths.
 
 ## Measuring this yourself — two traps
 
