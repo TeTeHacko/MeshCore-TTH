@@ -245,6 +245,10 @@ unnecessary idle draw that affect all nRF52 boards (not only SenseCAP Solar):
   finds zero devices (re-enabling temporarily for the `i2c` CLI command).
   `NOISE_FLOOR_CALIB_INTERVAL` is raised from 2 s to 10 s to cut idle SPI
   wake-ups 5x.
+- **SenseCAP Solar battery divider (`VBAT_ENABLE`)**: held `HIGH` (off) at boot
+  and restored to `HIGH` immediately after `getBattMilliVolts()` instead of
+  staying continuously `LOW`. (`initiateShutdown()` still drives it `LOW` when
+  arming LPCOMP wake.)
 
 ## Measuring this yourself — two traps
 
