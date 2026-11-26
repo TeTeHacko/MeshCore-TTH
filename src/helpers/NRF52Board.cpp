@@ -308,8 +308,9 @@ void NRF52BoardDCDC::begin() {
 void NRF52BoardDCDC::onBootComplete() {
   NRF52Board::onBootComplete();
 
-  // SoftDevice (Bluefruit.begin()) starts after board.begin() and defaults
-  // NRF_POWER to LDO mode; re-enable DC/DC once SoftDevice owns NRF_POWER.
+  // SoftDevice (Bluefruit.begin()) starts after board.begin(). On XIAO x4
+  // (11/2026) DCDCEN read 1 after boot with or without this call, so it is a
+  // safeguard in case a SoftDevice/board combination resets NRF_POWER to LDO.
   enableNrf52Dcdc();
 }
 
