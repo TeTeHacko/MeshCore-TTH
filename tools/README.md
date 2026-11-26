@@ -73,7 +73,7 @@ How it works: [docs/ota.md](../docs/ota.md).
 | `mesh_sniffer.py` | passive sniffer: every frame the radio hears, decoded on the host |
 | `preset_trace.py` | TRACE along a fixed path on a chosen radio preset |
 | `fw_room_smoke.py` | smoke test of a firmware room server over the air |
-| `power_ab.py` | A/B current measurement with a UC96 meter (alternating cells) |
+| `power_ab.py` | A/B current measurement with a UC96 meter (alternating cells); `--ina <url>` uses a solar controller's live INA226 instead, without USB, and saves the raw samples |
 | `companion_backup.py` | back up a companion (contacts, channels, settings) before flashing, diff and restore after |
 | `gen_node_id.py` | a node identity whose path hash collides with no known repeater |
 
