@@ -93,5 +93,6 @@ class NRF52BoardDCDC : virtual public NRF52Board {
 public:
   NRF52BoardDCDC() {}
   virtual void begin() override;
+  virtual void onBootComplete() override;
 };
 #endif

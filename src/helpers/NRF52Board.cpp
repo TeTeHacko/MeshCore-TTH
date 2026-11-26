@@ -288,10 +288,7 @@ void NRF52Board::pwrmgtWakeArmVbus() {
 }
 #endif
 
-void NRF52BoardDCDC::begin() {
-  NRF52Board::begin();
-
-  // Enable DC/DC converter for improved power efficiency
+static void enableNrf52Dcdc() {
   uint8_t sd_enabled = 0;
   sd_softdevice_is_enabled(&sd_enabled);
   if (sd_enabled) {
@@ -299,6 +296,22 @@ void NRF52BoardDCDC::begin() {
   } else {
     NRF_POWER->DCDCEN = 1;
   }
+}
+
+void NRF52BoardDCDC::begin() {
+  NRF52Board::begin();
+
+  // Enable DC/DC converter for improved power efficiency
+  enableNrf52Dcdc();
+}
+
+void NRF52BoardDCDC::onBootComplete() {
+  NRF52Board::onBootComplete();
+
+  // SoftDevice (Bluefruit.begin()) starts after board.begin(). On XIAO x4
+  // (11/2026) DCDCEN read 1 after boot with or without this call, so it is a
+  // safeguard in case a SoftDevice/board combination resets NRF_POWER to LDO.
+  enableNrf52Dcdc();
 }
 
 bool NRF52Board::isExternalPowered() {
@@ -322,6 +335,14 @@ void NRF52Board::sleep(uint32_t secs) {
   __set_FPSCR(__get_FPSCR() & ~(0x0000009F)); 
   (void) __get_FPSCR();
   NVIC_ClearPendingIRQ(FPU_IRQn);
+  #endif
+
+  // Clear pending CRYPTOCELL interrupt to avoid WFE/sd_app_evt_wait() insomnia.
+  // Adafruit_nRFCrypto polls CC310 with CRYPTOCELL_IRQn disabled in NVIC, so
+  // completed crypto/TRNG calls leave it pending (same workaround as Adafruit
+  // core wiring.c / port_cmsis_systick.c).
+  #ifdef NRF_CRYPTOCELL
+  NVIC_ClearPendingIRQ(CRYPTOCELL_IRQn);
   #endif
 
   // On nRF52, we use event-driven sleep instead of timed sleep
