@@ -368,7 +368,7 @@ def main():
     ap.add_argument("--budka", metavar="DEVICE",
                     help="merak cte Chytra Budka: id (napr. fbfe18), seznam id pres carku, nebo any = nejcerstvejsi ramec z kterekoli; data z cbprom, vyzaduje --meter")
     ap.add_argument("--ina", metavar="URL",
-                    help="misto meraku zivy INA226 Chytre Budky, napr. https://budka.local/sensors "
+                    help="misto meraku zivy INA226 Chytre Budky, napr. https://<budka>/sensors "
                          "(proud se integruje, vzorkuj --poll 2)")
     ap.add_argument("--json", help="ulozit vysledek jako JSON")
     args = ap.parse_args()
