@@ -57,7 +57,10 @@ public:
     int adcvalue = 0;
     analogReadResolution(12);
     analogReference(AR_INTERNAL_3_0);
-    delay(10);
+    // CUSTOM (TeTeHacko): the divider is off (VBAT_ENABLE HIGH) between reads
+    // since #27, so the ADC node starts high. 10 ms left ~+110..150 mV on the
+    // reading (mast-three and second-mast, 26.-27. 11. 2026); 100 ms settles it.
+    delay(100);
     adcvalue = analogRead(BATTERY_PIN);
     digitalWrite(VBAT_ENABLE, HIGH);
     return (adcvalue * ADC_MULTIPLIER * AREF_VOLTAGE) / 4.096;
