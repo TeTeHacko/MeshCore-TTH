@@ -5,6 +5,7 @@
 #include <WiFi.h>
 #endif
 #include <Mesh.h>
+#include <helpers/CliArgs.h>
 
 #define CMD_APP_START                 1
 #define CMD_SEND_TXT_MSG              2
@@ -2209,7 +2210,12 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
 #endif
 
   if (memcmp(command, "set pin ", 8) == 0) {
-    _prefs.ble_pin = atoi(&command[8]);
+    long pin;   // atoi(): "abc" was PIN 0, i.e. a random one
+    if (!cli_args::parseInt(&command[8], 0, 999999, &pin)) {
+      strcpy(reply, "Error, PIN must be 0-999999");
+      return true;
+    }
+    _prefs.ble_pin = pin;
     savePrefs();
     sprintf(reply, "> pin is now %06d", _prefs.ble_pin);
     return true;
@@ -2302,8 +2308,8 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
   }
 
   if (memcmp(command, "set adc.multiplier ", 19) == 0) {   // same as CommonCLI
-    float mult = atof(&command[19]);
-    if (mult < 0.0f || mult > 10.0f) {
+    float mult = 0;
+    if (!cli_args::parseFloat(&command[19], 0.0f, 10.0f, &mult)) {
       strcpy(reply, "Error, must be from 0 to 10");
     } else if (board.setAdcMultiplier(mult)) {
       _prefs.adc_multiplier = mult;
@@ -2334,8 +2340,8 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
     return true;
   }
   if (memcmp(command, "set tz.offset ", 14) == 0) {
-    float tz = atof(&command[14]);
-    if (tz < -12 || tz > 14) {
+    float tz = 0;
+    if (!cli_args::parseFloat(&command[14], -12.0f, 14.0f, &tz)) {
       strcpy(reply, "Error, must be from -12 to +14");
     } else {
       _prefs.tz_offset = tz;

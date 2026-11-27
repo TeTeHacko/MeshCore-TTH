@@ -274,7 +274,7 @@ Refer to the node's manual for the correct settings to use.
 - `set tx <dbm>`
 
 **Parameters:**
-- `dbm`: Power level in dBm (1-22)
+- `dbm`: Power level in dBm (-9 to 22 on SX126x; meshcore-tth refuses values out of range or not taken by the radio)
 
 **Set by build flag:** `LORA_TX_POWER`
 
