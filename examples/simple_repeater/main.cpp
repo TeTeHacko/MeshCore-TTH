@@ -3,6 +3,7 @@
 
 #include "MyMesh.h"
 #include <helpers/NodeMaintenance.h>
+#include <helpers/CliArgs.h>
 
 // ===========================================================================
 // CUSTOM (TeTeHacko): `blink [n]` -- make THIS board flash its LED on demand,
@@ -625,7 +626,12 @@ MyMesh the_mesh(board, radio_driver, *new ArduinoMillis(), fast_rng, rtc_clock, 
 bool txPwrHandleCommand(const char* command, char* reply) {
   if (memcmp(command, "txpwr", 5) != 0 || (command[5] != 0 && command[5] != ' ')) return false;
   if (command[5] == ' ') {
-    int dbm = atoi(&command[6]);
+    long dbm_l;   // atoi() into int8_t: "250" went out as -6 dBm, "abc" as 0
+    if (!cli_args::parseInt(&command[6], -9, 30, &dbm_l)) {
+      strcpy(reply, "ERR - txpwr <-9..30 dBm>");
+      return true;
+    }
+    int dbm = dbm_l;
     radio_driver.setTxPower((int8_t) dbm);
     int16_t st = radio_driver.getLastTxPowerStatus();
     sprintf(reply, "%s - txpwr %d dBm, RadioLib status %d%s", st == RADIOLIB_ERR_NONE ? "OK" : "ERR",
