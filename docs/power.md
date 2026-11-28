@@ -254,14 +254,57 @@ connects to over BLE stays in it. Toggling the clear at runtime
 on an already clean node changes nothing (+0.01 / +0.02 mA), because the state
 is decided at boot.
 
+**The same run again at 3.3 V without VBUS (27. 11. 2026).** Here x4 is fed on
+its 3V3 pin at 3.25 V, so `bench duty` reads `vbus 0 usbd 0` and HFXO is
+off. This is the closer match to a node on a cell. The setup was the same:
+38 cells, two rounds, all of them valid. Baseline repeatability (detrended SD of
+the base cells) was **0.009 / 0.015 mA**, so the threshold here is 0.03 mA.
+The baseline is **6.90 mA** (22 mW, against 57 mW on the 5 V pin).
+
+| boot with | before first BLE connection | after it |
+|---|---|---|
+| both fixes | 6.91 / 6.92 mA | 6.89 / 6.88 mA |
+| no CC clear | **10.16 / 10.16 mA** | 6.91 / 6.89 mA |
+| no CC clear, no late DC/DC (= old main) | **10.18 / 10.18 mA** | 6.89 / 6.94 mA |
+| no late DC/DC | 6.90 / 6.91 mA | 6.93 / 6.92 mA |
+
+The CC310 insomnia costs **+3.3 mA, almost half of the whole node**. Every
+sample of those windows sits above 8.5 mA. The core wakes 14 900 times a
+second, against 986, it is awake 79 % of the time, and `cc_pend` reads 1.
+
+At this voltage **DC/DC is worth 0.6 mA**. `bench dcdc off` at runtime gives
++0.63 / +0.60 mA, and `A_like` (DC/DC off, CC clear off, nfcal 2 s) gives
++0.59 / +0.61 mA, the same thing. On the 5 V pin the same switch was below
+resolution. The late re-enable still changes nothing, because `DCDCEN` reads 1
+after every boot with or without it. So the regulator mode matters, and
+SoftDevice simply does not turn it off.
+
+| knob (3.3 V) | round 1 | round 2 |
+|---|---|---|
+| `bench dcdc off` | +0.63 mA | +0.60 mA |
+| `bench cc off` (runtime) | +0.00 mA | −0.01 mA |
+| `bench nfcal 2000` | −0.04 mA (one pair) | |
+| `set radio.rxps max` | −2.30 mA | −2.30 mA |
+| `set radio.rxps balanced` | −1.98 mA | −1.82 mA |
+| `set radio.rxgain off` | −0.45 mA | −0.51 mA |
+| `powersaving off` | +2.37 mA (one pair) | |
+
+The rxps, rxgain and powersaving deltas match the 5 V run to within 0.3 mA.
+In relative terms, rxps max now takes a third off the node. Reception from the
+x1 witness matched what it sent in every cell (base 82 received for 72 sent;
+x4 also hears other bench traffic). The witness again only detects a gross
+loss, not a sensitivity loss.
+
 **Measured to make no difference, kept anyway** (each below 0.1 mA):
 - **DC/DC re-enabled after SoftDevice start** (`onBootComplete()`):
-  +0.02 / −0.10 mA at runtime, and no difference as a boot flag. The premise
-  that S140 puts `NRF_POWER` back to LDO did not hold on this board.
-  `DCDCEN` read 1 after every boot, with or without the late enable. The
-  late enable is kept as a harmless safeguard.
+  +0.02 / −0.10 mA at runtime on the 5 V pin, and no difference as a boot flag
+  at either voltage. The premise that S140 puts `NRF_POWER` back to LDO did not
+  hold on this board. `DCDCEN` read 1 after every boot, with or without the
+  late enable. The late enable is kept as a harmless safeguard. DC/DC itself
+  does matter at 3.3 V (see above).
 - **Noise-floor calibration every 10 s instead of 2 s**
-  (`NOISE_FLOOR_CALIB_INTERVAL`): +0.08 mA, one pair.
+  (`NOISE_FLOOR_CALIB_INTERVAL`): +0.08 mA at 5 V and −0.04 mA at 3.3 V, one
+  pair each. That is at the edge of resolution and of no practical weight.
 
 **Not measured** (compile-time or other hardware):
 - **Avoid `NRF_SPIM3` (Nordic Errata 195)**: `[nrf52_base]` sets
