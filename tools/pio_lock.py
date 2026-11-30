@@ -54,6 +54,11 @@ HEADER = """\
 """
 
 
+# PlatformIO puts the test framework into an env's libdeps (`pio pkg install`
+# in CI did, a local one did not); it is never linked into the firmware.
+IGNORED = {"throwtheswitch/Unity"}
+
+
 def libdeps_dir() -> Path:
     d = os.environ.get("PLATFORMIO_LIBDEPS_DIR")
     return Path(d) if d else REPO / ".pio" / "libdeps"
@@ -119,6 +124,8 @@ def installed(env: str) -> list[str]:
         if spec.get("uri"):
             lines.append(spec["uri"])
         elif spec.get("owner"):
+            if f"{spec['owner']}/{spec['name']}" in IGNORED:
+                continue
             lines.append(f"{spec['owner']}/{spec['name']}@{meta['version']}")
         else:
             raise SystemExit(f"{pm}: neither a registry owner nor a URI")
