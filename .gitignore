@@ -31,3 +31,6 @@ ether.pid
 
 # data z pochůzkových testů (.tth/tools/walk.sh fetch) — polohy, necommitovat
 walk-data/
+
+# raw bench data (measurement nights, watch logs): local only, results go to docs/
+/logs/
