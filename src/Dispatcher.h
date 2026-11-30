@@ -121,6 +121,7 @@ typedef uint32_t  DispatcherAction;
 #ifndef MESH_TX_RETRIES
   #define MESH_TX_RETRIES  3
 #endif
+#define ERR_EVENT_DIAG1             (1 << 8)    // role-specific error flag
 
 /**
  * \brief  The low-level task that manages detecting incoming Packets, and the queueing
