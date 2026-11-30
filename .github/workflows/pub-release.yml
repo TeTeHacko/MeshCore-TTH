@@ -89,8 +89,14 @@ name: pub-release
         required: false
         default: ""
 
+# Releases queue one after another (tag numbering); a pull request's check
+# and a dry run each in their own group: Gitea keeps ONE pending run per
+# group, so a push to main (twice a day) would cancel a waiting PR check and
+# Renovate's automerge would never come.
 concurrency:
-  group: pub-release
+  group: >-
+    pub-release-${{ github.event_name == 'pull_request' && github.ref
+    || (github.event.inputs.dry_run == 'true' && 'dry' || 'release') }}
   cancel-in-progress: false
 
 env:
