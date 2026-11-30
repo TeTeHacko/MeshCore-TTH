@@ -23,6 +23,7 @@
 #include <helpers/StatsFormatHelper.h>
 #include <helpers/ClientACL.h>
 #include <helpers/LoginGuard.h>  // CUSTOM (TeTeHacko)
+#include <helpers/ReplyEchoGuard.h>
 #include <helpers/RegionMap.h>
 #include <RTClib.h>
 #include <target.h>
@@ -149,6 +150,7 @@ private:
   NodePrefs _prefs;
   ClientACL  acl;
   LoginGuard login_guard;  // CUSTOM (TeTeHacko)
+  ReplyEchoGuard _reply_echo;
   CommonCLI _cli;
   uint8_t reply_data[MAX_PACKET_PAYLOAD];
   unsigned long dirty_contacts_expiry;

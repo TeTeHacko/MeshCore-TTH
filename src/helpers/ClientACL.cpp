@@ -115,7 +115,7 @@ void ClientACL::loadTimestamps() {
     }
   }
   for (int i = 0; i < num_clients; i++) {
-    clients[i].last_timestamp = clients[i].saved_timestamp;
+    clients[i].last_timestamp = clients[i].last_req_timestamp = clients[i].saved_timestamp;
   }
 }
 
@@ -242,7 +242,7 @@ ClientInfo* ClientACL::putClient(const mesh::Identity& id, uint8_t init_perms) {
   c->out_path_len = OUT_PATH_UNKNOWN;
   for (int i = 0; i < _num_ts_orphans; i++) {   // known before: its replay floor comes back
     if (memcmp(_ts_orphans[i].prefix, id.pub_key, ACL_TS_PREFIX) == 0) {
-      c->saved_timestamp = c->last_timestamp = _ts_orphans[i].ts;
+      c->saved_timestamp = c->last_timestamp = c->last_req_timestamp = _ts_orphans[i].ts;
       _num_ts_orphans--;
       memmove(&_ts_orphans[i], &_ts_orphans[i + 1], (_num_ts_orphans - i) * sizeof(TsOrphan));
       break;

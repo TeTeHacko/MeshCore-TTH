@@ -20,6 +20,7 @@ struct ClientInfo {
   uint8_t shared_secret[PUB_KEY_SIZE];
   uint32_t last_timestamp;   // by THEIR clock  (restored from /s_acl_ts* on boot)
   uint32_t saved_timestamp;  // last_timestamp as last written to /s_acl_ts*
+  uint32_t last_req_timestamp; // REQ only (upstream split); restored from saved_timestamp too
   uint32_t last_activity;    // by OUR clock    (transient)
   union  {
     struct {

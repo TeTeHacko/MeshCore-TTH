@@ -1,4 +1,5 @@
 #include "MyMesh.h"
+#include <helpers/UTF8Helpers.h>
 #include <algorithm>
 
 #define REPLY_DELAY_MILLIS          1500
@@ -390,7 +391,6 @@ void MyMesh::onAnonDataRecv(mesh::Packet *packet, const uint8_t *secret, const m
       client->extra.room.pending_ack = 0;
       client->extra.room.push_failures = 0;
 
-      client->last_activity = getRTCClock()->getCurrentTime();
       client->permissions &= ~0x03;
       client->permissions |= perm;
       acl.persistTimestamp(client, sender_timestamp, getRTCClock()->getCurrentTime());  // CUSTOM (TeTeHacko): admin only, so after the role
@@ -398,6 +398,7 @@ void MyMesh::onAnonDataRecv(mesh::Packet *packet, const uint8_t *secret, const m
 
       dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
     }
+    client->last_activity = getRTCClock()->getCurrentTime();
 
     if (packet->isRouteFlood()) {
       client->out_path_len = OUT_PATH_UNKNOWN;  // need to rediscover out_path
@@ -469,6 +470,11 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
 
     if (!(flags == TXT_TYPE_PLAIN || flags == TXT_TYPE_CLI_DATA || flags == TXT_TYPE_CLI_COMMAND)) {
       MESH_DEBUG_PRINTLN("onPeerDataRecv: unsupported command flags received: flags=%02x", (uint32_t)flags);
+    } else if (!mesh::isValidUtf8TextAndPadding(&data[5], len - 5)) {
+      MESH_DEBUG_PRINTLN("onPeerDataRecv: invalid text payload! (id prefix: %02X:%02X)", client->id.pub_key[0], client->id.pub_key[1]);
+      _err_flags |= ERR_EVENT_DIAG1;   // report in next Get Stats
+    } else if (_reply_echo.matches(data, 5 + strnlen((const char *)&data[5], len - 5))) {
+      MESH_DEBUG_PRINTLN("onPeerDataRecv: text is our own CLI reply");
     } else if (sender_timestamp >= client->last_timestamp) { // prevent replay attacks, but send Acks for retries
       bool is_retry = (sender_timestamp == client->last_timestamp);
       acl.persistTimestamp(client, sender_timestamp, getRTCClock()->getCurrentTime());  // CUSTOM (TeTeHacko): before acting
@@ -544,6 +550,7 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
           now++;
         }
         memcpy(temp, &now, 4); // mostly an extra blob to help make packet_hash unique
+        _reply_echo.note(temp, 5 + text_len);
 
         // calc expected ACK reply
         // mesh::Utils::sha256((uint8_t *)&expected_ack_crc, 4, temp, 5 + text_len, self_id.pub_key,
@@ -564,11 +571,11 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
   } else if (type == PAYLOAD_TYPE_REQ && len >= 5) {
     uint32_t sender_timestamp;
     memcpy(&sender_timestamp, data, 4); // timestamp (by sender's RTC clock - which could be wrong)
-    if (sender_timestamp < client->last_timestamp) { // prevent replay attacks
+    if (sender_timestamp < client->last_req_timestamp) { // prevent replay attacks
       MESH_DEBUG_PRINTLN("onPeerDataRecv: possible replay attack detected");
     } else {
       acl.persistTimestamp(client, sender_timestamp, getRTCClock()->getCurrentTime());  // CUSTOM (TeTeHacko): before acting
-      client->last_timestamp = sender_timestamp;
+      client->last_req_timestamp = sender_timestamp;
 
       uint32_t now = getRTCClock()->getCurrentTime();
       client->last_activity = now; // <-- THIS will keep client connection alive

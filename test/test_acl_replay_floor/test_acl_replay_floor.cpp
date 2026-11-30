@@ -183,6 +183,7 @@ TEST(AclReplayFloor, AlternatesSlotsAcrossReboots) {
     n.boot();
     c = n.acl->getClient(idFor(1).pub_key, PUB_KEY_SIZE);
     ASSERT_EQ(c->last_timestamp, ts) << "boot " << boot;
+    ASSERT_EQ(c->last_req_timestamp, ts) << "boot " << boot;   // REQ floor (upstream split) comes back too
   }
 }
 
