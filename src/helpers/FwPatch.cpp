@@ -62,7 +62,7 @@ static int in_shift_phase(void) {
 static int cb_read(void *arg, void *dst, uintptr_t src, size_t size) {
   fwp_job *j = (fwp_job *)arg;
   uint8_t *d = (uint8_t *)dst;
-  if (src + size > j->mem_size) return j->err = FWP_ERR_ARGS;
+  if (src > j->mem_size || size > j->mem_size - src) return j->err = FWP_ERR_ARGS;
   if (!in_shift_phase() && src < j->written_end) return j->err = FWP_ERR_OVERREAD;
   while (size > 0) {
     uintptr_t a = src;
@@ -106,7 +106,7 @@ static int cb_erase(void *arg, uintptr_t addr, size_t size) {
 
 static int cb_write(void *arg, uintptr_t dst, void *src, size_t size) {
   fwp_job *j = (fwp_job *)arg;
-  if (j->page_addr == NO_PAGE || dst < j->page_addr || dst + size > j->page_addr + FWP_PAGE)
+  if (j->page_addr == NO_PAGE || dst < j->page_addr || size > FWP_PAGE - (dst - j->page_addr))
     return j->err = FWP_ERR_ORDER;
   fwp_copy(&g_page[dst - j->page_addr], (const uint8_t *)src, (uint32_t)size);
   if (j->dry && !in_shift_phase()) j->sink(j->sink_ctx, (const uint8_t *)src, (uint32_t)size);

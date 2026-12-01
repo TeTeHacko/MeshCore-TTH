@@ -323,6 +323,7 @@ bool NodeMaintenance::dfuCommand(uint32_t sender_timestamp, const char* command,
     return true;
   }
   _dfu_at = millis() + 700;
+  if (_dfu_at == 0) _dfu_at = 1;
   _dfu_mode = (strcmp(arg, "serial") == 0) ? 1 : (strcmp(arg, "ota") == 0 ? 2 : 0);
 #else
   strcpy(reply, "ERR: not an nRF52 board");

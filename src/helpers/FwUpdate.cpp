@@ -743,9 +743,9 @@ void FwUpdate::cmdBegin(uint32_t sender_timestamp, const char *arg, char *reply)
     strcpy(reply, "ERR: fw begin <bytes>");
     return;
   }
-  if (stage + total > FW_OTA_STAGE_END) {
+  if (stage >= FW_OTA_STAGE_END || total > FW_OTA_STAGE_END - stage) {
     sprintf(reply, "ERR: %lu B does not fit, %lu free", (unsigned long)total,
-            (unsigned long)(FW_OTA_STAGE_END - stage));
+            (unsigned long)(stage < FW_OTA_STAGE_END ? FW_OTA_STAGE_END - stage : 0));
     return;
   }
   _stage = stage;
@@ -975,6 +975,7 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
   _apply_force = force;
   _apply_err[0] = 0;
   _apply_at = millis() + 2000; // let the reply go out first
+  if (_apply_at == 0) _apply_at = 1;
   sprintf(reply, "OK applying %s in 2 s (batt %umV%s), back in ~20 s", _version, mv,
           _board.isExternalPowered() ? ", USB" : "");
 }
