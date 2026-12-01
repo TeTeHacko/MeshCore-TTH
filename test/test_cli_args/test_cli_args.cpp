@@ -49,6 +49,88 @@ TEST(CliArgsFloat, RefusesNanInfExponentAndGarbage) {
   EXPECT_FALSE(parseFloat("91", -90, 90, &f));
   EXPECT_EQ(f, 1);
 }
+
+TEST(CliPrefix, StripsSpacesAndReflectsPrefixWithBudget) {
+  char buf[32] = {};
+  char* reply = buf;
+  int max_len = 150;
+  const char* cmd = "  01| set pin 123456";
+  cli_args::stripPrefix(cmd, reply, &max_len);
+  EXPECT_STREQ(cmd, "set pin 123456");
+  EXPECT_STREQ(buf, "01|");
+  EXPECT_EQ(reply, buf + 3);
+  EXPECT_EQ(max_len, 147);
+}
+
+TEST(CliPrefix, LeadingSpacesWithoutPrefix) {
+  char buf[16] = {};
+  char* reply = buf;
+  int max_len = 150;
+  const char* cmd = "   set pin 123456";
+  cli_args::stripPrefix(cmd, reply, &max_len);
+  EXPECT_STREQ(cmd, "set pin 123456");
+  EXPECT_STREQ(buf, "");
+  EXPECT_EQ(reply, buf);
+  EXPECT_EQ(max_len, 150);
+}
+
+TEST(CliPrefix, TinyBudgetDoesNotOverflowOrGoNegative) {
+  char buf[4] = {'X', 'X', 'X', 0};
+  char* reply = buf;
+  int max_len = 2;
+  const char* cmd = "01|nodes";
+  cli_args::stripPrefix(cmd, reply, &max_len);
+  EXPECT_STREQ(cmd, "nodes");
+  EXPECT_EQ(reply, buf);
+  EXPECT_EQ(max_len, 2);
+}
+
+TEST(CliSetPinGate, EnforcesTransportAndLockedBuild) {
+  const char* err = nullptr;
+  // Local USB (unsecured, not rescue) -> blocked
+  EXPECT_FALSE(cli_args::canSetPin(0, false, false, false, &err));
+  EXPECT_STREQ(err, "Error: set pin only over paired BLE");
+
+  // Locked CLI rescue -> blocked
+  EXPECT_FALSE(cli_args::canSetPin(0, true, true, false, &err));
+  EXPECT_STREQ(err, "Error: locked build");
+
+  // Paired BLE -> allowed
+  EXPECT_TRUE(cli_args::canSetPin(0, false, true, true, &err));
+
+  // Unlocked CLI rescue -> allowed
+  EXPECT_TRUE(cli_args::canSetPin(0, true, false, false, &err));
+
+  // Remote ACL admin (sender_timestamp != 0) -> allowed
+  EXPECT_TRUE(cli_args::canSetPin(1763400000u, false, true, false, &err));
+}
+
+TEST(CliPagedReply, NeverOverflowsSmallMeshBufferWithPrefix) {
+  // Exact mesh CLI size: 150 B reply buffer, 3 B taken by "01|", leaving 147 B.
+  char buf[150] = {};
+  char* reply = buf;
+  int max_len = (int)sizeof(buf);
+  const char* cmd = "01|nodes";
+  cli_args::stripPrefix(cmd, reply, &max_len);
+
+  char* dp = reply;
+  std::string long_line(140, 'A');
+  long_line.push_back('\n');
+  // 141 B line + 24 B trailer reserve > 147 B -> must refuse even as first line
+  EXPECT_FALSE(cli_args::appendLine(dp, reply, max_len, 24, long_line.c_str()));
+  EXPECT_EQ(dp, reply);
+
+  std::string short_line(50, 'B');
+  short_line.push_back('\n');
+  EXPECT_TRUE(cli_args::appendLine(dp, reply, max_len, 24, short_line.c_str()));
+  EXPECT_TRUE(cli_args::appendLine(dp, reply, max_len, 24, short_line.c_str()));
+  EXPECT_FALSE(cli_args::appendLine(dp, reply, max_len, 24, short_line.c_str()));
+
+  dp += sprintf(dp, "E,2,3");
+  *dp = 0;
+  EXPECT_LT((size_t)(dp - buf), sizeof(buf));
+}
+
 int main(int argc, char** argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
