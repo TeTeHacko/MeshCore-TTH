@@ -1,0 +1,36 @@
+/* Docs site of the meshcore-tth fork (mkdocs.tth.yml, theme mkdocs-terminal,
+   palette "dark"): only what the palette lacks. Green instead of its blue,
+   and the GitHub callouts (> [!WARNING]) the theme does not style. */
+:root {
+  --primary-color: #5fd38d;
+  --progress-bar-fill: #5fd38d;
+  /* plain black; the palette's 60em column was a thin noodle on a wide
+     screen (user, 2. 12. 2026) */
+  --background-color: #000;
+  --invert-font-color: #000;
+  --code-bg-color: #161616;
+  --page-width: min(110em, 94vw);
+}
+
+.admonition {
+  border: 1px solid var(--secondary-color);
+  padding: 0.2em 1em;
+  margin: var(--global-line-height) 0;
+}
+.admonition-title {
+  font-weight: bold;
+  margin: 0.4em 0 0;
+}
+.admonition.warning, .admonition.caution, .admonition.danger {
+  border-color: #e5a50a;
+}
+.admonition.warning > .admonition-title,
+.admonition.caution > .admonition-title,
+.admonition.danger > .admonition-title {
+  color: #e5a50a;
+}
+.admonition.note > .admonition-title,
+.admonition.tip > .admonition-title,
+.admonition.important > .admonition-title {
+  color: var(--primary-color);
+}

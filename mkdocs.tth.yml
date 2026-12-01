@@ -1,0 +1,61 @@
+# Docs website of this fork (https://tth-pub.pages.rfa.cz/meshcore-tth/),
+# built by .github/docs-site.sh. Its own file, not an INHERIT of upstream's
+# mkdocs.yml (that one is Material: logo, features, palette): theme
+# mkdocs-terminal, palette "dark" with docs/_stylesheets/tth.css on top.
+site_name: MeshCore TTH
+site_url: https://tth-pub.pages.rfa.cz/meshcore-tth/
+site_description: MeshCore fork meshcore-tth -- repeater antispam, diagnostics, OTA, Czech mesh defaults
+repo_name: tth-pub/meshcore-tth
+repo_url: https://git.rfa.cz/tth-pub/meshcore-tth
+edit_uri: src/branch/main/docs/
+
+theme:
+  name: terminal
+  palette: dark
+  features:
+    # no blinking cursor after the site name (user, 2. 12. 2026)
+    - navigation.top.cursor_animation.hide
+    - navigation.side.indexes
+
+extra_css:
+  - _stylesheets/tth.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - github-callouts
+  - attr_list
+  - tables
+  - toc
+  - pymdownx.details
+  - pymdownx.superfences
+
+# One language for the site: English (every doc in docs/ is English); the
+# Czech half of the README is one page, "Česky", in the top bar. Titles in
+# both languages side by side were confusing (user, 2. 12. 2026).
+nav:
+  - About the fork: index.md
+  - Česky: cs.md
+  - Fork meshcore-tth:
+      - Console commands: tth-commands.md
+      - Firmware update by the admin (OTA): ota.md
+      - Power saving: power.md
+      - Budka as a sensor: budka-sensor.md
+      - BLE/LoRa coexistence: ble-lora-coexistence.md
+  - MeshCore (upstream):
+      - Introduction: meshcore.md
+      - FAQ: faq.md
+      - CLI commands: cli_commands.md
+      - Companion CLI: companion_cli.md
+      - Companion protocol: companion_protocol.md
+      - Terminal chat CLI: terminal_chat_cli.md
+      - KISS modem protocol: kiss_modem_protocol.md
+      - Packet format: packet_format.md
+      - Payloads: payloads.md
+      - Stats binary frames: stats_binary_frames.md
+      - Number allocations: number_allocations.md
+      - QR codes: qr_codes.md
+      - Radio presets: radio_presets.md
+      - nRF52 power management: nrf52_power_management.md

@@ -18,6 +18,9 @@ meshi (869,432 MHz). Upstreamové větve `main` a `dev` se slučují automaticky
 dvakrát denně; všechno níže je navíc nad nimi. Náš kód je ve zdrojácích
 označený `CUSTOM (TeTeHacko)`. Nic z toho nemění protokol na rádiu.
 
+Dokumentace forku i upstreamu jako web (anglicky, tahle část česky):
+https://tth-pub.pages.rfa.cz/meshcore-tth/
+
 ### Repeater: antispam (všechno vypínatelné, nic z toho není v upstreamu)
 
 **Po nahrání je zapnutý jen FairnessLimiter**, s limity se zhruba
@@ -342,6 +345,9 @@ that runs the repeaters, sensors and bench boards of a small Czech network on
 the CZ mesh (869.432 MHz). Upstream `main` and `dev` are merged automatically
 twice a day; everything below is on top of that. Our code is marked
 `CUSTOM (TeTeHacko)` in the source. Nothing here changes the wire protocol.
+
+The fork's and upstream's docs as a website:
+https://tth-pub.pages.rfa.cz/meshcore-tth/
 
 ### Repeater: antispam (all of it off-switchable, none of it upstream)
 
