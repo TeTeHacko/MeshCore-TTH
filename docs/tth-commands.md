@@ -9,6 +9,10 @@ Everything this fork adds to the text console of a node, on top of upstream's
 (the watchdogs, `rxps`, `batt.icon`, `gps duty`, `dfu`, `get boot`), this page
 gives the short form and points to it.
 
+**How commands are written** (as in cli_commands.md): `<value>` is required,
+`[value]` optional, `<on|off>` one of the listed words. One command per line;
+ranges, units and defaults are in the description.
+
 **Where a command exists** depends on the role and on build flags:
 
 | mark | builds |
@@ -33,18 +37,19 @@ Token buckets on forwarded floods, keyed on the 1-byte ids already in the
 clear: channel hash, sender hash, advert origin. Buckets collide (the hash is
 masked), and every key is chosen by the sender: it contains runaway floods,
 it is not security. Direct-routed traffic is never limited.
-**On after flashing** (`FAIRNESS_ENABLED_DEFAULT`).
 
-| command | |
+| command | what |
 |---|---|
 | `fairness` | state, denials per category, caps and refill intervals |
-| `fairness on\|off` | the buckets on/off |
-| `fairness cap <group> <sender> <advert>` | burst caps 0..255, `0` = build default (100 / 150 / 30) |
-| `fairness refill <group_s> <sender_s> <advert_s>` | one token per interval, seconds, `0` = default (30 / 10 / 600) |
+| `fairness <on\|off>` | the buckets on or off. Default: on (`FAIRNESS_ENABLED_DEFAULT`) |
+| `fairness cap <group> <sender> <advert>` | burst caps, 0..255 each; `0` = build default (100 / 150 / 30) |
+| `fairness refill <group> <sender> <advert>` | one token per interval, seconds, 0..65535 each; `0` = build default (30 / 10 / 600) |
 | `fairness grid` | the busiest denied buckets per category -- what is being shed |
 | `fairness air` | estimated airtime shed per reason |
-| `fairness advert [<hours>\|clear]` | per-origin advert window: one flood advert per origin per `<hours>` (0..720, `0` = off, default off); `clear` forgets the origins seen |
-| `fairness dryrun [on\|off]` | count every verdict but forward anyway (default off) |
+| `fairness advert` | the per-origin advert window: hours, held adverts, cache |
+| `fairness advert <hours>` | one flood advert per origin per `hours`, 0..720; `0` = off. Default: off |
+| `fairness advert clear` | forget the origins seen |
+| `fairness dryrun [on\|off]` | count every verdict but forward anyway; without an argument shows the state. Default: off |
 
 The defaults keep about twice the headroom over 30 days of CZ mesh traffic
 (the zero-loss frontier was 60 s / cap 60 per channel, 10 s / 60 per sender,
@@ -57,11 +62,12 @@ know Public, `#meshcore` and `#test`) the node decrypts each group text and
 refuses to forward listed senders. The sender name is plain text in the
 message: anyone can rename around it.
 
-| command | |
+| command | what |
 |---|---|
-| `filter` / `filter list` | channels known, drops, the deny list |
-| `filter add <name>` / `filter del <name>` | exact, case-insensitive; spaces allowed, commas not |
-| `filter clear` | empty the list |
+| `filter [list]` | channels known, drops, the deny list |
+| `filter add <name>` | deny a sender name: exact, case-insensitive; spaces allowed, commas not |
+| `filter del <name>` | remove a name from the deny list |
+| `filter clear` | empty the deny list |
 
 ### Channel-hash deny-forward -- `filter hash` (every repeater)
 
@@ -70,41 +76,48 @@ so this works on private channels too. One byte is coarse -- every other
 channel whose key hashes to the same byte is hit as well; check what else
 lives on it before adding one.
 
-| command | |
+| command | what |
 |---|---|
-| `filter hash` | drops, passes by a throttle, the list (`43` blocked, `43/60` throttled) |
-| `filter hash add <hex> [secs]` | block the byte, or let one packet through per `secs` (1..65535); re-adding changes the interval |
-| `filter hash del <hex>` / `filter hash clear` | |
+| `filter hash [list]` | drops, passes by a throttle, the list (`43` blocked, `43/60` throttled) |
+| `filter hash add <hex> [secs]` | block the byte, or with `secs` (1..65535) let one packet through per `secs`; re-adding changes the interval |
+| `filter hash del <hex>` | remove one byte |
+| `filter hash clear` | empty the list |
 
 A throttle's window lives in RAM: the first match after a boot passes.
 
 ### Message age -- `filter age` (repeater with channel keys)
 
-`filter age <min>|off` (1..10080, default off): do not forward a group text
-on a decrypted channel whose sender timestamp is older than `<min>` by this
-node's clock. It judges the sender's clock, so a companion that never got a
-time sync (it stamps 2024) is dropped too -- keep it in days. Inactive while
-the node's own clock reads before 2026; a clock running ahead makes
-everything look old.
+| command | what |
+|---|---|
+| `filter age` | the limit and how many were dropped |
+| `filter age <minutes>` | do not forward a group text on a decrypted channel whose sender timestamp is older than `minutes` (1..10080) by this node's clock |
+| `filter age off` | no age limit. Default: off |
 
-### `filter dryrun [on|off]`
+It judges the sender's clock, so a companion that never got a time sync (it
+stamps 2024) is dropped too -- keep it in days. Inactive while the node's own
+clock reads before 2026; a clock running ahead makes everything look old.
 
-Count every `filter` verdict (sender, hash, age) but forward anyway -- try a
-rule on a live node before it bites. Default off.
+### Dry run -- `filter dryrun`
+
+| command | what |
+|---|---|
+| `filter dryrun [on\|off]` | count every `filter` verdict (sender, hash, age) but forward anyway -- try a rule on a live node before it bites; without an argument shows the state. Default: off |
 
 ## Radio watchdogs and board upkeep (all)
 
 Details: [cli_commands.md](cli_commands.md), "Radio silence watchdog", "TX
 stall watchdog", "Reboot into the bootloader" and "Why the board last reset".
 
-| command | |
+| command | what |
 |---|---|
-| `set radio.silence <min>\|off` / `get radio.silence` | deaf receiver: re-arm RX, then reboot after `<min>` without a received frame (CRC errors count as heard); each such reboot doubles the threshold for the next boot (up to 16x), the first frame clears it. 1..1440, persisted, **default off** |
-| `set radio.txstall <min>\|off` / `get radio.txstall` | repeater only: packets queued and nothing sent for `<min>` -> re-arm, then reboot. An empty queue never counts. **On, 15 min** (`RADIO_TXSTALL_MIN`); a change holds until reboot |
+| `get radio.silence` | threshold, current multiplier, quiet time, stage |
+| `set radio.silence <minutes>` | deaf receiver: re-arm RX, then reboot after `minutes` (1..1440) without a received frame (CRC errors count as heard); each such reboot doubles the threshold for the next boot (up to 16x), the first frame clears it. `0` or `off` = off. Saved. Default: off |
+| `get radio.txstall` | threshold, queue, time without TX, stage |
+| `set radio.txstall <minutes>` | repeater only: packets queued and nothing sent for `minutes` (1..1440) -> re-arm, then reboot. An empty queue never counts. `0` or `off` = off. Not saved: a reboot returns to the build value. Default: 15 (`RADIO_TXSTALL_MIN`) |
 | `get radio.reboots` | reboots done by the watchdogs, survives power loss |
 | `get boot` | reset reason and the hardfault record (also printed at boot) |
-| `dfu [uf2\|serial\|ota]` | *local only*: reboot into the bootloader -- UF2 drive (default), CDC port for `adafruit-nrfutil`, or BLE DFU |
-| `fw ...` | `-ota` images only: admin-pushed firmware update, see [ota.md](ota.md) |
+| `dfu [uf2\|serial\|ota]` | *local only*, nRF52: reboot into the bootloader -- UF2 drive (default), CDC port for `adafruit-nrfutil`, or BLE DFU |
+| `fw <subcommand>` | `-ota` images only: admin-pushed firmware update, see [ota.md](ota.md) |
 
 ## Number arguments of `set` (all, and the companion's serial CLI)
 
@@ -123,15 +136,17 @@ tz.offset`. No exponent (`1e3`), no `nan`/`inf`.
 
 ## Diagnostics
 
-| command | where | |
+| command | where | what |
 |---|---|---|
-| `blink [n]` / `blink on\|off` | repeater | flash a spare LED (not the BLE or TX one) `n` times (default 6, max 999), or until `blink off` (gives up after 10 min); finds a board on a bench or a node on a mast |
-| `txpwr [dBm]` | repeater | LoRa output power until reboot, with RadioLib's status; takes -9..30 |
+| `blink [count]` | repeater | flash a spare LED (not the BLE or TX one) `count` times (1..999, default 6); finds a board on a bench or a node on a mast |
+| `blink <on\|off>` | repeater | blink until `blink off` (gives up after 10 min) |
+| `txpwr` | repeater | the last requested LoRa output power and RadioLib's status |
+| `txpwr <dBm>` | repeater | LoRa output power until reboot, -9..30 (SX1262 takes -9..22), with RadioLib's status |
 | `i2c` | all | scan the I2C bus |
 | `get chip` | nRF52 (repeater, room server, sensor) | the silicon (`nRF52840 AAD0`; variant `xxF0` and later = rev3) and `UICR.APPROTECT`: `open` means SWD can read the whole flash, keys included |
 | `dio1` | own build: `PIN_DIAG` | has the SX1262 raise TX_DONE and compares its IRQ register with the level on the DIO1 pin -- which end of a dead IRQ line is broken |
 | `radiostat` | own build: `RADIO_DIAG` | receiver state, interrupt and RX counters, without touching the radio |
-| `radiokick rx\|clrirq\|standby\|agc` | own build: `RADIO_DIAG` | one recovery step, gentlest first: re-arm RX, clear latched IRQs, standby + RX, AGC reset; the first that brings `recv` back names the broken layer |
+| `radiokick <rx\|clrirq\|standby\|agc>` | own build: `RADIO_DIAG` | one recovery step, gentlest first: re-arm RX, clear latched IRQs, standby + RX, AGC reset; the first that brings `recv` back names the broken layer |
 
 A board with a dead DIO1 line still runs with `LORA_POLL_IRQ` (own build):
 the IRQ status is polled over SPI.
@@ -142,12 +157,15 @@ The text console over BLE (Nordic UART), next to USB. No login of its own:
 the BLE PIN is the only lock, and the release PIN is the public placeholder
 `123456`. These commands also work as admin over the mesh.
 
-| command | |
+| command | what |
 |---|---|
-| `ble` | on/off, PIN `own` or `build default` -- never the PIN itself |
-| `ble pin <6 digits>` | set your own PIN (saved, survives a reflash; drops every bond, so paired devices pair again) |
-| `ble on\|off` | persisted; **off after flashing** (`RPT_BLE_DEFAULT_OFF`), and `ble on` is refused while the PIN is the placeholder |
-| `blepwr [dBm\|default]` | TX power of the connection (-40, -20, -16, -12, -8, -4, 0, 2..8), applied to live connections and saved; `default` returns to the build value (0 dBm) |
+| `ble` | on or off, PIN `own` or `build default`, connected or not -- never the PIN itself |
+| `ble <on\|off>` | the BLE console on or off, saved. Default: off (`RPT_BLE_DEFAULT_OFF`); `ble on` is refused while the PIN is the placeholder |
+| `ble pin` | whether the PIN is your own or the build default |
+| `ble pin <pin>` | set your own PIN, 6 digits (saved, survives a reflash; drops every bond, so paired devices pair again) |
+| `blepwr` | TX power of the connection and of advertising |
+| `blepwr <dBm>` | TX power of the connection: -40, -20, -16, -12, -8, -4, 0, 2..8; applied to live connections and saved |
+| `blepwr default` | back to the build value (0 dBm) |
 | `bleconn` | what the central actually agreed to: interval (and what was requested), latency, supervision timeout |
 
 A connected central stops the node advertising: if the BLE console cannot be
@@ -155,9 +173,9 @@ found, look for who is connected (`ble` shows it).
 
 ## Passive analyzer (observer)
 
-| command | |
+| command | what |
 |---|---|
-| `nodes [offset]` | heard repeaters and room servers with a key to join several paths, paged |
+| `nodes [offset]` | heard repeaters and room servers with a key to join several paths, paged from `offset` |
 | `rxlog [cursor]` | every frame heard: type, path, SNR, RSSI; `cursor` from the previous page (`0` = all) |
 | `pktlog [cursor]` | raw frames heard, for an observer feed ([meshcore-repeater-observer](https://git.rfa.cz/tth-pub/meshcore-repeater-observer)) |
 
@@ -173,27 +191,39 @@ console shows its state.
 
 ## Power and clock
 
-| command | where | |
+| command | where | what |
 |---|---|---|
-| `set radio.rxps off\|on\|balanced\|max`, `level <1-10> [preamble 16\|32]` / `get radio.rxps` | all, SX1262 only (`WITH_RX_POWERSAVING`, in the releases) | RX duty cycle: the radio sleeps between short listening windows. **Off by default.** `max` saved ~2.3 mA on the bench, but a mast on the live mesh lost 16 % of its reception -- see cli_commands.md and [power.md](power.md) |
-| `set batt.icon on\|off`, `set batt.icon.lo\|hi <mV>` | all | battery level as an icon at the end of the advertised name (off by default; with a name too long for it the icon is left out, and the reply says so) |
-| `gps duty ...` | GPS boards | the receiver runs only around a clock sync; see cli_commands.md |
-| `get pwr`, `set pwr.bootlock <mV>\|off`, `set pwr.cutoff <mV>\|off` | SenseCAP Solar repeater (`PWRMGT_RUNTIME`) | battery thresholds: don't start below the bootlock, switch a running node off below the cutoff (cutoff < bootlock, none above the battery right now); saved on the node, see [power.md](power.md) |
+| `get radio.rxps` | all, SX1262 only (`WITH_RX_POWERSAVING`, in the releases) | requested and effective RX duty cycle, window lengths, error counters |
+| `set radio.rxps <off\|on\|balanced\|max>` | same | RX duty cycle: the radio sleeps between short listening windows. Presets: `on` = level 3, `balanced` = 6, `max` = 8. Saved. Default: off |
+| `set radio.rxps level <level> [preamble <16\|32>]` | same | the same by number, 1..10 (9 and 10 are past the datasheet's timing condition, 10 is known to lose packets) |
+| `set radio.rxps <rx_us> <sleep_us>` | same | raw window lengths |
+| `get batt.icon` | all | whether the icon is on, and whether the name leaves room for it |
+| `set batt.icon <on\|off>` | all | battery level as an icon at the end of the advertised name; with a name too long for it the icon is left out, and the reply says so. Default: off |
+| `set batt.icon.lo <mV>` | all | the empty end of the icon's scale, 2500..4500; `0` = build default (3300) |
+| `set batt.icon.hi <mV>` | all | the full end, 2500..4500; `0` = build default (4200) |
+| `gps duty` | GPS boards | the receiver runs only around a clock sync; `gps on` / `gps off` leave it. See cli_commands.md |
+| `get pwr` | SenseCAP Solar repeater (`PWRMGT_RUNTIME`) | both thresholds, the battery now and at boot, why the node last switched off |
+| `set pwr.bootlock <mV>` | same | do not start below this voltage, 3000..4200 or `off`; saved on the node, see [power.md](power.md) |
+| `set pwr.cutoff <mV>` | same | switch a running node off below this voltage, 3000..4200 or `off`. Must stay under the bootlock; neither may be above the battery right now |
 | `clkreboot` | all | reset the clock to the build epoch and reboot -- the only way to move a clock backwards (`time` and `clock sync` refuse to) |
+
+RX duty cycle: `max` saved ~2.3 mA on the bench, but a mast on the live mesh
+lost 16 % of its reception -- see cli_commands.md and [power.md](power.md).
 
 ## Sensors
 
-| command | |
+| command | what |
 |---|---|
 | `sensor read` | the live telemetry decoded into one line (`sensor list` shows only settings) |
-| `sensor set ina.shunt <mOhm>` | shunt resistance of an INA219/226/260/3221, saved across reboots |
+| `sensor get ina.shunt` | the shunt the current is computed with |
+| `sensor set ina.shunt <mOhm>` | shunt resistance of an INA219, INA226 or INA3221 module (`10` for `R010`), saved; `0` = build default (100). The INA260 has its shunt inside and no setting |
 
 ## Build flags
 
 The ones that change what a node does; set in `platformio.ini` /
 `platformio.local.ini` (`-D NAME=value`, the last `-D` wins).
 
-| flag | default | |
+| flag | default | what |
 |---|---|---|
 | `FAIRNESS_ENABLED_DEFAULT` | `1` | FairnessLimiter on for a node without prefs |
 | `RADIO_SILENCE_MIN_DEFAULT` | `0` | deaf-receiver watchdog for a node without prefs |

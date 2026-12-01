@@ -212,10 +212,10 @@ wired in `variants/sensecap_solar`) and `PWRMGT_RUNTIME` (ours), which gives
 two thresholds, both saved on the node and settable from the console or as an
 admin over the mesh:
 
-| | default | |
+| command | default | what |
 |---|---|---|
-| `set pwr.bootlock <mV>\|off` | 3300 mV (`variant.h`) | at boot, below it the node goes to SYSTEMOFF and the LPCOMP wakes it when the battery recovers |
-| `set pwr.cutoff <mV>\|off` | off | while running, three readings in a row (one a minute) below it switch the node off into the same SYSTEMOFF |
+| `set pwr.bootlock <mV>` | 3300 mV (`variant.h`) | 3000..4200 or `off`; at boot, below it the node goes to SYSTEMOFF and the LPCOMP wakes it when the battery recovers |
+| `set pwr.cutoff <mV>` | off | 3000..4200 or `off`; while running, three readings in a row (one a minute) below it switch the node off into the same SYSTEMOFF |
 | `get pwr` | | both, the battery now and at boot, USB, the reason of the last switch-off |
 
 The cutoff must stay below the bootlock -- a node switched off at the cutoff

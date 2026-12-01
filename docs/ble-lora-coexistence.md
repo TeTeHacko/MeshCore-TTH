@@ -198,7 +198,7 @@ know whether a change like `f6e9aeca` (widening the requested interval to
 from the last one; before any client has ever connected it answers
 `nothing seen yet`.
 
-### `blepwr [dBm]` — connection TX power, saved
+### `blepwr [dBm|default]` — connection TX power, saved
 
 ```
 blepwr             # report: BLE conn tx: 0 dBm, adv tx: 8 dBm

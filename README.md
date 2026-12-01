@@ -32,22 +32,22 @@ vypnuté, dokud je nezapnete.
   hash odesílatele, původce advertu). Port návrhu Beanowa
   [#1502](https://github.com/meshcore-dev/MeshCore/pull/1502), limity
   přepočítané z 30 dní skutečného provozu CZ meshe.
-  `fairness [on|off|grid|cap|refill]`; přímo směrovaný provoz se neomezuje nikdy.
+  `fairness <on|off>`, `fairness cap`, `fairness refill`, `fairness grid`; přímo směrovaný provoz se neomezuje nikdy.
 * **Okno na adverty podle původce** – flood advert každého uzlu se přepošle
-  nejvýš jednou za N hodin (`fairness advert <h>|clear`), převzato
+  nejvýš jednou za N hodin (`fairness advert <hours>`, `fairness advert clear`), převzato
   z AdvertLimiteru [DutchMeshCore](https://github.com/Dutch-MeshCore/MeshCore).
   Míří na uzly, které advertují každou minutu.
 * **Dry-run** – `fairness dryrun on` započítá každý verdikt, ale přepošle
   i tak; `fairness air` ukáže ušetřený (nebo ušetřitelný) airtime podle důvodu.
 * **Filtr kanálů** – na kanálech, jejichž klíč repeater zná (Public
   a `#hashtag` kanály), přestane přeposílat zprávy uvedených jmen odesílatelů
-  (`filter add|del|list`). Jméno se dá podvrhnout: je to brzda na utrženého
+  (`filter add <name>`, `filter del <name>`, `filter list`). Jméno se dá podvrhnout: je to brzda na utrženého
   bota, ne bezpečnost.
-* **Blokace přeposílání podle hashe kanálu** – `filter hash add <hex> [s]`:
+* **Blokace přeposílání podle hashe kanálu** – `filter hash add <hex> [secs]`:
   bez klíče, takže funguje i na soukromých kanálech; příjem se nemění, jen
   přeposílání. S `s` se kanál neodřízne, ale přiškrtí (jeden paket za `s`
   sekund).
-* **Limit stáří zprávy** – `filter age <min>|off` (volitelné, 1–10080 min):
+* **Limit stáří zprávy** – `filter age <minutes>` / `filter age off` (volitelné, 1–10080 min):
   nepřeposílá skupinové zprávy na dešifrovaných kanálech, jejichž čas od
   odesílatele je starší; bez nastavených hodin repeateru neplatí. Posuzuje
   hodiny odesílatele, takže zahodí i companiony bez synchronizace času –
@@ -86,7 +86,7 @@ Repeater navíc:
   (vysílací výkon do restartu, s verdiktem RadioLibu), čítače chyb vysílání
   ve stavové odpovědi.
 * Jen observer varianty (`*-observer`): textová konzole přes BLE vedle USB,
-  `ble on|off` uložené přes reboot (`RPT_BLE_DEFAULT_OFF`: startuje vypnuté),
+  `ble <on|off>` uložené přes reboot (`RPT_BLE_DEFAULT_OFF`: startuje vypnuté),
   vlastní BLE PIN (`ble pin`), uložený vysílací výkon spojení (`blepwr`),
   `bleconn`, neblokující BLE vysílání a parametry spojení, které vydrží i na
   slabém linku.
@@ -99,7 +99,7 @@ Repeater navíc:
     `!noise`, `!ping`, `!help`, výběr přes `BOT_COMMANDS`, cooldown na
     odesílatele, ignore list) – odpovídá, aniž by přeposílal;
   * `RADIO_DIAG`: `radiostat` (stav přijímače SX1262 bez zásahu) a
-    `radiokick rx|clrirq|standby|agc` (jeden krok obnovy, od nejjemnějšího –
+    `radiokick <rx|clrirq|standby|agc>` (jeden krok obnovy, od nejjemnějšího –
     první, který pomůže, ukáže rozbitou vrstvu);
   * `PIN_DIAG`: `dio1` (stav přerušení v čipu proti úrovni na pinu – který
     konec mrtvé linky DIO1 je přerušený);
@@ -144,10 +144,10 @@ Repeater navíc:
   a záznam o hardfaultu přežijí teplý reset (`.noinit`); `clkreboot`.
 * Na solárních uzlech žádná blikající LED a pomalejší BLE advertising.
 * Stav baterie jako ikona na konci advertovaného jména: `set batt.icon on`,
-  prahy `set batt.icon.lo|hi <mV>` (výchozí vypnuté; dlouhé jméno ikonu
+  prahy `set batt.icon.lo <mV>` a `set batt.icon.hi <mV>` (výchozí vypnuté; dlouhé jméno ikonu
   nepojme a příkaz na to upozorní).
-* Volitelný RX duty cycle (`set radio.rxps off|on|balanced|max`, jemněji
-  `level <1-10>`; port PowerSaving z EasySkyMesh): SX1262 mezi krátkými okny
+* Volitelný RX duty cycle (`set radio.rxps <off|on|balanced|max>`, jemněji
+  `set radio.rxps level <level>` 1–10; port PowerSaving z EasySkyMesh): SX1262 mezi krátkými okny
   poslechu spí. Ve veřejných buildech je zabudovaný a **vypnutý**; `max` na
   lavici ušetřil ~2,3 mA bez ztráty paketů ([docs/power.md](docs/power.md)),
   na ostrém meshi ale jeden náš stožár ztratil 16 % příjmu – zapínat s rozmyslem. Jen
@@ -161,8 +161,8 @@ Repeater navíc:
   ([#2088](https://github.com/meshcore-dev/MeshCore/pull/2088)). Výjimkou je
   `SenseCap_Solar_repeater` (Li-ion, naše stožáry): pojistka je zapnutá
   a oba prahy jdou nastavit za běhu, i přes mesh jako admin –
-  `set pwr.bootlock <mV>|off` (výchozí 3300, pod ním uzel nenaběhne a spí,
-  dokud se článek nezotaví) a `set pwr.cutoff <mV>|off` (výchozí vypnuto,
+  `set pwr.bootlock <mV>` nebo `off` (výchozí 3300, pod ním uzel nenaběhne a spí,
+  dokud se článek nezotaví) a `set pwr.cutoff <mV>` nebo `off` (výchozí vypnuto,
   pod ním se běžící uzel vypne); `get pwr` ([docs/power.md](docs/power.md)).
 
 ### Senzory a companiony
@@ -172,8 +172,8 @@ Repeater navíc:
 * Senzory, které jinak měří nepřetržitě (INA219, INA226, INA260, INA3221,
   BMP280), mezi čteními telemetrie spí a měří jen na vyžádání (nápad a první
   patch pro INA219: Alkel Brostl). Čipy INA se rozlišují podle ID, takže
-  INA226 už se nedetekuje jako INA219. Odpor bočníku se nastavuje za běhu
-  a ukládá se: `sensor set ina.shunt <mΩ>`.
+  INA226 už se nedetekuje jako INA219. Odpor bočníku (INA219, INA226, INA3221; INA260 ho má uvnitř) se
+  nastavuje za běhu a ukládá se: `sensor set ina.shunt <mOhm>`.
 * Companion: `gps duty` přežije reboot, kopie data sestavení má hlídanou
   délku. Export privátního klíče, čtení BLE PINu a jeho změna (i přes CLI
   `set pin`) jdou jen přes spárované BLE, ne přes USB, UART ani WiFi/TCP,
@@ -356,21 +356,21 @@ off until you turn them on.
   ids already in the clear (channel hash, sender hash, advert origin). Port of
   Beanow's proposal [#1502](https://github.com/meshcore-dev/MeshCore/pull/1502),
   limits re-sized from 30 days of real CZ traffic.
-  `fairness [on|off|grid|cap|refill]`; direct-routed traffic is never limited.
+  `fairness <on|off>`, `fairness cap`, `fairness refill`, `fairness grid`; direct-routed traffic is never limited.
 * **Per-origin advert window** -- each node's flood advert forwarded at most
-  once per N hours (`fairness advert <h>|clear`), ported from
+  once per N hours (`fairness advert <hours>`, `fairness advert clear`), ported from
   [DutchMeshCore](https://github.com/Dutch-MeshCore/MeshCore)'s AdvertLimiter.
   Aimed at nodes that re-advertise every minute.
 * **Dry-run** -- `fairness dryrun on` counts every verdict but forwards anyway;
   `fairness air` reports the airtime shed (or that would be) per reason.
 * **Channel filter** -- on channels whose key the repeater knows (Public and
   `#hashtag` channels), stop forwarding messages of listed sender names
-  (`filter add|del|list`). Names are spoofable: it contains a runaway bot,
+  (`filter add <name>`, `filter del <name>`, `filter list`). Names are spoofable: it contains a runaway bot,
   it is not security.
 * **Channel-hash deny-forward** -- `filter hash add <hex> [secs]`: keyless,
   works on private channels too; reception is unaffected, only forwarding.
   With `secs` the channel is throttled (one packet per `secs`) instead of cut.
-* **Message age limit** -- `filter age <min>|off` (opt-in, 1-10080 min): do not
+* **Message age limit** -- `filter age <minutes>` / `filter age off` (opt-in, 1-10080 min): do not
   forward group texts on the decrypted channels whose sender timestamp is
   older; inactive while the repeater clock is unset. It judges the sender's
   clock, so companions without a time sync are dropped too -- keep it in days.
@@ -409,7 +409,7 @@ The repeater also has:
   `txpwr` (TX power until reboot, with RadioLib's verdict), TX-failure
   counters in the status reply.
 * Observer variants only (`*-observer`): text console over BLE next to USB,
-  `ble on|off` saved across reboots (`RPT_BLE_DEFAULT_OFF`: starts off), own
+  `ble <on|off>` saved across reboots (`RPT_BLE_DEFAULT_OFF`: starts off), own
   BLE PIN (`ble pin`), persisted connection TX power (`blepwr`), `bleconn`, a
   non-blocking BLE TX pump and connection parameters that hold on a weak
   link.
@@ -422,7 +422,7 @@ The repeater also has:
     `!noise`, `!ping`, `!help`, narrowed by `BOT_COMMANDS`, per-sender
     cooldown, ignore list) -- answers without repeating;
   * `RADIO_DIAG`: `radiostat` (SX1262 receiver state, hands off) and
-    `radiokick rx|clrirq|standby|agc` (one recovery step at a time, gentlest
+    `radiokick <rx|clrirq|standby|agc>` (one recovery step at a time, gentlest
     first -- the first that helps names the broken layer);
   * `PIN_DIAG`: `dio1` (the chip's IRQ status against the level on the pin --
     which end of a dead DIO1 line is broken);
@@ -467,10 +467,10 @@ The repeater also has:
   hardfault record survive a warm reset (`.noinit`); `clkreboot`.
 * No blinking LED and slower BLE advertising on solar nodes.
 * Battery level as an icon at the end of the advertised name: `set batt.icon
-  on`, thresholds `set batt.icon.lo|hi <mV>` (off by default; a long name has
+  on`, thresholds `set batt.icon.lo <mV>` and `set batt.icon.hi <mV>` (off by default; a long name has
   no room for it and the command says so).
-* Optional RX duty cycle (`set radio.rxps off|on|balanced|max`, finer
-  `level <1-10>`; ported from EasySkyMesh PowerSaving): the SX1262 sleeps
+* Optional RX duty cycle (`set radio.rxps <off|on|balanced|max>`, finer
+  `set radio.rxps level <level>` 1-10; ported from EasySkyMesh PowerSaving): the SX1262 sleeps
   between short listening windows. Built into the public releases and
   **off**; `max` saved ~2.3 mA on the bench with no packet loss
   ([docs/power.md](docs/power.md)), but on the live mesh one of our masts lost
@@ -485,8 +485,8 @@ The repeater also has:
   for upstream ([#2088](https://github.com/meshcore-dev/MeshCore/pull/2088)). The exception
   is `SenseCap_Solar_repeater` (Li-ion, our masts): the lock is on and both
   thresholds are settable at runtime, also as an admin over the mesh --
-  `set pwr.bootlock <mV>|off` (default 3300; below it the node does not start
-  and sleeps until the cell recovers) and `set pwr.cutoff <mV>|off` (default
+  `set pwr.bootlock <mV>` or `off` (default 3300; below it the node does not start
+  and sleeps until the cell recovers) and `set pwr.cutoff <mV>` or `off` (default
   off; below it a running node switches off); `get pwr`
   ([docs/power.md](docs/power.md)).
 
@@ -497,8 +497,9 @@ The repeater also has:
 * Sensors that would otherwise convert continuously (INA219, INA226, INA260,
   INA3221, BMP280) sleep between telemetry reads and measure on demand (idea
   and first INA219 patch: Alkel Brostl). INA chips are told apart by their ID,
-  so an INA226 is no longer taken for an INA219. The shunt is set at runtime
-  and saved: `sensor set ina.shunt <mOhm>`.
+  so an INA226 is no longer taken for an INA219. The shunt (INA219, INA226,
+  INA3221; the INA260 has it inside) is set at runtime and saved:
+  `sensor set ina.shunt <mOhm>`.
 * Companion: `gps duty` persists, bounded build-date copy. Private key
   export, reading the BLE PIN and changing it (CLI `set pin` included) work
   only over paired BLE, never over USB, a UART or WiFi/TCP, and the reply that
