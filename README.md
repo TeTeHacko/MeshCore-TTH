@@ -19,7 +19,7 @@ dvakrát denně; všechno níže je navíc nad nimi. Náš kód je ve zdrojácí
 označený `CUSTOM (TeTeHacko)`. Nic z toho nemění protokol na rádiu.
 
 Dokumentace forku i upstreamu jako web (anglicky, tahle část česky):
-https://tth-pub.pages.rfa.cz/meshcore-tth/
+<https://tth-pub.pages.rfa.cz/meshcore-tth/>
 
 ### Repeater: antispam (všechno vypínatelné, nic z toho není v upstreamu)
 
@@ -347,7 +347,7 @@ twice a day; everything below is on top of that. Our code is marked
 `CUSTOM (TeTeHacko)` in the source. Nothing here changes the wire protocol.
 
 The fork's and upstream's docs as a website:
-https://tth-pub.pages.rfa.cz/meshcore-tth/
+<https://tth-pub.pages.rfa.cz/meshcore-tth/>
 
 ### Repeater: antispam (all of it off-switchable, none of it upstream)
 

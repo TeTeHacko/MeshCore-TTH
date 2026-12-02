@@ -8,6 +8,9 @@ site_description: MeshCore fork meshcore-tth -- repeater antispam, diagnostics, 
 repo_name: tth-pub/meshcore-tth
 repo_url: https://git.rfa.cz/tth-pub/meshcore-tth
 edit_uri: src/branch/main/docs/
+# the theme shows neither repo_url nor edit links for a Gitea repo: the
+# repository is a top-bar entry (nav) and a line in every footer
+copyright: 'Source: <a href="https://git.rfa.cz/tth-pub/meshcore-tth">git.rfa.cz/tth-pub/meshcore-tth</a> ·'
 
 theme:
   name: terminal
@@ -38,6 +41,7 @@ markdown_extensions:
 nav:
   - About the fork: index.md
   - Česky: cs.md
+  - Repository: https://git.rfa.cz/tth-pub/meshcore-tth
   - Fork meshcore-tth:
       - Console commands: tth-commands.md
       - Firmware update by the admin (OTA): ota.md
