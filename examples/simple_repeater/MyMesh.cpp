@@ -867,12 +867,13 @@ bool MyMesh::allowPacketForward(const mesh::Packet *packet) {
       return false;
     }
   }
-  // CUSTOM (TeTeHacko): keyless channel-hash deny list / throttle (`filter hash`).
+  // CUSTOM (TeTeHacko): `filter flow` -- forward-deny rules (channel byte, dest/src,
+  // login dest, advert prefix, relay in path; `filter hash|path` are aliases).
   // LAST of the checks here, so a throttle pass is only spent on a packet that
   // would otherwise go out; and before takeForwardingRateLimit() in
   // routeRecvPacket(), so a vetoed packet does not eat FairnessLimiter tokens.
-  if (filterHashDenied(packet)) {
-    MESH_DEBUG_PRINTLN("allowPacketForward: channel hash %02X on deny list", packet->payload[0]);
+  if (filterFlowDenied(packet)) {
+    MESH_DEBUG_PRINTLN("allowPacketForward: filter flow rule matched");
     return false;
   }
   return true;
@@ -1565,8 +1566,6 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   #define RADIO_SILENCE_MIN_DEFAULT 0
   #endif
   _prefs.radio_silence_min = RADIO_SILENCE_MIN_DEFAULT;
-  filter_hash_dropped = 0;
-  filter_hash_passed = 0;
   _prefs.interference_threshold = 0; // disabled
   _prefs.cad_enabled = 0;            // hardware CAD before TX (off by default; 'set cad on')
   _prefs.loop_detect = LOOP_DETECT_MINIMAL;
@@ -1608,6 +1607,7 @@ void MyMesh::begin(FILESYSTEM *fs) {
   _fs = fs;
   // load persisted prefs
   _cli.loadPrefs(_fs);
+  flowLoad();   // CUSTOM (TeTeHacko): `filter flow` rules
   acl.load(_fs, self_id);
 
   // Apply any persisted runtime cap tuning (0 = build default). Do this before
@@ -2006,9 +2006,12 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     // CUSTOM (TeTeHacko): `bot` — read-only channel bot diagnostics. See ChannelBot.h.
     if (botHandleCommand(command, reply)) return;
 #endif
-    // CUSTOM (TeTeHacko): `filter hash [add|del <hex>|clear]` — keyless channel-hash
-    // deny list. Before filterHandleCommand(), which would claim any `filter ...`.
+    // CUSTOM (TeTeHacko): `filter flow ...` (and its aliases `filter hash|path ...`) --
+    // keyless forward-deny rules. Before filterHandleCommand(), which would claim any `filter ...`.
+    if (filterFlowHandleCommand(command, reply, reply_max)) return;
     if (filterHashHandleCommand(command, reply, reply_max)) return;
+    // CUSTOM (TeTeHacko): `filter path [add|del <hex>|clear]` -- relay deny list.
+    if (filterPathHandleCommand(command, reply, reply_max)) return;
     // CUSTOM (TeTeHacko): `filter dryrun [on|off]`, `filter age [<min>|off]`. Also
     // before filterHandleCommand(), which would take `dryrun`/`age` for names.
     if (filterMiscHandleCommand(command, reply, reply_max)) return;

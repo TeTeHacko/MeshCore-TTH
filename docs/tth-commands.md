@@ -69,21 +69,115 @@ message: anyone can rename around it.
 | `filter del <name>` | remove a name from the deny list |
 | `filter clear` | empty the deny list |
 
-### Channel-hash deny-forward -- `filter hash` (every repeater)
+### Forward-deny rules -- `filter flow` (every repeater)
 
-Keyless: the first byte of a group packet is the channel hash, in the clear,
-so this works on private channels too. One byte is coarse -- every other
-channel whose key hashes to the same byte is hit as well; check what else
-lives on it before adding one.
+One table of keyless rules (max 24) that replaces the former `filter hash` and
+`filter path` (both remain as aliases, below). A rule makes this node not
+re-air a matching **flood** packet; reception, rxlog and the pktfeed are
+unaffected. Match is on what is in the clear:
+
+| kind | key (hex) | matches |
+|---|---|---|
+| `c` | 1 B channel byte | GRP_TXT / GRP_DATA. One byte is coarse: every other channel hashing to it is hit as well |
+| `r` | `dest src` (2 B), optionally + first hop (4 B); or `src first-hop` (3 B), **any destination** | REQ / RESPONSE / TXT_MSG / PATH |
+| `n` | `dest` (1 B), optionally + first hop (3 B) | ANON_REQ (login flood) |
+| `a` | pubkey prefix, 4-8 B | ADVERT |
+| `p` | relay pubkey prefix, 2-4 B | any hop of the path (a hop matches on the shorter of its width and the entry) |
+
+The 3-byte `r` form is `src` (1 B) + first hop (2 B): `payload[1] == src` and the
+path's first hop equals the two hop bytes, whatever the destination. One
+requester asking many destinations through the same first relay thus takes one
+entry instead of one per destination. The 2 B and 4 B forms are unchanged.
+
+"First hop" is the 2-byte hash at the start of the path. **0-hop packets and
+1-byte hops never match a rule that has it**, and kind `p` never matches a
+1-byte hop (one byte is shared by most repeaters of a mesh).
+
+Per entry: a mode, a flag, counters and an optional expiry.
+
+* mode `block` (default), `throttle <s>` (1..65535: one packet per `s`
+  seconds passes, the rest is dropped; the window is RAM, the first match after
+  a boot passes) or `dry` (count only, never drops);
+* flag `auto`: set by an agent, as opposed to static (inventory / by hand);
+  `clear` and the CRCs treat the two sets separately;
+* counters `dropped` / `passed` (RAM, gone at reboot; `passed` counts throttle
+  passes, `dropped` of a `dry` entry counts what it WOULD have dropped; of
+  several matching rules only the first dropping one is charged);
+* expiry `ttl <s>` (1..2000000, from now) or `expires <unix>`: an expired
+  entry is **removed**. The entry carries the absolute time AND the seconds
+  that were left when it was last written (written only on add/change, never
+  periodically); after a boot the entry ends at whichever comes first: the
+  absolute time (only while the node clock reads 2026 or later) or the
+  countdown of the saved seconds from boot. A cold start without GPS has a
+  clock behind by the age of the build, so the absolute time alone would
+  extend a block. `expires` with no valid clock is stored without a countdown
+  and can then end only by the absolute time.
 
 | command | what |
 |---|---|
-| `filter hash [list]` | drops, passes by a throttle, the list (`43` blocked, `43/60` throttled) |
-| `filter hash add <hex> [secs]` | block the byte, or with `secs` (1..65535) let one packet through per `secs`; re-adding changes the interval |
-| `filter hash del <hex>` | remove one byte |
-| `filter hash clear` | empty the list |
+| `filter flow add <kind> <hex> [block\|throttle <s>\|dry] [auto] [ttl <s>\|expires <unix>]` | add; the same key again changes the entry (counters kept) |
+| `filter flow del <kind> <hex>` | remove one entry |
+| `filter flow clear auto\|static\|all` | remove a set |
+| `filter flow [list [page]]` | paged list |
 
-A throttle's window lives in RAM: the first match after a boot passes.
+Entries are kept **sorted by (kind, key)** -- kind as its ASCII letter, key
+bytewise, a shorter key before a longer one it prefixes. The index in that
+order is the `slot_id` and **moves on add/del/expiry**. A rule is a veto, not a
+route: with several matches any dropping rule drops the packet, and a throttle
+window is only spent by a packet that nothing else vetoes.
+
+`add`, `del` and `clear` reply (machine format, one line):
+
+    OK <add|change|same|del|clear> n=<total> a=<n>:<crc16> s=<n>:<crc16>
+
+`a=` is the number of `auto` entries and the CRC of that set, `s=` the same for
+the static set; `crc16` is 4 upper-case hex digits. Errors start with `Err -`.
+
+CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no final XOR)
+over the entries of one set in sorted order, each serialized as
+`kind(1, ASCII) klen(1) key(klen) mode(1: 0 block, 1 throttle, 2 dry)
+throttle_secs(2, big endian, 0 unless throttle) expires(4, big endian, 0 = none)`.
+Counters, the remaining seconds and the `auto` flag are not part of it; an
+empty set is `FFFF`. Test vectors and a Python reference:
+`test/vectors/flow_rules_vectors.json`, `test/vectors/gen_flow_rules_vectors.py`.
+
+`list` replies are at most 149 characters (the RF reply limit is 150 B):
+
+    flow <page>/<of> n=<total> a=<n>:<crc16> s=<n>:<crc16> <entry> <entry> ...
+    <entry> = <kind><hex>,<mode>,<A|S>,<dropped>/<passed>,<left>
+    <mode>  = B | T<secs> | D           <left> = seconds to expiry, or -
+
+Entries are separated by a space, fields by a comma. Up to 4 entries a page,
+fewer when long keys would not fit; the packing depends only on the rules (it
+budgets the counters at their maximum), never on the counters, so `of` stays
+put while counters tick. Displayed counters are capped at 99999. An empty
+table: `flow 1/1 n=0 a=0:FFFF s=0:FFFF`. A page out of range:
+`Err - page 1..<of>`. The reader fetches page 1, then 2..`of`; if `n` or a
+CRC differs between pages the table changed meanwhile -- start again.
+
+`filter dryrun on` forces every verdict (flow, age, sender) to count-only.
+
+Persisted in prefs (keys `f_fl0`..`f_fl15`). At the first boot after an update
+the old `f_dhash*` / `f_dpath*` entries are moved into the table as static
+kind `c` / `p` rules and the old fields are cleared (downgrading afterwards
+loses them).
+
+#### Aliases `filter hash` and `filter path`
+
+Kept so existing configuration and the Ansible module `meshcore_filter_hash`
+keep working; they act on static kind `c` / `p` entries.
+
+| command | what |
+|---|---|
+| `filter hash [list]` | `filter hash: dropped N, passed M, deny: 43 2E/60` -- sums of the kind-`c` counters; `43` blocked, `43/60` throttled, `43/dry` dry |
+| `filter hash add <hex> [secs]` | `filter flow add c <hex> [throttle <secs>]`; no `secs` / 0 = block; re-adding changes the interval |
+| `filter hash del <hex>` / `clear` | remove one byte / all STATIC `c` entries |
+| `filter path [list]` | `filter path: dropped N, deny: c420 5f14c420` |
+| `filter path add <hex>` | `filter flow add p <hex>` (2-4 bytes = 4-8 hex digits) |
+| `filter path del <hex>` / `clear` | remove one entry / all STATIC `p` entries |
+
+The table is shared: 24 entries in all (it was 16 before; prefs records
+`f_fl0..f_fl23`), where `filter hash` had 8 and `filter path` 8. The list order is now the sorted order, not the order of adding.
 
 ### Message age -- `filter age` (repeater with channel keys)
 
@@ -101,7 +195,7 @@ clock reads before 2026; a clock running ahead makes everything look old.
 
 | command | what |
 |---|---|
-| `filter dryrun [on\|off]` | count every `filter` verdict (sender, hash, age) but forward anyway -- try a rule on a live node before it bites; without an argument shows the state. Default: off |
+| `filter dryrun [on\|off]` | count every `filter` verdict (sender, flow, age) but forward anyway -- try a rule on a live node before it bites; without an argument shows the state. Default: off |
 
 ## Radio watchdogs and board upkeep (all)
 

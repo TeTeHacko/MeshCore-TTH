@@ -92,6 +92,16 @@ public:
   uint8_t deny_hash[8];
   uint8_t deny_hash_n = 0;
   uint16_t deny_hash_secs[8];      // per entry: 0 = block, else pass one per N s (throttle)
+  // relays whose floods this node refuses to re-air: pubkey prefixes of 2..4
+  // bytes, matched against the hop hashes of the path (`filter path`).
+  uint8_t deny_path[8][4];
+  uint8_t deny_path_len[8];        // significant bytes per row, 0 = unused
+  uint8_t deny_path_n = 0;
+  // `filter flow` rules, one packed FLOW_REC_LEN (22) byte record per entry, all
+  // zero = unused (FlowRules.h flowPack). One key per record: the config reader
+  // holds a token of at most 63 bytes. The legacy deny_hash/deny_path above are
+  // only read, to migrate once at boot (examples/simple_repeater/ChannelFilter.h).
+  uint8_t flow_rec[24][22];
   uint16_t filter_age_min = 0;     // drop decrypted group texts older than this; 0 = off
   uint8_t filter_dry_run = 0;      // count `filter` verdicts, forward anyway
   // Battery state as an icon on the advertised name (see BatteryIcon.h).
@@ -273,6 +283,14 @@ private:
       def("f_dhash", (void*)_parent->deny_hash, sizeof(_parent->deny_hash));
       def("f_dhash_n", _parent->deny_hash_n);
       def("f_dhash_s", (void*)_parent->deny_hash_secs, sizeof(_parent->deny_hash_secs));
+      def("f_dpath", (void*)_parent->deny_path, sizeof(_parent->deny_path));
+      def("f_dpath_l", (void*)_parent->deny_path_len, sizeof(_parent->deny_path_len));
+      def("f_dpath_n", _parent->deny_path_n);
+      for (int i = 0; i < 24; i++) {
+        char k[8];
+        snprintf(k, sizeof(k), "f_fl%d", i);
+        def(k, (void*)_parent->flow_rec[i], sizeof(_parent->flow_rec[i]));
+      }
       def("f_age", _parent->filter_age_min);
       def("f_dry", _parent->filter_dry_run);
       def("fair_gcap", _parent->fair_group_cap);
@@ -333,6 +351,9 @@ public:
     filter_deny[0] = 0;
     memset(deny_hash, 0, sizeof(deny_hash));
     memset(deny_hash_secs, 0, sizeof(deny_hash_secs));
+    memset(deny_path, 0, sizeof(deny_path));
+    memset(deny_path_len, 0, sizeof(deny_path_len));
+    memset(flow_rec, 0, sizeof(flow_rec));
   }
 
   CommonRadioPrefs* getRadioPrefs() { return &radio; }

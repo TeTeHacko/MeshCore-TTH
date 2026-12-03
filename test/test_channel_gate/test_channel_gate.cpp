@@ -100,3 +100,74 @@ int main(int argc, char** argv) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
+
+// ── pathDenyMatch / pathDenyParse (filter path, tth #4) ──────────────────────
+
+static uint8_t deny[PATH_DENY_SLOTS][PATH_DENY_MAX_BYTES];
+static uint8_t deny_len[PATH_DENY_SLOTS];
+
+static uint8_t setDeny(std::initializer_list<const char*> hexes) {
+    memset(deny, 0, sizeof(deny));
+    memset(deny_len, 0, sizeof(deny_len));
+    uint8_t n = 0;
+    for (const char* h : hexes) deny_len[n] = pathDenyParse(h, deny[n]), n++;
+    return n;
+}
+
+TEST(PathDeny, ParseAcceptsTwoToFourBytes) {
+    uint8_t b[PATH_DENY_MAX_BYTES];
+    EXPECT_EQ(pathDenyParse("a1b2", b), 2);
+    EXPECT_EQ(b[0], 0xA1); EXPECT_EQ(b[1], 0xB2);
+    EXPECT_EQ(pathDenyParse("0xA1B2C3", b), 3);
+    EXPECT_EQ(b[2], 0xC3);
+    EXPECT_EQ(pathDenyParse("a1b2c3d4", b), 4);
+}
+
+TEST(PathDeny, ParseRejectsOneByteOddAndJunk) {
+    uint8_t b[PATH_DENY_MAX_BYTES];
+    EXPECT_EQ(pathDenyParse("a1", b), 0);          // 1 byte collides with most of the mesh
+    EXPECT_EQ(pathDenyParse("a1b", b), 0);         // odd
+    EXPECT_EQ(pathDenyParse("a1b2c3d4e5", b), 0);  // too long
+    EXPECT_EQ(pathDenyParse("a1g2", b), 0);
+    EXPECT_EQ(pathDenyParse("", b), 0);
+    EXPECT_EQ(pathDenyParse("0x", b), 0);
+}
+
+TEST(PathDeny, TwoByteHopMatchesAnywhereInPath) {
+    uint8_t n = setDeny({"c420"});
+    const uint8_t path[] = {0x5F, 0x14, 0xC4, 0x20, 0x02, 0x5C};
+    EXPECT_EQ(pathDenyMatch(path, 2, 3, deny, deny_len, n), 0);
+    EXPECT_EQ(pathDenyMatch(path, 2, 1, deny, deny_len, n), -1);  // not reached yet
+}
+
+TEST(PathDeny, OneByteHopNeverMatches) {
+    uint8_t n = setDeny({"c420"});
+    const uint8_t path[] = {0xC4, 0x20};
+    EXPECT_EQ(pathDenyMatch(path, 1, 2, deny, deny_len, n), -1);
+}
+
+TEST(PathDeny, ComparesTheShorterOfHopAndEntry) {
+    uint8_t n = setDeny({"c420aabb"});
+    const uint8_t two[] = {0xC4, 0x20};
+    EXPECT_EQ(pathDenyMatch(two, 2, 1, deny, deny_len, n), 0);
+    const uint8_t three_ok[] = {0xC4, 0x20, 0xAA};
+    EXPECT_EQ(pathDenyMatch(three_ok, 3, 1, deny, deny_len, n), 0);
+    const uint8_t three_other[] = {0xC4, 0x20, 0xAB};
+    EXPECT_EQ(pathDenyMatch(three_other, 3, 1, deny, deny_len, n), -1);
+}
+
+TEST(PathDeny, ReturnsWhichEntryAndSkipsEmptySlots) {
+    uint8_t n = setDeny({"1111", "2222"});
+    deny_len[0] = 0;   // corrupt/unused slot must not match everything
+    const uint8_t path[] = {0x22, 0x22};
+    EXPECT_EQ(pathDenyMatch(path, 2, 1, deny, deny_len, n), 1);
+    const uint8_t other[] = {0x11, 0x11};
+    EXPECT_EQ(pathDenyMatch(other, 2, 1, deny, deny_len, n), -1);
+}
+
+TEST(PathDeny, EmptyListOrEmptyPath) {
+    uint8_t n = setDeny({"c420"});
+    const uint8_t path[] = {0xC4, 0x20};
+    EXPECT_EQ(pathDenyMatch(path, 2, 1, deny, deny_len, 0), -1);
+    EXPECT_EQ(pathDenyMatch(path, 2, 0, deny, deny_len, n), -1);
+}
