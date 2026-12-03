@@ -120,6 +120,7 @@ void RadioLibWrapper::resetAGC() {
   _nf_last_calib = 0;
 #endif
   doResetAGC();
+  resetReceivingState();
   state = STATE_IDLE;   // trigger a startReceive()
 
   // Reset noise floor sampling so it reconverges from scratch.
@@ -217,7 +218,10 @@ void RadioLibWrapper::startRecv() {
   int err = _radio->startReceive();
 #endif
   if (err == RADIOLIB_ERR_NONE) {
-    state = STATE_RX;
+    // Preserve STATE_INT_READY if a DIO1 edge fired before startReceive() returned.
+    noInterrupts();
+    state = (state & STATE_INT_READY) | STATE_RX;
+    interrupts();
   } else {
     MESH_DEBUG_PRINTLN("RadioLibWrapper: error: startReceive(%d)", err);
   }
@@ -498,12 +502,23 @@ uint32_t RadioLibWrapper::getEstAirtimeFor(int len_bytes) {
 
 bool RadioLibWrapper::startSendRaw(const uint8_t* bytes, int len) {
 #ifdef WITH_RX_POWERSAVING
-  if (_rx_ps_armed) stopReceiveDutyCycle();
+  if (_rx_ps_armed) {
+    stopReceiveDutyCycle();
+  } else {
+    _radio->standby();
+  }
+#else
+  _radio->standby();
 #endif
   _board->onBeforeTransmit();
+  // Enter STATE_TX_WAIT after standby() (so no late RX_DONE can fire) and
+  // before startTransmit() (so a TX_DONE arriving after SoftDevice preemption
+  // cannot be overwritten by a late state store).
+  noInterrupts();
+  state = STATE_TX_WAIT;
+  interrupts();
   int err = _radio->startTransmit((uint8_t *) bytes, len);
   if (err == RADIOLIB_ERR_NONE) {
-    state = STATE_TX_WAIT;
     return true;
   }
   MESH_DEBUG_PRINTLN("RadioLibWrapper: error: startTransmit(%d)", err);
