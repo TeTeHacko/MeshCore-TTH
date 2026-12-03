@@ -13,9 +13,10 @@ starší zálohou (po flashi), klíče kanálů porovnává jen jako shodu.
 
 Solo navíc vystavuje nastavení přes companion CLI (`keys`, `get`, `set`;
 ui-core/SettingsCli.h): záloha je uloží všechna do sekce `cli` a `--restore`
-je vrátí. Live Share cíl/zapnutí/scope (`share.to`, `share.on`, `share.scope`)
-umí CLI až od solo-tth s tímhle doplňkem — 16. 10. 2026 po v2.0 skončil Live
-Share na kanálu Public a nebylo jak to zjistit. Co CLI nezná (bot, část UI),
+je vrátí. Live Share cíl/zapnutí/scope (`share.to`, `share`, `share.scope`) má
+CLI od upstream Solo v2.4.0 (dřív náš doplněk `share.on`, ten se při obnově
+přeskočí) — 16. 10. 2026 po v2.0 skončil Live Share na kanálu Public a nebylo
+jak to zjistit. Co CLI nezná (bot, část UI),
 musí po flashi zkontrolovat člověk na zařízení.
 
 Hodiny flash nepřežijí (L1 22. 10. 2026 po v2.0.1 o 10 h pozadu), proto
@@ -136,9 +137,13 @@ async def restore(mc, saved, apply):
     plan = []
     for k in order:
         v = saved[k]
+        if k == "share.to" and v and v.split(" ", 1)[0] in ("channel", "contact"):
+            # zálohy z našeho share.to před v2.4.0: "channel <jméno>" / "contact <hex> <jméno>"
+            parts = v.split(" ", 2)
+            v = v.split(" ", 1)[1] if parts[0] == "channel" else parts[-1]
         if v is None or cur.get(k) == v or k not in cur:
             continue
-        if k == "share.on" and v == "on":
+        if k in ("share", "share.on") and v.lower() == "on":
             plan.append((k, v, "PŘESKOČENO — zapnutí Live Share vysílá, zapni ho na zařízení"))
             continue
         plan.append((k, v, (await cli(mc, f"set {k} {v}")) if apply else "(--apply zapíše)"))
