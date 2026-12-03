@@ -1,0 +1,148 @@
+{
+  "crc16": {
+    "name": "CRC-16/CCITT-FALSE",
+    "poly": "1021",
+    "init": "FFFF",
+    "check_123456789": "29B1"
+  },
+  "cases": [
+    {
+      "name": "empty",
+      "entries": [],
+      "sorted": [],
+      "auto": {
+        "count": 0,
+        "canonical": "",
+        "crc16": "FFFF"
+      },
+      "static": {
+        "count": 0,
+        "canonical": "",
+        "crc16": "FFFF"
+      }
+    },
+    {
+      "name": "one_static_channel",
+      "entries": [
+        {
+          "kind": "c",
+          "key": "43",
+          "mode": "block"
+        }
+      ],
+      "sorted": [
+        "c43"
+      ],
+      "auto": {
+        "count": 0,
+        "canonical": "",
+        "crc16": "FFFF"
+      },
+      "static": {
+        "count": 1,
+        "canonical": "63014300000000000000",
+        "crc16": "CE67"
+      }
+    },
+    {
+      "name": "insertion_order_does_not_matter",
+      "entries": [
+        {
+          "kind": "p",
+          "key": "c420",
+          "mode": "block"
+        },
+        {
+          "kind": "c",
+          "key": "43",
+          "mode": "throttle",
+          "secs": 60
+        },
+        {
+          "kind": "a",
+          "key": "11223344",
+          "mode": "dry"
+        },
+        {
+          "kind": "r",
+          "key": "1a2b",
+          "mode": "block"
+        },
+        {
+          "kind": "r",
+          "key": "1a2b3c4d",
+          "mode": "block"
+        },
+        {
+          "kind": "n",
+          "key": "99",
+          "mode": "block"
+        }
+      ],
+      "sorted": [
+        "a11223344",
+        "c43",
+        "n99",
+        "pc420",
+        "r1a2b",
+        "r1a2b3c4d"
+      ],
+      "auto": {
+        "count": 0,
+        "canonical": "",
+        "crc16": "FFFF"
+      },
+      "static": {
+        "count": 6,
+        "canonical": "6104112233440200000000000063014301003c000000006e0199000000000000007002c4200000000000000072021a2b0000000000000072041a2b3c4d00000000000000",
+        "crc16": "7592"
+      }
+    },
+    {
+      "name": "auto_and_static_sets",
+      "entries": [
+        {
+          "kind": "c",
+          "key": "2e",
+          "mode": "throttle",
+          "secs": 300
+        },
+        {
+          "kind": "r",
+          "key": "8b2c",
+          "mode": "block",
+          "auto": true,
+          "expires": 1800000000
+        },
+        {
+          "kind": "r",
+          "key": "8b2c02f8",
+          "mode": "dry",
+          "auto": true,
+          "expires": 1800003600
+        },
+        {
+          "kind": "p",
+          "key": "5f14c420",
+          "mode": "block"
+        }
+      ],
+      "sorted": [
+        "c2e",
+        "p5f14c420",
+        "r8b2c",
+        "r8b2c02f8"
+      ],
+      "auto": {
+        "count": 2,
+        "canonical": "72028b2c0000006b49d20072048b2c02f80200006b49e010",
+        "crc16": "8FC9"
+      },
+      "static": {
+        "count": 2,
+        "canonical": "63012e01012c0000000070045f14c42000000000000000",
+        "crc16": "6CEB"
+      }
+    }
+  ]
+}

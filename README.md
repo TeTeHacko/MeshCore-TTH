@@ -46,14 +46,17 @@ vypnuté, dokud je nezapnete.
   a `#hashtag` kanály), přestane přeposílat zprávy uvedených jmen odesílatelů
   (`filter add <name>`, `filter del <name>`, `filter list`). Jméno se dá podvrhnout: je to brzda na utrženého
   bota, ne bezpečnost.
-* **Blokace přeposílání podle hashe kanálu** – `filter hash add <hex> [secs]`:
-  bez klíče, takže funguje i na soukromých kanálech; příjem se nemění, jen
-  přeposílání. S `s` se kanál neodřízne, ale přiškrtí (jeden paket za `s`
-  sekund).
-* **Blokace přeposílání podle repeateru v cestě** – `filter path add <hex>`
-  (prefix veřejného klíče, 2–4 bajty): nepřeposílá flood, který prošel
-  uvedeným repeaterem. Jednobajtové hopy se nikdy neshodují, protože jeden
-  bajt sdílí většina repeaterů meshe.
+* **Pravidla blokace přeposílání – `filter flow`** (max 16, jen flood, příjem
+  se nemění, jen přeposílání, bez klíče, takže funguje i na soukromých
+  kanálech): druh `c` bajt kanálu, `r` cíl+zdroj (volitelně + první hop), `n`
+  cíl ANON_REQ (login flood), `a` prefix klíče z advertu, `p` repeater v cestě
+  (2–4 bajty; jednobajtové hopy se nikdy neshodují). Každé pravidlo má režim
+  (`block`, `throttle <s>` = jeden paket za `s` sekund, `dry` = jen počítá),
+  vlastní čítače, příznak `auto` a volitelnou expiraci (`ttl`/`expires`;
+  platí dřívější z absolutního času a odpočtu od startu). Výpis po stránkách
+  (`filter flow list [page]`), `add|del|clear` vrací `crc16` pravidel zvlášť
+  pro `auto` a statická. `filter hash add <hex> [secs]` a `filter path add <hex>`
+  zůstávají jako aliasy. Popis: [docs/tth-commands.md](docs/tth-commands.md).
 * **Limit stáří zprávy** – `filter age <minutes>` / `filter age off` (volitelné, 1–10080 min):
   nepřeposílá skupinové zprávy na dešifrovaných kanálech, jejichž čas od
   odesílatele je starší; bez nastavených hodin repeateru neplatí. Posuzuje
@@ -395,12 +398,17 @@ off until you turn them on.
   `#hashtag` channels), stop forwarding messages of listed sender names
   (`filter add <name>`, `filter del <name>`, `filter list`). Names are spoofable: it contains a runaway bot,
   it is not security.
-* **Channel-hash deny-forward** -- `filter hash add <hex> [secs]`: keyless,
-  works on private channels too; reception is unaffected, only forwarding.
-  With `secs` the channel is throttled (one packet per `secs`) instead of cut.
-* **Relay deny-forward** -- `filter path add <hex>` (pubkey prefix, 2-4
-  bytes): do not forward a flood that came through that repeater. 1-byte hops
-  never match, as one byte is shared by most repeaters of a mesh.
+* **Forward-deny rules -- `filter flow`** (max 16, floods only; reception
+  is unaffected, only forwarding; keyless, so private channels too): kind `c`
+  channel byte, `r` dest+src (optionally + first hop), `n` ANON_REQ dest (login
+  flood), `a` advert pubkey prefix, `p` relay in the path (2-4 bytes; 1-byte
+  hops never match). Each rule has a mode (`block`, `throttle <s>` = one packet
+  per `s` seconds, `dry` = count only), its own counters, an `auto` flag and an
+  optional expiry (`ttl` / `expires`; whichever comes first of the absolute time
+  and a countdown from boot). Paged listing (`filter flow list [page]`);
+  `add|del|clear` reply with a `crc16` of the rules, auto and static sets
+  separately. `filter hash add <hex> [secs]` and `filter path add <hex>` remain
+  as aliases. Details: [docs/tth-commands.md](docs/tth-commands.md).
 * **Message age limit** -- `filter age <minutes>` / `filter age off` (opt-in, 1-10080 min): do not
   forward group texts on the decrypted channels whose sender timestamp is
   older; inactive while the repeater clock is unset. It judges the sender's

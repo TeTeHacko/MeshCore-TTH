@@ -82,81 +82,199 @@ bool MyMesh::filterHandleCommand(const char* command, char* reply, int reply_max
     return true;
   }
 
-  strcpy(reply, "Err - filter [add|del <name>|list|clear|hash|path|age|dryrun]");
+  strcpy(reply, "Err - filter [add|del <name>|list|clear|flow|hash|path|age|dryrun]");
   return true;
 }
 
 #endif   // FILTER_CHANNEL_PSKS
 
 // ---------------------------------------------------------------------------
-// Keyless deny-forward by CHANNEL HASH -- independent of FILTER_CHANNEL_PSKS.
+// Keyless deny-forward -- `filter flow` (tth #41, epic #45), independent of
+// channel keys. ONE table of rules (FlowRules.h: kinds, matching, ordering,
+// expiry, CRC, reply formats) replaces the former `filter hash` (14. 10. 2026,
+// one private chat+bot = 43 % of CZ airtime) and `filter path` (tth #4); both
+// stay as aliases onto kind c / kind p.
 //
-// The deny list above needs the PSK, so it can never touch a private channel.
-// This one needs nothing: payload[0] of GRP_TXT/GRP_DATA is the channel hash,
-// in the clear, and a repeater can refuse to re-air every packet carrying it.
-// Born 14. 10. 2026 for 0x43 (one private chat+bot = 43 % of the airtime on
-// the CZ mesh, reflooded all the way to remote-mast); FairnessLimiter only
-// throttled it blindly, and its group bucket (hash & 0x1F) collides with
-// 0x23/0x63/... anyway.
-//
-//   * Content-neutral and coarse: the hash is 1 byte, so a deny entry also
-//     hits every OTHER channel whose key happens to hash to the same byte.
-//     Check the analyzer for what else lives on a byte before denying it.
-//   * Only forwarding by THIS node: reception and rxlog/pktfeed capture
-//     (CoreScope feed) happen before routeRecvPacket(), so the evidence trail
-//     stays intact.
-//   * Runtime-editable over RF admin and persisted in prefs (f_dhash/f_dhash_n),
-//     so an incident response is `filter hash add 43`, not a mast reflash.
-//
-// THROTTLE (tth #3, 2. 11. 2026): an entry may carry an interval --
-// `filter hash add 43 60` lets one packet of that byte through per 60 s and
-// drops the rest, so a chatty channel is tamed instead of cut off. The window
-// state is RAM only (first match after boot passes) and only a pass moves it;
-// see HashThrottle in src/helpers/ChannelGate.h. Interval 0 = block, as before.
-//
-// `filter dryrun on` counts every verdict of `filter` (hash, path, age, sender deny)
-// but forwards anyway -- the way to try a new rule on a live mast.
+//   * Content-neutral and coarse: a channel byte also hits every OTHER channel
+//     whose key hashes to it; a 2-byte hop collides rarely, a 1-byte never
+//     matches. Check the analyzer before denying.
+//   * Only forwarding by THIS node, only FLOOD: reception and rxlog/pktfeed
+//     capture happen before routeRecvPacket(), so the evidence trail is intact.
+//   * Persisted in prefs (f_fl0..f_fl15, one packed record each). The expiry
+//     countdown is written only on add/change -- no periodic savePrefs() on a
+//     solar node.
+//   * `filter dryrun on` keeps every verdict count-only.
 
-bool MyMesh::filterHashDenied(const mesh::Packet* packet) {
-  uint8_t n = _prefs.deny_hash_n;
-  if (n == 0) return false;
+static_assert(sizeof(NodePrefs::flow_rec) == (size_t)FLOW_MAX * FLOW_REC_LEN, "flow_rec shape");
+
+bool MyMesh::filterFlowDenied(const mesh::Packet* packet) {
+  if (flow_table.n == 0 || !packet->isRouteFlood()) return false;
   uint8_t type = packet->getPayloadType();
-  if (type != PAYLOAD_TYPE_GRP_TXT && type != PAYLOAD_TYPE_GRP_DATA) return false;
-  if (packet->payload_len < 1) return false;
-  if (n > sizeof(_prefs.deny_hash)) n = sizeof(_prefs.deny_hash);
-  for (int i = 0; i < n; i++) {
-    if (_prefs.deny_hash[i] != packet->payload[0]) continue;
-    uint16_t secs = _prefs.deny_hash_secs[i];
-    if (secs != 0 && hash_throttle.pass(i, secs, millis())) {
-      filter_hash_passed++;
-      return false;
-    }
-    filter_hash_dropped++;
-    return !_prefs.filter_dry_run;
+  if (type == PAYLOAD_TYPE_TRACE) return false;   // its path field carries SNRs, not hops
+  FlowPkt p;
+  p.cls = FLOW_PKT_OTHER;
+  switch (type) {
+    case PAYLOAD_TYPE_GRP_TXT:
+    case PAYLOAD_TYPE_GRP_DATA: p.cls = FLOW_PKT_GROUP; break;
+    case PAYLOAD_TYPE_REQ:
+    case PAYLOAD_TYPE_RESPONSE:
+    case PAYLOAD_TYPE_TXT_MSG:
+    case PAYLOAD_TYPE_PATH: p.cls = FLOW_PKT_ADDR; break;
+    case PAYLOAD_TYPE_ANON_REQ: p.cls = FLOW_PKT_ANON; break;
+    case PAYLOAD_TYPE_ADVERT: p.cls = FLOW_PKT_ADVERT; break;
   }
-  return false;
+  p.payload = packet->payload;
+  p.payload_len = packet->payload_len > 255 ? 255 : (uint8_t)packet->payload_len;
+  p.path = packet->path;
+  p.hash_size = packet->getPathHashSize();
+  p.hop_count = packet->getPathHashCount();
+  uint32_t now_ms = millis();
+  flow_table.expire(now_ms, getRTCClock()->getCurrentTime());
+  return flow_table.verdict(p, now_ms, _prefs.filter_dry_run != 0);
 }
 
-// `filter hash` -- show list + counters (passed = let through by a throttle);
-// `filter hash add <hex> [secs]` -- block (no secs / 0) or throttle to one
-// packet per secs; re-adding a listed byte changes its interval;
-// `filter hash del <hex>`; `filter hash clear`.
-// Listing: `43` = blocked, `43/60` = throttled to one per 60 s. The Ansible
-// module (tth.meshcore.meshcore_filter_hash) parses this line -- keep the
-// "filter hash: dropped N, passed M, deny:" shape stable.
+// prefs -> table. Then the one-time migration: entries still sitting in the
+// legacy f_dhash*/f_dpath* prefs become static kind c / kind p rules and the
+// legacy fields are zeroed, so it never runs twice.
+void MyMesh::flowLoad() {
+  flow_table.clearAll();
+  uint32_t now_ms = millis();
+  for (int i = 0; i < FLOW_MAX; i++) {
+    FlowRule r;
+    if (flowUnpack(_prefs.flow_rec[i], r)) flow_table.add(r, now_ms);
+  }
+  bool migrated = false;
+  uint8_t nh = _prefs.deny_hash_n > sizeof(_prefs.deny_hash) ? sizeof(_prefs.deny_hash) : _prefs.deny_hash_n;
+  for (uint8_t i = 0; i < nh; i++) {
+    FlowRule r;
+    memset(&r, 0, sizeof(r));
+    r.kind = FLOW_KIND_C; r.klen = 1; r.key[0] = _prefs.deny_hash[i];
+    r.secs = _prefs.deny_hash_secs[i];
+    r.mode = r.secs ? FLOW_THROTTLE : FLOW_BLOCK;
+    flow_table.add(r, now_ms);
+    migrated = true;
+  }
+  uint8_t np = _prefs.deny_path_n > PATH_DENY_SLOTS ? PATH_DENY_SLOTS : _prefs.deny_path_n;
+  for (uint8_t i = 0; i < np; i++) {
+    FlowRule r;
+    memset(&r, 0, sizeof(r));
+    r.kind = FLOW_KIND_P; r.klen = _prefs.deny_path_len[i];
+    if (!flowKeyLenOk(r.kind, r.klen)) continue;
+    memcpy(r.key, _prefs.deny_path[i], r.klen);
+    flow_table.add(r, now_ms);
+    migrated = true;
+  }
+  if (_prefs.deny_hash_n || _prefs.deny_path_n) {
+    _prefs.deny_hash_n = 0;
+    _prefs.deny_path_n = 0;
+    memset(_prefs.deny_hash, 0, sizeof(_prefs.deny_hash));
+    memset(_prefs.deny_hash_secs, 0, sizeof(_prefs.deny_hash_secs));
+    memset(_prefs.deny_path, 0, sizeof(_prefs.deny_path));
+    memset(_prefs.deny_path_len, 0, sizeof(_prefs.deny_path_len));
+    migrated = true;
+  }
+  flow_table.expire(now_ms, getRTCClock()->getCurrentTime());
+  if (migrated) flowPersist();
+}
+
+// table -> prefs -> flash. The remaining time of expiring entries is written
+// here and nowhere else (on add / del / clear / migration).
+void MyMesh::flowPersist() {
+  uint32_t now_ms = millis();
+  memset(_prefs.flow_rec, 0, sizeof(_prefs.flow_rec));
+  for (int i = 0; i < flow_table.n; i++) {
+    FlowRule r = flow_table.e[i].r;
+    if (flow_table.e[i].has_deadline) {
+      int32_t d = (int32_t)(flow_table.e[i].deadline_ms - now_ms);
+      r.remain = d > 1000 ? (uint32_t)d / 1000u : 1;
+    }
+    flowPack(r, _prefs.flow_rec[i]);
+  }
+  savePrefs();
+}
+
+// `filter flow list [page]` | `add <kind> <hex> [block|throttle <s>|dry] [auto]
+// [ttl <s>|expires <unix>]` | `del <kind> <hex>` | `clear auto|static|all`.
+// add|del|clear reply `OK <verb> n=<total> a=<n>:<crc16> s=<n>:<crc16>` (auto
+// and static sets separately); list pages are formatted by flowListPage().
+bool MyMesh::filterFlowHandleCommand(const char* command, char* reply, int reply_max) {
+  if (memcmp(command, "filter flow", 11) != 0 || (command[11] != 0 && command[11] != ' ')) return false;
+  const char* arg = (command[11] == ' ') ? &command[12] : "";
+  while (*arg == ' ') arg++;
+  uint32_t now_ms = millis(), now = getRTCClock()->getCurrentTime();
+  flow_table.expire(now_ms, now);
+  if (reply_max > FLOW_REPLY_MAX) reply_max = FLOW_REPLY_MAX;   // pages are packed for the RF limit
+
+  if (arg[0] == 0 || strncmp(arg, "list", 4) == 0) {
+    int page = 1;
+    if (arg[0] != 0) {
+      const char* p = arg + 4;
+      const char* t;
+      size_t n = flowToken(&p, &t);
+      uint32_t v;
+      if (n > 0 && (!flowParseNum(t, n, 99, &v) || v == 0)) {
+        strcpy(reply, "Err - filter flow list [page]");
+        return true;
+      }
+      if (n > 0) page = (int)v;
+    }
+    if (!flowListPage(flow_table, page, now_ms, now, reply, reply_max)) {
+      snprintf(reply, reply_max, "Err - page 1..%d", flowPageCount(flow_table, now_ms, now));
+    }
+    return true;
+  }
+
+  const char* verb = NULL;
+  if (strncmp(arg, "add ", 4) == 0) {
+    FlowSpec s;
+    const char* err = flowParseAdd(arg + 4, &s);
+    if (!err) err = flowResolveExpiry(&s, now);
+    if (err) { snprintf(reply, reply_max, "%s", err); return true; }
+    FlowResult r = flow_table.add(s.r, now_ms);
+    if (r == FLOW_FULL) { snprintf(reply, reply_max, "Err - full (%d)", FLOW_MAX); return true; }
+    if (r == FLOW_BAD) { strcpy(reply, "Err - bad rule"); return true; }
+    verb = r == FLOW_OK ? "add" : (r == FLOW_CHANGED ? "change" : "same");
+    if (r != FLOW_SAME) flowPersist();
+  } else if (strncmp(arg, "del ", 4) == 0) {
+    const char* p = arg + 4;
+    uint8_t kind, key[FLOW_KEY_MAX], klen;
+    const char* err = flowParseKey(&p, &kind, key, &klen);
+    if (err) { snprintf(reply, reply_max, "%s", err); return true; }
+    if (flow_table.del(kind, key, klen) != FLOW_OK) { strcpy(reply, "Err - not listed"); return true; }
+    flowPersist();
+    verb = "del";
+  } else if (strncmp(arg, "clear ", 6) == 0) {
+    int which = strcmp(arg + 6, "auto") == 0 ? 0 : strcmp(arg + 6, "static") == 0 ? 1 : strcmp(arg + 6, "all") == 0 ? 2 : -1;
+    if (which < 0) { strcpy(reply, "Err - filter flow clear auto|static|all"); return true; }
+    if (flow_table.clear(which) > 0) flowPersist();
+    verb = "clear";
+  } else {
+    strcpy(reply, "Err - filter flow [list [page]|add <kind> <hex> ...|del <kind> <hex>|clear auto|static|all]");
+    return true;
+  }
+  int len = snprintf(reply, reply_max, "OK %s ", verb);
+  flowSummary(flow_table, &reply[len], reply_max - len);
+  return true;
+}
+
+// `filter hash` -- alias onto kind c (static rules), reply shape kept for the
+// Ansible module tth.meshcore.meshcore_filter_hash: "filter hash: dropped N,
+// passed M, deny: 43 2E/60" (`43` blocked, `43/60` throttled; a dry or auto
+// entry made by `filter flow` shows as `43/dry` / is listed like the rest).
+// dropped/passed are sums of the per-entry counters (RAM, reset by a reboot or
+// by removing the entry). `filter hash clear` removes the STATIC c entries only.
 bool MyMesh::filterHashHandleCommand(const char* command, char* reply, int reply_max) {
   if (memcmp(command, "filter hash", 11) != 0 || (command[11] != 0 && command[11] != ' ')) return false;
 
   const char* arg = (command[11] == ' ') ? &command[12] : "";
-  uint8_t n = _prefs.deny_hash_n;
-  if (n > sizeof(_prefs.deny_hash)) n = sizeof(_prefs.deny_hash);
+  uint32_t now_ms = millis();
 
   if (strcmp(arg, "clear") == 0) {
-    _prefs.deny_hash_n = 0;
-    memset(_prefs.deny_hash, 0, sizeof(_prefs.deny_hash));
-    memset(_prefs.deny_hash_secs, 0, sizeof(_prefs.deny_hash_secs));
-    hash_throttle.reset();
-    savePrefs();
+    for (int i = flow_table.n - 1; i >= 0; i--) {
+      const FlowRule& r = flow_table.e[i].r;
+      if (r.kind == FLOW_KIND_C && !(r.flags & FLOW_FLAG_AUTO)) flow_table.del(r.kind, r.key, r.klen);
+    }
+    flowPersist();
     strcpy(reply, "OK - hash deny list cleared");
     return true;
   }
@@ -182,35 +300,21 @@ bool MyMesh::filterHashHandleCommand(const char* command, char* reply, int reply
         return true;
       }
     }
-    int at = -1;
-    for (int i = 0; i < n; i++) {
-      if (_prefs.deny_hash[i] == (uint8_t)v) { at = i; break; }
-    }
+    uint8_t key = (uint8_t)v;
     if (is_add) {
-      if (at >= 0) {
-        if (_prefs.deny_hash_secs[at] == (uint16_t)secs) { strcpy(reply, "Err - already listed"); return true; }
-        _prefs.deny_hash_secs[at] = (uint16_t)secs;   // change of interval
-        hash_throttle.reset(at);
-      } else {
-        if (n >= sizeof(_prefs.deny_hash)) { strcpy(reply, "Err - list full"); return true; }
-        _prefs.deny_hash[n] = (uint8_t)v;
-        _prefs.deny_hash_secs[n] = (uint16_t)secs;
-        hash_throttle.reset(n);
-        n++;
-      }
-    } else {
-      if (at < 0) { strcpy(reply, "Err - not listed"); return true; }
-      for (int i = at; i + 1 < n; i++) {
-        _prefs.deny_hash[i] = _prefs.deny_hash[i + 1];
-        _prefs.deny_hash_secs[i] = _prefs.deny_hash_secs[i + 1];
-      }
-      hash_throttle.remove(at);
-      --n;
-      _prefs.deny_hash[n] = 0;
-      _prefs.deny_hash_secs[n] = 0;
+      FlowRule r;
+      memset(&r, 0, sizeof(r));
+      r.kind = FLOW_KIND_C; r.klen = 1; r.key[0] = key;
+      r.secs = (uint16_t)secs;
+      r.mode = secs ? FLOW_THROTTLE : FLOW_BLOCK;
+      FlowResult res = flow_table.add(r, now_ms);
+      if (res == FLOW_SAME) { strcpy(reply, "Err - already listed"); return true; }
+      if (res == FLOW_FULL) { strcpy(reply, "Err - list full"); return true; }
+    } else if (flow_table.del(FLOW_KIND_C, &key, 1) != FLOW_OK) {
+      strcpy(reply, "Err - not listed");
+      return true;
     }
-    _prefs.deny_hash_n = n;
-    savePrefs();
+    flowPersist();
     // fall through to the listing as the reply
   } else if (arg[0] != 0 && strcmp(arg, "list") != 0) {
     strcpy(reply, "Err - filter hash [add <hex> [secs]|del <hex>|list|clear]");
@@ -218,60 +322,35 @@ bool MyMesh::filterHashHandleCommand(const char* command, char* reply, int reply
   }
 
   int len = snprintf(reply, reply_max, "filter hash: dropped %u, passed %u, deny:",
-                     filter_hash_dropped, filter_hash_passed);
-  if (n == 0 && len < reply_max) len += snprintf(&reply[len], reply_max - len, " (nic)");
-  for (int i = 0; i < n && len < reply_max; i++) {
-    if (_prefs.deny_hash_secs[i]) {
-      len += snprintf(&reply[len], reply_max - len, " %02X/%u", _prefs.deny_hash[i], _prefs.deny_hash_secs[i]);
-    } else {
-      len += snprintf(&reply[len], reply_max - len, " %02X", _prefs.deny_hash[i]);
-    }
+                     (unsigned)flow_table.totalDropped(FLOW_KIND_C), (unsigned)flow_table.totalPassed(FLOW_KIND_C));
+  bool any = false;
+  for (int i = 0; i < flow_table.n && len < reply_max; i++) {
+    const FlowRule& r = flow_table.e[i].r;
+    if (r.kind != FLOW_KIND_C) continue;
+    any = true;
+    if (r.mode == FLOW_THROTTLE) len += snprintf(&reply[len], reply_max - len, " %02X/%u", r.key[0], r.secs);
+    else if (r.mode == FLOW_DRY) len += snprintf(&reply[len], reply_max - len, " %02X/dry", r.key[0]);
+    else len += snprintf(&reply[len], reply_max - len, " %02X", r.key[0]);
   }
+  if (!any && len < reply_max) snprintf(&reply[len], reply_max - len, " (nic)");
   return true;
 }
 
-// ---------------------------------------------------------------------------
-// Deny-forward by RELAY -- `filter path` (tth #4), independent of channel keys.
-//
-// A flood whose path so far names a denied relay is not re-aired by this node.
-// Matching rules and why 1-byte hops never match: pathDenyMatch() in
-// src/helpers/ChannelGate.h. Only FLOOD packets: a direct packet's path is the
-// route still ahead, and it was addressed to us on purpose. Reception and
-// rxlog/pktfeed capture are untouched, as with the other filters.
-// Persisted in prefs (f_dpath, f_dpath_l, f_dpath_n); honours `filter dryrun`.
-
-static_assert(sizeof(NodePrefs::deny_path) == PATH_DENY_SLOTS * PATH_DENY_MAX_BYTES, "deny_path shape");
-static_assert(sizeof(NodePrefs::deny_path_len) == PATH_DENY_SLOTS, "deny_path_len shape");
-
-bool MyMesh::filterPathDenied(const mesh::Packet* packet) {
-  if (_prefs.deny_path_n == 0 || !packet->isRouteFlood()) return false;
-  int at = pathDenyMatch(packet->path, packet->getPathHashSize(), packet->getPathHashCount(),
-                         _prefs.deny_path, _prefs.deny_path_len, _prefs.deny_path_n);
-  if (at < 0) return false;
-  filter_path_dropped++;
-  return !_prefs.filter_dry_run;
-}
-
-static int pathDenyFormat(char* dest, int max, const uint8_t* b, uint8_t len) {
-  int n = 0;
-  for (uint8_t i = 0; i < len && n < max; i++) n += snprintf(&dest[n], max - n, "%02X", b[i]);
-  return n;
-}
-
 // `filter path [list]` -- drops + list; `filter path add <hex>` -- deny a relay
-// by its pubkey prefix (4..8 hex digits); `filter path del <hex>`; `filter path clear`.
+// by its pubkey prefix (4..8 hex digits = kind p, static); `filter path del <hex>`;
+// `filter path clear` (static p entries only).
 bool MyMesh::filterPathHandleCommand(const char* command, char* reply, int reply_max) {
   if (memcmp(command, "filter path", 11) != 0 || (command[11] != 0 && command[11] != ' ')) return false;
 
   const char* arg = (command[11] == ' ') ? &command[12] : "";
-  uint8_t n = _prefs.deny_path_n;
-  if (n > PATH_DENY_SLOTS) n = PATH_DENY_SLOTS;
+  uint32_t now_ms = millis();
 
   if (strcmp(arg, "clear") == 0) {
-    _prefs.deny_path_n = 0;
-    memset(_prefs.deny_path, 0, sizeof(_prefs.deny_path));
-    memset(_prefs.deny_path_len, 0, sizeof(_prefs.deny_path_len));
-    savePrefs();
+    for (int i = flow_table.n - 1; i >= 0; i--) {
+      const FlowRule& r = flow_table.e[i].r;
+      if (r.kind == FLOW_KIND_P && !(r.flags & FLOW_FLAG_AUTO)) flow_table.del(r.kind, r.key, r.klen);
+    }
+    flowPersist();
     strcpy(reply, "OK - path deny list cleared");
     return true;
   }
@@ -279,49 +358,43 @@ bool MyMesh::filterPathHandleCommand(const char* command, char* reply, int reply
   bool is_add = strncmp(arg, "add ", 4) == 0;
   bool is_del = strncmp(arg, "del ", 4) == 0;
   if (is_add || is_del) {
-    uint8_t b[PATH_DENY_MAX_BYTES];
-    uint8_t len = pathDenyParse(arg + 4, b);
-    if (len == 0) {
+    FlowRule r;
+    memset(&r, 0, sizeof(r));
+    r.kind = FLOW_KIND_P;
+    const char* h = arg + 4;
+    r.klen = flowParseHex(h, strlen(h), r.key, 4);
+    if (!flowKeyLenOk(r.kind, r.klen)) {
       strcpy(reply, "Err - 2..4 byte hex prefix, e.g. c420");
       return true;
     }
-    int at = -1;
-    for (int i = 0; i < n; i++) {
-      if (_prefs.deny_path_len[i] == len && memcmp(_prefs.deny_path[i], b, len) == 0) { at = i; break; }
-    }
+    r.mode = FLOW_BLOCK;
     if (is_add) {
-      if (at >= 0) { strcpy(reply, "Err - already listed"); return true; }
-      if (n >= PATH_DENY_SLOTS) { strcpy(reply, "Err - list full"); return true; }
-      memset(_prefs.deny_path[n], 0, PATH_DENY_MAX_BYTES);
-      memcpy(_prefs.deny_path[n], b, len);
-      _prefs.deny_path_len[n] = len;
-      n++;
-    } else {
-      if (at < 0) { strcpy(reply, "Err - not listed"); return true; }
-      for (int i = at; i + 1 < n; i++) {
-        memcpy(_prefs.deny_path[i], _prefs.deny_path[i + 1], PATH_DENY_MAX_BYTES);
-        _prefs.deny_path_len[i] = _prefs.deny_path_len[i + 1];
-      }
-      --n;
-      memset(_prefs.deny_path[n], 0, PATH_DENY_MAX_BYTES);
-      _prefs.deny_path_len[n] = 0;
+      FlowResult res = flow_table.add(r, now_ms);
+      if (res == FLOW_SAME) { strcpy(reply, "Err - already listed"); return true; }
+      if (res == FLOW_FULL) { strcpy(reply, "Err - list full"); return true; }
+    } else if (flow_table.del(r.kind, r.key, r.klen) != FLOW_OK) {
+      strcpy(reply, "Err - not listed");
+      return true;
     }
-    _prefs.deny_path_n = n;
-    savePrefs();
+    flowPersist();
     // fall through to the listing as the reply
   } else if (arg[0] != 0 && strcmp(arg, "list") != 0) {
     strcpy(reply, "Err - filter path [add <hex>|del <hex>|list|clear]");
     return true;
   }
 
-  int len = snprintf(reply, reply_max, "filter path: dropped %u%s, deny:", filter_path_dropped,
+  int len = snprintf(reply, reply_max, "filter path: dropped %u%s, deny:", (unsigned)flow_table.totalDropped(FLOW_KIND_P),
                      _prefs.filter_dry_run ? " DRY-RUN" : "");
-  if (n == 0 && len < reply_max) len += snprintf(&reply[len], reply_max - len, " (nic)");
-  for (int i = 0; i < n && len + 1 < reply_max; i++) {
+  bool any = false;
+  for (int i = 0; i < flow_table.n && len + 1 < reply_max; i++) {
+    const FlowRule& r = flow_table.e[i].r;
+    if (r.kind != FLOW_KIND_P) continue;
+    any = true;
     reply[len++] = ' ';
     reply[len] = 0;
-    len += pathDenyFormat(&reply[len], reply_max - len, _prefs.deny_path[i], _prefs.deny_path_len[i]);
+    len += flowHex(&reply[len], reply_max - len, r.key, r.klen);
   }
+  if (!any && len < reply_max) snprintf(&reply[len], reply_max - len, " (nic)");
   return true;
 }
 

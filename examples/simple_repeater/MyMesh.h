@@ -37,6 +37,7 @@
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/FairnessLimiter.h>
 #include <helpers/ChannelGate.h>
+#include <helpers/FlowRules.h>
 #include <helpers/RegionMap.h>
 #include <helpers/RoutingPolicy.h>
 #include "RateLimiter.h"
@@ -213,10 +214,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   // CUSTOM (TeTeHacko): token-bucket limiter over FORWARDED traffic (port of
   // upstream proposal #1502). Kill switch: _prefs.fairness_enabled.
   FairnessLimiter fairness_limiter;
-  uint32_t filter_hash_dropped;   // forwards vetoed by the channel-hash deny list
-  uint32_t filter_hash_passed;    // throttled entries: forwards let through within budget
-  HashThrottle hash_throttle;     // per-entry windows of `filter hash add <hex> <secs>`
-  uint32_t filter_path_dropped;   // floods vetoed because a denied relay is in their path
+  FlowTable flow_table;           // `filter flow` rules + counters (also behind `filter hash|path`)
   unsigned long next_fair_sender_normal_refill, next_fair_sender_low_refill, next_fair_group_refill;
   uint32_t pending_discover_tag;
   unsigned long pending_discover_until;
@@ -336,10 +334,12 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   // CUSTOM (TeTeHacko): `fairness [on|off|grid|cap ...|refill ...]` CLI. Defined in MyMesh.cpp.
   bool fairnessHandleCommand(const char* command, char* reply, int reply_max);
   // CUSTOM (TeTeHacko): keyless deny-forward by channel hash. Definitions in ChannelFilter.h.
-  bool filterHashDenied(const mesh::Packet* packet);
-  bool filterHashHandleCommand(const char* command, char* reply, int reply_max);
-  bool filterPathDenied(const mesh::Packet* packet);
-  bool filterPathHandleCommand(const char* command, char* reply, int reply_max);
+  bool filterFlowDenied(const mesh::Packet* packet);
+  bool filterFlowHandleCommand(const char* command, char* reply, int reply_max);
+  bool filterHashHandleCommand(const char* command, char* reply, int reply_max);   // alias onto kind c
+  bool filterPathHandleCommand(const char* command, char* reply, int reply_max);   // alias onto kind p
+  void flowLoad();      // prefs -> flow_table (+ one-time migration of f_dhash*/f_dpath*)
+  void flowPersist();   // flow_table -> prefs, then savePrefs()
   // `filter dryrun [on|off]` and `filter age [<min>|off]`. Definitions in ChannelFilter.h.
   bool filterMiscHandleCommand(const char* command, char* reply, int reply_max);
   // Refill interval in ms: persisted pref (seconds) if set, else the build default.
