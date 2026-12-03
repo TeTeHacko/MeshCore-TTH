@@ -204,6 +204,16 @@ async def phase2_dfu(mac, fw_bin, fw_dat, chunk=None):
         log(f"   bootloader zatím nenalezen (pokus {attempt+1})...")
     if not dev:
         raise RuntimeError("bootloader (DFU svc) nenalezen ve scanu")
+    # AdaDFU (XIAO, SenseCap Solar): 20 B packets from the START, not as a retry.
+    # The XIAO bootloader takes no mtu-3 (244 B) packets, and a singlebank DFU
+    # erases the application at START_DFU, so finding that out mid-image is too
+    # late: the retry needs a RESET, which on a XIAO ends DFU mode, and with the
+    # app gone the bootloader comes back as USB DFU only -- no BLE, node stuck
+    # until someone plugs a cable in (x4, 3. 12. 2026). The SenseCap Solar
+    # keeps MTU 23 anyway, so 20 B is what it always got.
+    if chunk is None and (dev.name or "") == "AdaDFU":
+        chunk = 20
+        log("   AdaDFU: posílám po 20 B od začátku (velké pakety XIAO nebere)")
     async with BleakClient(dev, timeout=30) as c:
         log("   připojen k bootloaderu:", dev.address, "mtu:", getattr(c, "mtu_size", "?"))
         try:
