@@ -3,6 +3,7 @@
 #include <helpers/CliArgs.h>
 #include <helpers/sensors/LPPDataHelpers.h>
 #include <helpers/UTF8Helpers.h>
+#include <helpers/StatsBundle.h>
 
 /* ------------------------------ Config -------------------------------- */
 
@@ -573,6 +574,80 @@ int MyMesh::handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t
     // length - 4) must stay within MAX_FRAME_SIZE 176 -- a 163 B reply padded to
     // 176 made a 178 B frame that the companion silently dropped
     int n = maintHandleRequest(sender->isAdmin(), payload, (int)payload_len, &reply_data[4], 150);
+    return n > 0 ? 4 + n : 0;
+  }
+
+  // CUSTOM (TeTeHacko): stats bundle (REQ_TYPE_STATS_BUNDLE = 0xF1) -- status,
+  // telemetry, fairness drops, `filter flow` counters and CRCs in one reply
+  // (docs/stats-bundle.md). Guests get what GET_STATUS gives them (status and
+  // base telemetry, one page); the rest is admin only. 150 B budget as for 0xF0.
+  if (payload[0] == REQ_TYPE_STATS_BUNDLE) {
+    extern uint8_t maintPwrSaveFlags();
+    StatsBundleIn in;
+    memset(&in, 0, sizeof(in));
+    in.admin = sender->isAdmin();
+    in.v[SB_BATT_MV] = board.getBattMilliVolts();
+    float temperature = board.getMCUTemperature();
+    if (!isnan(temperature)) { in.has_temp = true; in.v[SB_TEMP_DC] = (uint32_t)(int32_t)lroundf(temperature * 10.0f); }
+    in.v[SB_UPTIME] = uptime_millis / 1000;
+    in.v[SB_AIR_TX] = getTotalAirTime() / 1000;
+    in.v[SB_AIR_RX] = getReceiveAirTime() / 1000;
+    in.v[SB_NOISE] = (uint32_t)(int32_t)(int16_t)_radio->getNoiseFloor();
+    in.v[SB_RSSI] = (uint32_t)(int32_t)(int16_t)radio_driver.getLastRSSI();
+    in.v[SB_SNR4] = (uint32_t)(int32_t)(int16_t)(radio_driver.getLastSNR() * 4);
+    in.v[SB_TX_QUEUE] = _mgr->getOutboundTotal();
+    in.v[SB_RECV] = radio_driver.getPacketsRecv();
+    in.v[SB_SENT] = radio_driver.getPacketsSent();
+    in.v[SB_SENT_FLOOD] = getNumSentFlood();
+    in.v[SB_SENT_DIRECT] = getNumSentDirect();
+    in.v[SB_RECV_FLOOD] = getNumRecvFlood();
+    in.v[SB_RECV_DIRECT] = getNumRecvDirect();
+    in.v[SB_ERR_EVENTS] = _err_flags;
+    in.v[SB_DIRECT_DUPS] = ((SimpleMeshTables *)getTables())->getNumDirectDups();
+    in.v[SB_FLOOD_DUPS] = ((SimpleMeshTables *)getTables())->getNumFloodDups();
+    in.v[SB_RECV_ERRORS] = radio_driver.getPacketsRecvErrors();
+    in.v[SB_TX_START_FAIL] = getNumTxStartFail();
+    in.v[SB_TX_TIMEOUT] = getNumTxTimeout();
+    if (in.admin) {
+      in.fair[0] = fairness_limiter.deniedGroup();
+      in.fair[1] = fairness_limiter.deniedSenderNormal();
+      in.fair[2] = fairness_limiter.deniedSenderLow();
+      in.fair[3] = fairness_limiter.deniedWindow();
+      in.pwr_flags = maintPwrSaveFlags();
+      in.flow = &flow_table;
+      in.now_ms = _ms->getMillis();
+      in.now_unix = getRTCClock()->getCurrentTime();
+      StatsPrefs sp;
+      memset(&sp, 0, sizeof(sp));
+      sp.freq_mhz = _prefs.freq; sp.bw_khz = _prefs.bw; sp.sf = _prefs.sf; sp.cr = _prefs.cr;
+      sp.tx_dbm = _prefs.tx_power_dbm; sp.name = _prefs.node_name;
+      sp.advert_interval = _prefs.advert_interval; sp.flood_advert_interval = _prefs.flood_advert_interval;
+      sp.flood_max = _prefs.flood_max; sp.flood_max_unscoped = _prefs.flood_max_unscoped;
+      sp.flood_max_advert = _prefs.flood_max_advert; sp.path_hash_mode = _prefs.path_hash_mode;
+      sp.disable_fwd = _prefs.disable_fwd; sp.powersaving = _prefs.powersaving_enabled;
+      sp.rx_boosted_gain = _prefs.rx_boosted_gain; sp.bridge_enabled = _prefs.bridge_enabled;
+#ifdef WITH_RX_POWERSAVING
+      sp.rxps_enabled = _prefs.rxps.enabled; sp.rxps_rx_us = _prefs.rxps.rx_us;
+      sp.rxps_sleep_us = _prefs.rxps.sleep_us; sp.rxps_level = _prefs.rxps.level;
+      sp.rxps_preamble = _prefs.rxps.preamble;
+#endif
+      // regions: the live map (a `region` change not yet saved counts too)
+      StatsRegion sr[MAX_REGION_ENTRIES];
+      char sr_none[1] = {0};
+      int nr = region_map.getCount();
+      for (int i = 0; i < nr; i++) {
+        const RegionEntry* e = region_map.getByIdx(i);
+        const RegionEntry* par = e->parent == 0 ? NULL : region_map.findById(e->parent);
+        sr[i].name = e->name;
+        sr[i].parent = e->parent == 0 ? sr_none : (par ? par->name : "?");
+        sr[i].flood = (e->flags & REGION_DENY_FLOOD) ? 0 : 1;
+      }
+      sp.regions = sr; sp.n_regions = (uint8_t)nr;
+      const RegionEntry* home = region_map.getHomeRegion();
+      sp.home = home ? home->name : sr_none;
+      in.prefs_crc = sbPrefsCrc(sp);
+    }
+    int n = sbEncode(in, payload_len >= 2 ? payload[1] : 0, &reply_data[4], SB_PAGE_MAX);
     return n > 0 ? 4 + n : 0;
   }
 

@@ -82,6 +82,14 @@ public:
 #endif
   }
 
+  // Adaptive power save state for the stats bundle (helpers/StatsBundle.h,
+  // SB_PWR_*): 1 rxgain stage active, 2 rxps stage active, 4 rxgain configured,
+  // 8 rxps configured.
+  uint8_t pwrSaveFlags() const {
+    return (_pwr_save.rxgainActive() ? 1 : 0) | (_pwr_save.rxpsActive() ? 2 : 0) |
+           (_pwr_save.rxgainLow() ? 4 : 0) | (_pwr_save.rxpsLow() ? 8 : 0);
+  }
+
 private:
   uint32_t radioActivity() const { return _radio.getPacketsRecv() + _radio.getPacketsRecvErrors(); }
   void silenceLoad(uint8_t* backoff);

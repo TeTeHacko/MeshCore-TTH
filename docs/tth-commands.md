@@ -197,6 +197,16 @@ clock reads before 2026; a clock running ahead makes everything look old.
 |---|---|
 | `filter dryrun [on\|off]` | count every `filter` verdict (sender, flow, age) but forward anyway -- try a rule on a live node before it bites; without an argument shows the state. Default: off |
 
+## Stats bundle -- one request per scrape (repeater)
+
+A binary request (`0xF1`, not a console command) that returns status, telemetry,
+FairnessLimiter drops, per-rule `filter flow` counters, the rule CRCs
+(`rules_crc16`, auto and static), `prefs_crc16` and the adaptive power save
+stage in one reply of at most 150 B, paged when it does not fit. Admin gets
+everything, a guest what `GET_STATUS` gives. Byte format, ids, paging, the
+pairing rule for `slot_id` and the `prefs_crc16` field list:
+[stats-bundle.md](stats-bundle.md).
+
 ## Radio watchdogs and board upkeep (all)
 
 Details: [cli_commands.md](cli_commands.md), "Radio silence watchdog", "TX
