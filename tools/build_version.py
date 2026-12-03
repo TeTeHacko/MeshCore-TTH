@@ -70,7 +70,9 @@ except Exception:
 sha, dirty = "nogit", ""
 try:
     sha = git(cwd, "rev-parse", "--short=7", "HEAD")
-    if subprocess.call(["git", "diff", "--quiet"], cwd=cwd) != 0:
+    # against HEAD: staged changes count too (a plain `git diff` sees only
+    # unstaged ones, so a build from a staged tree came out as a clean commit)
+    if subprocess.call(["git", "diff", "--quiet", "HEAD"], cwd=cwd) != 0:
         dirty = "+"
 except Exception:
     pass
