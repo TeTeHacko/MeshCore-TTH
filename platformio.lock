@@ -16,7 +16,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -48,7 +48,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -79,7 +79,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -110,7 +110,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -144,7 +144,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -178,7 +178,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -211,7 +211,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -244,7 +244,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -277,7 +277,7 @@ adafruit/Adafruit GFX Library@1.13.0
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -308,7 +308,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -340,7 +340,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -371,7 +371,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
@@ -402,7 +402,7 @@ adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@2.0.0
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
-adafruit/Adafruit INA3221 Library@1.0.1
+adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
 adafruit/Adafruit NeoPixel@1.15.6
 adafruit/Adafruit SH110X@2.1.15
