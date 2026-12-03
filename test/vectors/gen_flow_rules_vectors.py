@@ -69,6 +69,15 @@ CASES = [
             {"kind": "p", "key": "5f14c420", "mode": "block"},
         ],
     ),
+    (
+        "r_three_byte_src_hop_any_dest",
+        [
+            {"kind": "r", "key": "2cf8bf", "mode": "block", "auto": True, "expires": 1800000000},
+            {"kind": "r", "key": "8b2c", "mode": "throttle", "secs": 120},
+            {"kind": "r", "key": "2cec10", "mode": "dry"},
+            {"kind": "r", "key": "8b2cf8bf", "mode": "block"},
+        ],
+    ),
 ]
 
 

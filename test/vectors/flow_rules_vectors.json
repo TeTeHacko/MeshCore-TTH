@@ -143,6 +143,50 @@
         "canonical": "63012e01012c0000000070045f14c42000000000000000",
         "crc16": "6CEB"
       }
+    },
+    {
+      "name": "r_three_byte_src_hop_any_dest",
+      "entries": [
+        {
+          "kind": "r",
+          "key": "2cf8bf",
+          "mode": "block",
+          "auto": true,
+          "expires": 1800000000
+        },
+        {
+          "kind": "r",
+          "key": "8b2c",
+          "mode": "throttle",
+          "secs": 120
+        },
+        {
+          "kind": "r",
+          "key": "2cec10",
+          "mode": "dry"
+        },
+        {
+          "kind": "r",
+          "key": "8b2cf8bf",
+          "mode": "block"
+        }
+      ],
+      "sorted": [
+        "r2cec10",
+        "r2cf8bf",
+        "r8b2c",
+        "r8b2cf8bf"
+      ],
+      "auto": {
+        "count": 1,
+        "canonical": "72032cf8bf0000006b49d200",
+        "crc16": "4897"
+      },
+      "static": {
+        "count": 3,
+        "canonical": "72032cec100200000000000072028b2c0100780000000072048b2cf8bf00000000000000",
+        "crc16": "73B7"
+      }
     }
   ]
 }

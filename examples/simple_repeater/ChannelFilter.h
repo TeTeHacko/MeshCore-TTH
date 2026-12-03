@@ -100,7 +100,7 @@ bool MyMesh::filterHandleCommand(const char* command, char* reply, int reply_max
 //     matches. Check the analyzer before denying.
 //   * Only forwarding by THIS node, only FLOOD: reception and rxlog/pktfeed
 //     capture happen before routeRecvPacket(), so the evidence trail is intact.
-//   * Persisted in prefs (f_fl0..f_fl15, one packed record each). The expiry
+//   * Persisted in prefs (f_fl0..f_fl23, one packed record each). The expiry
 //     countdown is written only on add/change -- no periodic savePrefs() on a
 //     solar node.
 //   * `filter dryrun on` keeps every verdict count-only.

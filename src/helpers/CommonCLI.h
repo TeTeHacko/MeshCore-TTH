@@ -101,7 +101,7 @@ public:
   // zero = unused (FlowRules.h flowPack). One key per record: the config reader
   // holds a token of at most 63 bytes. The legacy deny_hash/deny_path above are
   // only read, to migrate once at boot (examples/simple_repeater/ChannelFilter.h).
-  uint8_t flow_rec[16][22];
+  uint8_t flow_rec[24][22];
   uint16_t filter_age_min = 0;     // drop decrypted group texts older than this; 0 = off
   uint8_t filter_dry_run = 0;      // count `filter` verdicts, forward anyway
   // Battery state as an icon on the advertised name (see BatteryIcon.h).
@@ -286,7 +286,7 @@ private:
       def("f_dpath", (void*)_parent->deny_path, sizeof(_parent->deny_path));
       def("f_dpath_l", (void*)_parent->deny_path_len, sizeof(_parent->deny_path_len));
       def("f_dpath_n", _parent->deny_path_n);
-      for (int i = 0; i < 16; i++) {
+      for (int i = 0; i < 24; i++) {
         char k[8];
         snprintf(k, sizeof(k), "f_fl%d", i);
         def(k, (void*)_parent->flow_rec[i], sizeof(_parent->flow_rec[i]));

@@ -42,6 +42,12 @@ TEST(FlowCrc, VectorsMatchPythonReference) {   // test/vectors/flow_rules_vector
   v.add(R('p', "5f14c420"), 0);
   EXPECT_EQ(0x8FC9, v.crc(true, &c)); EXPECT_EQ(2, c);
   EXPECT_EQ(0x6CEB, v.crc(false, &c)); EXPECT_EQ(2, c);
+
+  FlowTable w;   // case r_three_byte_src_hop_any_dest: 3 B r rules
+  w.add(R('r', "8b2cf8bf"), 0); w.add(R('r', "2cec10", FLOW_DRY), 0);
+  w.add(R('r', "8b2c", FLOW_THROTTLE, 120), 0); w.add(R('r', "2cf8bf", FLOW_BLOCK, 0, true, 1800000000), 0);
+  EXPECT_EQ(0x4897, w.crc(true, &c)); EXPECT_EQ(1, c);
+  EXPECT_EQ(0x73B7, w.crc(false, &c)); EXPECT_EQ(3, c);
 }
 
 TEST(FlowCrc, CountersAndRemainDoNotCount) {
@@ -87,7 +93,8 @@ TEST(FlowTable, SortedAndUnique) {
   EXPECT_EQ(0xFF, t.e[0].r.key[0]);
 }
 
-TEST(FlowTable, MaxSixteen) {
+TEST(FlowTable, MaxTwentyFour) {
+  EXPECT_EQ(24, FLOW_MAX);
   FlowTable t;
   for (int i = 0; i < FLOW_MAX; i++) {
     uint8_t k = (uint8_t)(0x10 + i);
@@ -104,7 +111,8 @@ TEST(FlowTable, BadRulesRefused) {
   EXPECT_EQ(FLOW_BAD, t.add(R('c', "4343"), 0));
   EXPECT_EQ(FLOW_BAD, t.add(R('p', "43"), 0));
   EXPECT_EQ(FLOW_BAD, t.add(R('a', "010203"), 0));
-  EXPECT_EQ(FLOW_BAD, t.add(R('r', "010203"), 0));
+  EXPECT_EQ(FLOW_BAD, t.add(R('r', "0102030405"), 0));
+  EXPECT_EQ(FLOW_BAD, t.add(R('r', "01"), 0));
   EXPECT_EQ(FLOW_BAD, t.add(R('c', "43", FLOW_THROTTLE, 0), 0));
 }
 
@@ -156,6 +164,39 @@ TEST(FlowMatch, DestSrcAndFirstHop) {
   EXPECT_FALSE(u.verdict(pkt(FLOW_PKT_ADDR, pl, 4, hop1, 1, 1), 0, false));    // 1-byte hop
   uint8_t other[] = {0x8b, 0x2d, 9};
   EXPECT_FALSE(u.verdict(pkt(FLOW_PKT_ADDR, other, 3, hop2, 2, 2), 0, false));
+}
+
+TEST(FlowMatch, SrcAndFirstHopAnyDest) {
+  FlowTable t; t.add(R('r', "2cf8bf"), 0);   // src 2C, first hop F8BF, any dest
+  uint8_t hop[] = {0xf8, 0xbf, 0x11, 0x11}, hopx[] = {0xf8, 0xc0}, hop1[] = {0xf8};
+  uint8_t d1[] = {0x8b, 0x2c, 9, 9}, d2[] = {0xeb, 0x2c, 9, 9}, d3[] = {0x6d, 0x2c};
+  EXPECT_TRUE(t.verdict(pkt(FLOW_PKT_ADDR, d1, 4, hop, 2, 2), 0, false));
+  EXPECT_TRUE(t.verdict(pkt(FLOW_PKT_ADDR, d2, 4, hop, 2, 1), 0, false));
+  EXPECT_TRUE(t.verdict(pkt(FLOW_PKT_ADDR, d3, 2, hop, 2, 1), 0, false));
+  EXPECT_EQ(3u, t.e[0].dropped);
+  EXPECT_FALSE(t.verdict(pkt(FLOW_PKT_ADDR, d1, 4, hopx, 2, 1), 0, false));   // other first hop
+  EXPECT_FALSE(t.verdict(pkt(FLOW_PKT_ADDR, d1, 4), 0, false));               // 0 hops
+  EXPECT_FALSE(t.verdict(pkt(FLOW_PKT_ADDR, d1, 4, hop1, 1, 1), 0, false));   // 1-byte hop
+  uint8_t other[] = {0x8b, 0x2d, 9, 9};
+  EXPECT_FALSE(t.verdict(pkt(FLOW_PKT_ADDR, other, 4, hop, 2, 1), 0, false)); // other src
+  uint8_t dsrc[] = {0x2c, 0x8b, 9, 9};   // 2C as DEST, not src
+  EXPECT_FALSE(t.verdict(pkt(FLOW_PKT_ADDR, dsrc, 4, hop, 2, 1), 0, false));
+  uint8_t one[] = {0x8b};
+  EXPECT_FALSE(t.verdict(pkt(FLOW_PKT_ADDR, one, 1, hop, 2, 1), 0, false));   // too short
+  EXPECT_FALSE(t.verdict(pkt(FLOW_PKT_GROUP, d1, 4, hop, 2, 1), 0, false));   // wrong class
+  EXPECT_EQ(3u, t.e[0].dropped);
+  // the first hop is the FIRST: a later hop equal to it does not count
+  uint8_t late[] = {0x01, 0x02, 0xf8, 0xbf};
+  EXPECT_FALSE(t.verdict(pkt(FLOW_PKT_ADDR, d1, 4, late, 2, 2), 0, false));
+}
+
+TEST(FlowMatch, ThreeByteAndTwoByteCoexist) {
+  FlowTable t; t.add(R('r', "2cf8bf"), 0); t.add(R('r', "8b2c"), 0); t.add(R('r', "8b2cf8bf"), 0);
+  ASSERT_EQ(3, t.n);
+  EXPECT_EQ(3, t.e[0].r.klen); EXPECT_EQ(2, t.e[1].r.klen); EXPECT_EQ(4, t.e[2].r.klen);   // bytewise: 2cf8bf, 8b2c, 8b2cf8bf
+  uint8_t k3[] = {0x2c, 0xf8, 0xbf}, k2[] = {0x2c, 0xf8};
+  EXPECT_EQ(0, t.find('r', k3, 3));
+  EXPECT_EQ(-1, t.find('r', k2, 2));
 }
 
 TEST(FlowMatch, AnonRequest) {
@@ -302,6 +343,8 @@ TEST(FlowParse, AddForms) {
   EXPECT_EQ(FLOW_THROTTLE, s.r.mode); EXPECT_EQ(120, s.r.secs);
   EXPECT_EQ(FLOW_FLAG_AUTO, s.r.flags); EXPECT_TRUE(s.has_ttl); EXPECT_EQ(604800u, s.ttl);
   EXPECT_EQ(4, s.r.klen);
+  EXPECT_EQ(nullptr, flowParseAdd("r 2cf8bf throttle 60", &s));
+  EXPECT_EQ(3, s.r.klen); EXPECT_EQ('r', s.r.kind);
   EXPECT_EQ(nullptr, flowParseAdd("p 0xC420 dry expires 1800000000", &s));
   EXPECT_EQ(FLOW_DRY, s.r.mode); EXPECT_TRUE(s.has_expires);
   EXPECT_EQ(nullptr, flowParseAdd("a 11223344 auto", &s));
@@ -313,6 +356,10 @@ TEST(FlowParse, Rejects) {
   EXPECT_NE(nullptr, flowParseAdd("c 4343", &s));
   EXPECT_NE(nullptr, flowParseAdd("p 43", &s));
   EXPECT_NE(nullptr, flowParseAdd("c 4", &s));
+  EXPECT_NE(nullptr, flowParseAdd("r 2c", &s));
+  EXPECT_NE(nullptr, flowParseAdd("r 2cf8bf01aa", &s));
+  EXPECT_EQ(nullptr, flowParseAdd("r 2cf8bfaa", &s));   // 4 B is fine, 5 B is not
+  EXPECT_STREQ("Err - key: c 1B, r 2|3|4B, n 1|3B, a 4-8B, p 2-4B (hex)", flowParseAdd("r 2cf8bf01aa", &s));
   EXPECT_NE(nullptr, flowParseAdd("c 43 throttle", &s));
   EXPECT_NE(nullptr, flowParseAdd("c 43 throttle 0", &s));
   EXPECT_NE(nullptr, flowParseAdd("c 43 block dry", &s));
@@ -337,6 +384,34 @@ TEST(FlowParse, ResolveExpiry) {
 }
 
 // ── replies ──────────────────────────────────────────────────────────────────
+
+TEST(FlowTable, TwentyFourFillAndTwentyFifthRefused) {
+  FlowTable t;
+  for (int i = 0; i < 24; i++) {
+    FlowRule r = R('r', "000000");   // 3 B r rules, 24 different sources
+    r.key[0] = (uint8_t)(0x30 + i);
+    ASSERT_EQ(FLOW_OK, t.add(r, 0)) << i;
+  }
+  ASSERT_EQ(24, t.n);
+  FlowRule x = R('r', "000000"); x.key[0] = 0x7f;
+  EXPECT_EQ(FLOW_FULL, t.add(x, 0));
+  EXPECT_EQ(24, t.n);
+  // the verdict bitmask must reach slot 23: every rule can still match and be charged
+  uint8_t hop[] = {0, 0};
+  for (int i = 0; i < 24; i++) {
+    uint8_t pl[] = {0x01, (uint8_t)(0x30 + i)};
+    EXPECT_TRUE(t.verdict(pkt(FLOW_PKT_ADDR, pl, 2, hop, 2, 1), 0, false)) << i;
+  }
+  for (int i = 0; i < 24; i++) EXPECT_EQ(1u, t.e[i].dropped) << i;
+  // a throttle rule in slot 23 (past bit 16) must arm its window
+  FlowTable u;
+  for (int i = 0; i < 23; i++) { FlowRule r = R('c', "00", FLOW_DRY); r.key[0] = (uint8_t)i; u.add(r, 0); }
+  u.add(R('r', "300000", FLOW_THROTTLE, 60), 0);
+  ASSERT_EQ(24, u.n);
+  uint8_t pl[] = {0x01, 0x30};
+  EXPECT_FALSE(u.verdict(pkt(FLOW_PKT_ADDR, pl, 2, hop, 2, 1), 0, false));    // passes, arms the window
+  EXPECT_TRUE(u.verdict(pkt(FLOW_PKT_ADDR, pl, 2, hop, 2, 1), 1000, false));  // window closed
+}
 
 TEST(FlowReply, SummaryShape) {
   FlowTable t; t.add(R('c', "43", FLOW_BLOCK, 0, true), 0); t.add(R('c', "44"), 0);

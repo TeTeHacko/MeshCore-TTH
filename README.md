@@ -46,9 +46,9 @@ vypnuté, dokud je nezapnete.
   a `#hashtag` kanály), přestane přeposílat zprávy uvedených jmen odesílatelů
   (`filter add <name>`, `filter del <name>`, `filter list`). Jméno se dá podvrhnout: je to brzda na utrženého
   bota, ne bezpečnost.
-* **Pravidla blokace přeposílání – `filter flow`** (max 16, jen flood, příjem
+* **Pravidla blokace přeposílání – `filter flow`** (max 24, jen flood, příjem
   se nemění, jen přeposílání, bez klíče, takže funguje i na soukromých
-  kanálech): druh `c` bajt kanálu, `r` cíl+zdroj (volitelně + první hop), `n`
+  kanálech): druh `c` bajt kanálu, `r` cíl+zdroj (volitelně + první hop) nebo zdroj+první hop (3 B, libovolný cíl), `n`
   cíl ANON_REQ (login flood), `a` prefix klíče z advertu, `p` repeater v cestě
   (2–4 bajty; jednobajtové hopy se nikdy neshodují). Každé pravidlo má režim
   (`block`, `throttle <s>` = jeden paket za `s` sekund, `dry` = jen počítá),
@@ -398,9 +398,9 @@ off until you turn them on.
   `#hashtag` channels), stop forwarding messages of listed sender names
   (`filter add <name>`, `filter del <name>`, `filter list`). Names are spoofable: it contains a runaway bot,
   it is not security.
-* **Forward-deny rules -- `filter flow`** (max 16, floods only; reception
+* **Forward-deny rules -- `filter flow`** (max 24, floods only; reception
   is unaffected, only forwarding; keyless, so private channels too): kind `c`
-  channel byte, `r` dest+src (optionally + first hop), `n` ANON_REQ dest (login
+  channel byte, `r` dest+src (optionally + first hop) or src+first hop (3 B, any destination), `n` ANON_REQ dest (login
   flood), `a` advert pubkey prefix, `p` relay in the path (2-4 bytes; 1-byte
   hops never match). Each rule has a mode (`block`, `throttle <s>` = one packet
   per `s` seconds, `dry` = count only), its own counters, an `auto` flag and an
