@@ -239,16 +239,38 @@ def round1000(x: float) -> int:
     return int(x * 1000.0 + 0.5)
 
 
+def region_name(s) -> bytes:
+    """Canonical region name: one leading '#' dropped, "*" (the root) / None = empty, <= 31 B."""
+    if not s:
+        return b""
+    if s[0] == "#":
+        s = s[1:]
+    return b"" if s == "*" else s.encode()[:31]
+
+
+def regions_canonical(home, regions) -> bytes:
+    """home name, count, then each region (name, parent, flood) sorted by (name, parent) bytes.
+    Inventory: mc_region_home (default "*") and mc_regions {name, parent (default "*"), flood (default true)}."""
+    ent = sorted((region_name(r["name"]), region_name(r.get("parent")), 1 if r.get("flood", True) else 0)
+                 for r in regions)
+    ln = lambda b: bytes([len(b)]) + b  # noqa: E731
+    out = ln(region_name(home)) + bytes([len(ent)])
+    for n, par, fl in ent:
+        out += ln(n) + ln(par) + bytes([fl])
+    return out
+
+
 def prefs_canonical(p) -> bytes:
     name = p["name"].encode()[:31]
     u32 = lambda v: v.to_bytes(4, "big")  # noqa: E731
-    return (bytes([1]) + u32(round1000(p["freq_mhz"])) + u32(round1000(p["bw_khz"]))
+    return (bytes([2]) + u32(round1000(p["freq_mhz"])) + u32(round1000(p["bw_khz"]))
             + bytes([p["sf"], p["cr"], p["tx_dbm"] & 0xFF, len(name)]) + name
             + bytes([p["advert_interval"], p["flood_advert_interval"], p["flood_max"],
                      p["flood_max_unscoped"], p["flood_max_advert"], p["path_hash_mode"],
                      p["disable_fwd"], p["powersaving"], p["rx_boosted_gain"], p["rxps_enabled"]])
             + u32(p["rxps_rx_us"]) + u32(p["rxps_sleep_us"])
-            + bytes([p["rxps_level"], p["rxps_preamble"], p["bridge_enabled"]]))
+            + bytes([p["rxps_level"], p["rxps_preamble"], p["bridge_enabled"]])
+            + regions_canonical(p.get("home", "*"), p.get("regions", [])))
 
 
 PREFS_CASES = [
@@ -256,12 +278,23 @@ PREFS_CASES = [
                          advert_interval=0, flood_advert_interval=0, flood_max=8, flood_max_unscoped=0,
                          flood_max_advert=3, path_hash_mode=1, disable_fwd=0, powersaving=1, rx_boosted_gain=1,
                          rxps_enabled=0, rxps_rx_us=0, rxps_sleep_us=0, rxps_level=0, rxps_preamble=0,
-                         bridge_enabled=0)),
+                         bridge_enabled=0, home="cz-ulk",
+                         regions=[dict(name="cz"), dict(name="cz-ulk", parent="cz"),
+                                  dict(name="cz-sudety", parent="cz"), dict(name="cs")])),
+    # same map as cz_repeater, other insertion order and spelling (#, parent "*"): same canonical bytes
+    ("cz_repeater_reordered", dict(freq_mhz=869.432, bw_khz=62.5, sf=8, cr=8, tx_dbm=22, name="mast-three",
+                                   advert_interval=0, flood_advert_interval=0, flood_max=8, flood_max_unscoped=0,
+                                   flood_max_advert=3, path_hash_mode=1, disable_fwd=0, powersaving=1,
+                                   rx_boosted_gain=1, rxps_enabled=0, rxps_rx_us=0, rxps_sleep_us=0, rxps_level=0,
+                                   rxps_preamble=0, bridge_enabled=0, home="#cz-ulk",
+                                   regions=[dict(name="cs", parent="*"), dict(name="cz-sudety", parent="cz"),
+                                            dict(name="cz-ulk", parent="#cz"), dict(name="#cz")])),
     ("rxps_node", dict(freq_mhz=869.432, bw_khz=62.5, sf=8, cr=8, tx_dbm=-9, name="x1-češ",
                        advert_interval=120, flood_advert_interval=12, flood_max=64, flood_max_unscoped=64,
                        flood_max_advert=64, path_hash_mode=2, disable_fwd=1, powersaving=0, rx_boosted_gain=0,
                        rxps_enabled=1, rxps_rx_us=7500, rxps_sleep_us=30000, rxps_level=2, rxps_preamble=16,
-                       bridge_enabled=1)),
+                       bridge_enabled=1, home="*",
+                       regions=[dict(name="cz"), dict(name="cz-kvk", parent="cz", flood=False)])),
 ]
 
 # ---- cases -----------------------------------------------------------------

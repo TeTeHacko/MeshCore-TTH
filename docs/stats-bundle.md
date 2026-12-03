@@ -152,7 +152,7 @@ prefs that Ansible manages. All integers big-endian.
 
 | # | bytes | field | encoding |
 |---|---|---|---|
-| 1 | 1 | serialization version | `1` |
+| 1 | 1 | serialization version | `2` (since regions; `1` had none) |
 | 2 | 4 | radio frequency | MHz x 1000 rounded: `round(869.432 * 1000)` = 869432 |
 | 3 | 4 | bandwidth | kHz x 1000 rounded (62.5 -> 62500) |
 | 4 | 1 | `sf` | |
@@ -174,16 +174,65 @@ prefs that Ansible manages. All integers big-endian.
 | 20 | 1 | `rxps` level | |
 | 21 | 1 | `rxps` preamble | |
 | 22 | 1 | bridge | `bridge.enabled` 0 / 1 |
+| 23 | 1 + n | home region | name, see "Regions" below (empty = none) |
+| 24 | 1 | region count | `N`, number of regions (the root `*` is not counted) |
+| 25.. | N x (1 + n, 1 + m, 1) | regions | `name`, `parent`, `flood`, sorted, see below |
+
+### Regions (rows 23-25)
+
+Appended after the bridge byte, so the CRC of a node and of the inventory can
+be compared without any RF traffic. Everything is **length-prefixed UTF-8**
+(1 length byte, then the bytes, like the node name):
+
+```
+home_name   N   { name  parent  flood }  x N
+```
+
+* **Name** (`home`, `name`, `parent`): one leading `#` dropped (the CLI and
+  `meshcore_region` ignore it too), at most 31 bytes; the root `*`, an unset
+  value and "no parent" are all the **empty** string (length byte 0).
+* **home_name**: the home region (`region home`); empty when there is none
+  (stored home id 0, which the CLI shows as `*`).
+* **N**: one byte, the number of regions.
+* **Region**: `name`, `parent` (the name of the parent; empty = child of the
+  root), `flood` (1 byte: 1 = flood allowed, 0 = denied, `region allowf` /
+  `region denyf`).
+* **Order**: sorted by **bytes** of `name` (memcmp, a shorter prefix first), then
+  of `parent`. Insertion order, internal ids, and the order of `region` output
+  do not matter. A parent id that no region has (a corrupt map) is written as
+  the name `?`, which no real region can have, so it shows up as drift.
+
+Not in it: the root's own flood flag, the default flood scope
+(`region default`; the module sets it only when `mc_default_scope` is given,
+so the inventory does not always have a value), internal ids. The CRC reads the
+**live** map, so a `region` change that was not yet saved (`region save`) is
+already in it; after a reboot it is gone again.
+
+**From the inventory alone** (role `repeater-state`, module `meshcore_region`):
+
+| inventory | in the serialization |
+|---|---|
+| `mc_region_home` (default `"*"` when absent) | `home_name`; `"*"` -> empty |
+| `mc_regions` list | one region per item; `N` = its length |
+| item `name` | `name`, without `#` |
+| item `parent` (default `"*"`) | `parent`; `"*"` -> empty |
+| item `flood` (default `true`) | `flood` 1 / 0 |
+
+Example, `mc_regions: [{name: cz}, {name: cz-ulk, parent: cz}, {name: cz-sudety,
+parent: cz}, {name: cs}]` with `mc_region_home: cz-ulk` gives (hex)
+`06 637a2d756c6b | 04 | 02 6373 00 01 | 02 637a 00 01 | 09 637a2d7375646574
+79 02 637a 01 | 06 637a2d756c6b 02 637a 01` (spaces and bars only for reading);
+the whole serialization has CRC `D5FD` (vector `cz_repeater`, and the same
+map in another order, `cz_repeater_reordered`). `regions_canonical()` in the
+Python reference is the whole recipe: lift it as it is.
 
 Reference: `prefs_canonical()` in `test/vectors/gen_stats_bundle_vectors.py`;
-test vectors (canonical bytes and CRC for two nodes) in
+test vectors (canonical bytes and CRC for three nodes, one with a denied-flood region) in
 `test/vectors/stats_bundle_vectors.json`.
 
 **Not in it:** the `filter flow` rules (they have `rules_auto` /
 `rules_static`), `filter` age and dry-run, FairnessLimiter caps, passwords,
-guest and ACL entries, regions (the region map is persisted in its own file, not
-in the prefs -- extending the CRC to it needs a canonical order of the map; open),
-the adaptive battery thresholds (`pwr.*`, their own files) and GPS settings.
+guest and ACL entries, the adaptive battery thresholds (`pwr.*`, their own files) and GPS settings.
 Adding a field means a new serialization version byte (and a new vector).
 
 ## Sizes

@@ -231,23 +231,60 @@ TEST(StatsBundle, RuleChangeMovesSlots) {
   EXPECT_EQ('c', b.rule[1].kind); EXPECT_EQ(1, b.rule[1].slot);
 }
 
+static const StatsRegion RG_CZ[] = {{"cz", "", 1}, {"cz-ulk", "cz", 1}, {"cz-sudety", "cz", 1}, {"cs", "*", 1}};
+// the same map, other insertion order and spelling ('#', parent "*")
+static const StatsRegion RG_CZ_ALT[] = {{"cs", "*", 1}, {"cz-sudety", "#cz", 1}, {"cz-ulk", "cz", 1}, {"#cz", NULL, 1}};
+
 static StatsPrefs P1() {
   StatsPrefs p;
   memset(&p, 0, sizeof(p));
   p.freq_mhz = 869.432f; p.bw_khz = 62.5f; p.sf = 8; p.cr = 8; p.tx_dbm = 22; p.name = "mast-three";
   p.flood_max = 8; p.flood_max_advert = 3; p.path_hash_mode = 1; p.powersaving = 1; p.rx_boosted_gain = 1;
+  p.home = "cz-ulk"; p.regions = RG_CZ; p.n_regions = 4;
   return p;
 }
 
+// Expected values: test/vectors/stats_bundle_vectors.json ("prefs") and the
+// reference prefs_canonical() in gen_stats_bundle_vectors.py.
 TEST(StatsPrefsCrc, MatchesPythonReference) {
-  EXPECT_EQ(0x8A04, sbPrefsCrc(P1()));
+  EXPECT_EQ(0xD5FD, sbPrefsCrc(P1()));
   StatsPrefs q;
   memset(&q, 0, sizeof(q));
   q.freq_mhz = 869.432f; q.bw_khz = 62.5f; q.sf = 8; q.cr = 8; q.tx_dbm = -9; q.name = "x1-\xc4\x8d" "e" "\xc5\xa1";
   q.advert_interval = 120; q.flood_advert_interval = 12; q.flood_max = 64; q.flood_max_unscoped = 64;
   q.flood_max_advert = 64; q.path_hash_mode = 2; q.disable_fwd = 1; q.rxps_enabled = 1; q.rxps_rx_us = 7500;
   q.rxps_sleep_us = 30000; q.rxps_level = 2; q.rxps_preamble = 16; q.bridge_enabled = 1;
-  EXPECT_EQ(0xADE6, sbPrefsCrc(q));
+  static const StatsRegion rq[] = {{"cz", "", 1}, {"cz-kvk", "cz", 0}};
+  q.home = "*"; q.regions = rq; q.n_regions = 2;
+  EXPECT_EQ(0xDC8C, sbPrefsCrc(q));
+}
+
+TEST(StatsPrefsCrc, RegionsAreOrderIndependent) {
+  StatsPrefs p = P1(), q = P1();
+  q.home = "#cz-ulk"; q.regions = RG_CZ_ALT;
+  EXPECT_EQ(sbPrefsCrc(p), sbPrefsCrc(q));
+  EXPECT_EQ(0xD5FD, sbPrefsCrc(q));
+}
+
+TEST(StatsPrefsCrc, RegionsMatter) {
+  StatsPrefs p = P1();
+  p.home = "*"; p.regions = NULL; p.n_regions = 0;
+  EXPECT_EQ(0x0B49, sbPrefsCrc(p));               // no map, no home
+  p.home = NULL;
+  EXPECT_EQ(0x0B49, sbPrefsCrc(p));               // NULL home = "*" = none
+  static const StatsRegion two[] = {{"cz-ulk", "cz", 1}, {"cz", "*", 1}};
+  p.home = "cz-ulk"; p.regions = two; p.n_regions = 2;
+  EXPECT_EQ(0x7A3A, sbPrefsCrc(p));
+  static const StatsRegion denied[] = {{"cz-ulk", "cz", 0}, {"cz", "*", 1}};
+  p.regions = denied;
+  EXPECT_EQ(0x6A1B, sbPrefsCrc(p));               // flood allow/deny is covered
+  uint16_t base = sbPrefsCrc(P1());
+  p = P1(); p.home = "cz"; EXPECT_NE(base, sbPrefsCrc(p));
+  p = P1(); p.n_regions = 3; EXPECT_NE(base, sbPrefsCrc(p));
+  static const StatsRegion moved[] = {{"cz", "", 1}, {"cz-ulk", "cz", 1}, {"cz-sudety", "cs", 1}, {"cs", "*", 1}};
+  p = P1(); p.regions = moved; EXPECT_NE(base, sbPrefsCrc(p));
+  static const StatsRegion orphan[] = {{"cz", "", 1}, {"cz-ulk", "cz", 1}, {"cz-sudety", "?", 1}, {"cs", "*", 1}};
+  p = P1(); p.regions = orphan; EXPECT_NE(base, sbPrefsCrc(p));
 }
 
 TEST(StatsPrefsCrc, EveryFieldMatters) {

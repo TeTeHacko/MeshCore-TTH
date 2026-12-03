@@ -305,6 +305,12 @@ inline bool sbDecode(const uint8_t* b, int len, StatsBundleOut* o) {
 // -- prefs CRC --------------------------------------------------------------
 // CRC-16/CCITT-FALSE over the canonical serialization (docs/stats-bundle.md).
 
+struct StatsRegion {
+  const char* name;
+  const char* parent;
+  uint8_t flood;      // 1 = flood allowed, 0 = denied
+};
+
 struct StatsPrefs {
   float freq_mhz, bw_khz;
   uint8_t sf, cr;
@@ -315,15 +321,52 @@ struct StatsPrefs {
   uint8_t rxps_enabled, rxps_level, rxps_preamble;
   uint32_t rxps_rx_us, rxps_sleep_us;
   uint8_t bridge_enabled;
+  // regions (serialization v2): home region name ("*" / "" / NULL = none) and
+  // the whole map; parent "" = child of the root, "?" = parent id not found
+  const char* home;
+  const struct StatsRegion* regions;
+  uint8_t n_regions;
 };
 
 inline uint32_t sbRound1000(float x) { double d = (double)x * 1000.0; return (uint32_t)(d + 0.5); }
+
+// Region names in the canonical form: one leading '#' dropped, "*" (the root)
+// and NULL = empty, at most 31 bytes.
+struct SbName { const uint8_t* p; uint8_t n; };
+inline SbName sbCanonName(const char* s) {
+  SbName r = { (const uint8_t*)"", 0 };
+  if (!s) return r;
+  if (*s == '#') s++;
+  if (s[0] == '*' && s[1] == 0) return r;
+  size_t n = 0;
+  while (n < 31 && s[n]) n++;
+  r.p = (const uint8_t*)s; r.n = (uint8_t)n;
+  return r;
+}
+inline uint16_t sbCrcName(uint16_t crc, const SbName& a) {
+  crc = flowCrc16(crc, &a.n, 1);
+  return a.n ? flowCrc16(crc, a.p, a.n) : crc;
+}
+// bytewise (name, then parent), as Python's sorted() on bytes
+inline int sbRegionCmp(const StatsRegion& a, const StatsRegion& b) {
+  SbName x = sbCanonName(a.name), y = sbCanonName(b.name);
+  for (int k = 0; k < 2; k++) {
+    uint8_t m = x.n < y.n ? x.n : y.n;
+    int c = m ? memcmp(x.p, y.p, m) : 0;
+    if (c) return c;
+    if (x.n != y.n) return x.n < y.n ? -1 : 1;
+    x = sbCanonName(a.parent); y = sbCanonName(b.parent);
+  }
+  return 0;
+}
+
+#define SB_REGIONS_MAX 255
 
 inline uint16_t sbPrefsCrc(const StatsPrefs& p) {
   uint8_t b[96];
   int n = 0;
   uint32_t f = sbRound1000(p.freq_mhz), w = sbRound1000(p.bw_khz);
-  b[n++] = 1;   // serialization version
+  b[n++] = 2;   // serialization version
   for (int i = 3; i >= 0; i--) b[n++] = (uint8_t)(f >> (8 * i));
   for (int i = 3; i >= 0; i--) b[n++] = (uint8_t)(w >> (8 * i));
   b[n++] = p.sf; b[n++] = p.cr; b[n++] = (uint8_t)p.tx_dbm;
@@ -340,5 +383,24 @@ inline uint16_t sbPrefsCrc(const StatsPrefs& p) {
   for (int i = 3; i >= 0; i--) b[n++] = (uint8_t)(p.rxps_sleep_us >> (8 * i));
   b[n++] = p.rxps_level; b[n++] = p.rxps_preamble;
   b[n++] = p.bridge_enabled;
-  return flowCrc16(0xFFFF, b, (size_t)n);
+  uint16_t crc = flowCrc16(0xFFFF, b, (size_t)n);
+  // regions: home, count, then every region ordered by (name, parent)
+  crc = sbCrcName(crc, sbCanonName(p.home));
+  uint8_t cnt = p.n_regions > SB_REGIONS_MAX ? SB_REGIONS_MAX : p.n_regions;
+  if (!p.regions) cnt = 0;
+  crc = flowCrc16(crc, &cnt, 1);
+  uint8_t idx[SB_REGIONS_MAX];
+  for (uint8_t i = 0; i < cnt; i++) {   // insertion sort of the indices
+    uint8_t j = i;
+    while (j > 0 && sbRegionCmp(p.regions[idx[j - 1]], p.regions[i]) > 0) { idx[j] = idx[j - 1]; j--; }
+    idx[j] = i;
+  }
+  for (uint8_t i = 0; i < cnt; i++) {
+    const StatsRegion& r = p.regions[idx[i]];
+    crc = sbCrcName(crc, sbCanonName(r.name));
+    crc = sbCrcName(crc, sbCanonName(r.parent));
+    uint8_t fl = r.flood ? 1 : 0;
+    crc = flowCrc16(crc, &fl, 1);
+  }
+  return crc;
 }

@@ -1334,8 +1334,8 @@
  },
  "prefs": [
   {
-   "canonical": "01000d44380000f424080816077474682d6c746d000008000301000101000000000000000000000000",
-   "crc16": "8A04",
+   "canonical": "02000d44380000f424080816077474682d6c746d00000800030100010100000000000000000000000006637a2d756c6b04026373000102637a000109637a2d73756465747902637a0106637a2d756c6b02637a01",
+   "crc16": "D5FD",
    "name": "cz_repeater",
    "prefs": {
     "advert_interval": 0,
@@ -1348,9 +1348,26 @@
     "flood_max_advert": 3,
     "flood_max_unscoped": 0,
     "freq_mhz": 869.432,
+    "home": "cz-ulk",
     "name": "mast-three",
     "path_hash_mode": 1,
     "powersaving": 1,
+    "regions": [
+     {
+      "name": "cz"
+     },
+     {
+      "name": "cz-ulk",
+      "parent": "cz"
+     },
+     {
+      "name": "cz-sudety",
+      "parent": "cz"
+     },
+     {
+      "name": "cs"
+     }
+    ],
     "rx_boosted_gain": 1,
     "rxps_enabled": 0,
     "rxps_level": 0,
@@ -1362,8 +1379,54 @@
    }
   },
   {
-   "canonical": "01000d44380000f4240808f70878312dc48d65c5a1780c404040020100000100001d4c00007530021001",
-   "crc16": "ADE6",
+   "canonical": "02000d44380000f424080816077474682d6c746d00000800030100010100000000000000000000000006637a2d756c6b04026373000102637a000109637a2d73756465747902637a0106637a2d756c6b02637a01",
+   "crc16": "D5FD",
+   "name": "cz_repeater_reordered",
+   "prefs": {
+    "advert_interval": 0,
+    "bridge_enabled": 0,
+    "bw_khz": 62.5,
+    "cr": 8,
+    "disable_fwd": 0,
+    "flood_advert_interval": 0,
+    "flood_max": 8,
+    "flood_max_advert": 3,
+    "flood_max_unscoped": 0,
+    "freq_mhz": 869.432,
+    "home": "#cz-ulk",
+    "name": "mast-three",
+    "path_hash_mode": 1,
+    "powersaving": 1,
+    "regions": [
+     {
+      "name": "cs",
+      "parent": "*"
+     },
+     {
+      "name": "cz-sudety",
+      "parent": "cz"
+     },
+     {
+      "name": "cz-ulk",
+      "parent": "#cz"
+     },
+     {
+      "name": "#cz"
+     }
+    ],
+    "rx_boosted_gain": 1,
+    "rxps_enabled": 0,
+    "rxps_level": 0,
+    "rxps_preamble": 0,
+    "rxps_rx_us": 0,
+    "rxps_sleep_us": 0,
+    "sf": 8,
+    "tx_dbm": 22
+   }
+  },
+  {
+   "canonical": "02000d44380000f4240808f70878312dc48d65c5a1780c404040020100000100001d4c00007530021001000202637a000106637a2d6b766b02637a00",
+   "crc16": "DC8C",
    "name": "rxps_node",
    "prefs": {
     "advert_interval": 120,
@@ -1376,9 +1439,20 @@
     "flood_max_advert": 64,
     "flood_max_unscoped": 64,
     "freq_mhz": 869.432,
+    "home": "*",
     "name": "x1-\u010de\u0161",
     "path_hash_mode": 2,
     "powersaving": 0,
+    "regions": [
+     {
+      "name": "cz"
+     },
+     {
+      "flood": false,
+      "name": "cz-kvk",
+      "parent": "cz"
+     }
+    ],
     "rx_boosted_gain": 0,
     "rxps_enabled": 1,
     "rxps_level": 2,
