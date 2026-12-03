@@ -57,6 +57,10 @@ vypnuté, dokud je nezapnete.
   (`filter flow list [page]`), `add|del|clear` vrací `crc16` pravidel zvlášť
   pro `auto` a statická. `filter hash add <hex> [secs]` a `filter path add <hex>`
   zůstávají jako aliasy. Popis: [docs/tth-commands.md](docs/tth-commands.md).
+* **Statistiky jedním dotazem** – binární požadavek `0xF1` vrátí stav, telemetrii,
+  čítače `fairness` a `filter flow`, kontrolní součty pravidel a konfigurace
+  (`prefs_crc16`, vč. regionů) v jedné odpovědi do 150 B; víc pravidel se
+  stránkuje. Šetří airtime sběru metrik. Formát: [docs/stats-bundle.md](docs/stats-bundle.md).
 * **Limit stáří zprávy** – `filter age <minutes>` / `filter age off` (volitelné, 1–10080 min):
   nepřeposílá skupinové zprávy na dešifrovaných kanálech, jejichž čas od
   odesílatele je starší; bez nastavených hodin repeateru neplatí. Posuzuje
@@ -174,6 +178,16 @@ Repeater navíc:
   lavici ušetřil ~2,3 mA bez ztráty paketů ([docs/power.md](docs/power.md)),
   na ostrém meshi ale jeden náš stožár ztratil 16 % příjmu – zapínat s rozmyslem. Jen
   SX1262, ne LR1110 (T1000-E).
+* Opravy RX duty cycle: `set radio.rxps off` přepne rádio zpět okamžitě i ve
+  stavu, kdy se dřív zaseklo, a příjem po kalibraci šumu se znovu nastartuje –
+  stožár s rxps tak nepřestane vysílat.
+* Hlavní smyčka na nRF52 (`powersaving on`) spí bez pravidelného tiku místo
+  ~1000 probuzení za sekundu; na XIAO −0,35 mA ([docs/power.md](docs/power.md)).
+  Přijatý paket ji probudí hned.
+* Adaptivní úspora podle baterie (výchozí vypnutá): `set pwr.rxgain <mV> [mV]`
+  vypne zesílení příjmu a `set pwr.rxps <mV> [mV]` zapne `rxps balanced`, když
+  napětí klesne pod práh, a vrátí je nad horní mezí; `get pwr` ukáže stav.
+  Napájení z USB a nesmyslné čtení baterie (deska bez článku) se ignorují.
 * Podpěťová pojistka při startu (`PWRMGT_VOLTAGE_BOOTLOCK`) je na nRF52
   **vypnutá**, stejně jako v upstreamu od v1.18.0
   ([#2377](https://github.com/meshcore-dev/MeshCore/pull/2377)): pevný práh
@@ -409,6 +423,11 @@ off until you turn them on.
   `add|del|clear` reply with a `crc16` of the rules, auto and static sets
   separately. `filter hash add <hex> [secs]` and `filter path add <hex>` remain
   as aliases. Details: [docs/tth-commands.md](docs/tth-commands.md).
+* **Statistics in one request** -- the binary request `0xF1` returns status,
+  telemetry, the `fairness` and `filter flow` counters and checksums of the rules
+  and of the configuration (`prefs_crc16`, regions included) in one reply of at
+  most 150 B; more rules go to further pages. Saves the airtime of metrics
+  collection. Format: [docs/stats-bundle.md](docs/stats-bundle.md).
 * **Message age limit** -- `filter age <minutes>` / `filter age off` (opt-in, 1-10080 min): do not
   forward group texts on the decrypted channels whose sender timestamp is
   older; inactive while the repeater clock is unset. It judges the sender's
@@ -527,6 +546,17 @@ The repeater also has:
   ([docs/power.md](docs/power.md)), but on the live mesh one of our masts lost
   16 % of its reception -- switch it on with care. SX1262 only, not the LR1110
   (T1000-E).
+* RX duty cycle fixes: `set radio.rxps off` takes effect at once even in the
+  state that used to stall, and reception is re-armed after the noise-floor
+  calibration -- a mast running rxps no longer stops transmitting.
+* The nRF52 main loop (`powersaving on`) sleeps tickless instead of waking
+  ~1000 times a second; -0.35 mA on a XIAO ([docs/power.md](docs/power.md)).
+  A received packet wakes it at once.
+* Adaptive battery power saving (off by default): `set pwr.rxgain <mV> [mV]`
+  switches the RX boost off and `set pwr.rxps <mV> [mV]` switches `rxps
+  balanced` on when the cell drops below the threshold, and back above the
+  upper one; `get pwr` shows the state. USB power and implausible readings (a
+  board without a cell) are ignored.
 * The nRF52 boot undervoltage lock (`PWRMGT_VOLTAGE_BOOTLOCK`) is **off**,
   as in upstream since v1.18.0
   ([#2377](https://github.com/meshcore-dev/MeshCore/pull/2377)): its fixed

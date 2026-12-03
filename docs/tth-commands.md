@@ -347,6 +347,8 @@ The ones that change what a node does; set in `platformio.ini` /
 | `LOGIN_FAIL_MAX`, `LOGIN_FAIL_SECS` | `4`, `180` (s) | after that many wrong passwords in the window no password is checked until it ends (an admin already in the ACL always gets in) |
 | `NRF52_POWER_MANAGEMENT`, `PWRMGT_RUNTIME` | upstream: off; on in `SenseCap_Solar_repeater` (the masts) | boot protection, and with `PWRMGT_RUNTIME` the runtime `pwr.bootlock` / `pwr.cutoff` above |
 | `PWRMGT_BOOTLOCK_DEFAULT`, `PWRMGT_CUTOFF_DEFAULT` | `PWRMGT_VOLTAGE_BOOTLOCK` (SenseCAP 3300), `0` (mV) | thresholds for a node without `/pwr_guard` |
+| `NRF52_TICKLESS_MAX_MS` | `50` (ms) | nRF52 with `powersaving on`: the longest the main loop blocks between wake-ups (the DIO1 interrupt wakes it at once); `0` = the old `sd_app_evt_wait()` loop that wakes with every 1024 Hz tick. See [power.md](power.md) |
+| `BENCH_BATT_OVERRIDE` | unset | bench only: `bench batt <mV|off|poll>` overrides the battery reading of the adaptive power saving (`pwr.rxgain` / `pwr.rxps`; not `pwr.cutoff`) |
 | `PWR_DUTY_INSTRUMENT` | unset | bench only, nRF52: every ~10 s a `PWRDUTY` line on the USB console with the time the MCU was awake and asleep, its wakes, and the CPU time spent on received packets. See [power.md](power.md#cpu-time-per-received-packet-pwr_duty_instrument) |
 
 Prefs saved on the node override the build defaults: a reflash keeps what a
