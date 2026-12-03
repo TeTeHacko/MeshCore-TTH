@@ -143,9 +143,10 @@ Repeater navíc:
   [tth-pub/Adafruit_nRF52_Arduino](https://git.rfa.cz/tth-pub/Adafruit_nRF52_Arduino)
   (meshcore-dev + tahle oprava).
 * **Zaseknutá I2C sběrnice už uzel nezamrazí.** Když čidlo drží linku dole,
-  `Wire` dřív čekal navždy. Teď po 100 ms vrátí chybu (ne falešné „zařízení
-  odpovědělo“) a sběrnici obnoví, takže čidla po uvolnění zase odpovídají bez
-  restartu. Adafruit PR #873 a naše oprava, ověřeno na XIAO se SCL na GND.
+  `Wire` dřív čekal navždy. Teď vrátí chybu (probe po 100 ms, čtení do ~0,3 s;
+  ne falešné „zařízení odpovědělo“) a sběrnici obnoví, takže čidla po uvolnění zase odpovídají bez
+  restartu. Adafruit PR #873, který převzal i naši opravu; ověřeno na XIAO se
+  SCL na GND.
 * RSSI každého paketu se zaznamená při příjmu; `ContactInfo` se před
   částečným vyplněním vynuluje.
 
@@ -481,10 +482,10 @@ The repeater also has:
   fork [tth-pub/Adafruit_nRF52_Arduino](https://git.rfa.cz/tth-pub/Adafruit_nRF52_Arduino)
   (meshcore-dev + this fix).
 * **A stuck I2C bus no longer freezes the node.** With a sensor holding a line
-  low, `Wire` used to wait forever. Now it returns an error after 100 ms (not
-  a false "device ACKed") and resets the bus, so the sensors answer again once
-  it is released, without a reboot. Adafruit PR #873 plus our fix, tested on a
-  XIAO with SCL tied to GND.
+  low, `Wire` used to wait forever. Now it returns an error (a probe after
+  100 ms, a read within ~0.3 s; not a false "device ACKed") and resets the bus, so the sensors answer again once
+  it is released, without a reboot. Adafruit PR #873, which took our fix in
+  too; tested on a XIAO with SCL tied to GND.
 * Per-packet RSSI captured at RX; `ContactInfo` zeroed before a partial fill.
 
 ### Power, clock, GPS
