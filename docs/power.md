@@ -227,7 +227,18 @@ admin over the mesh:
 |---|---|---|
 | `set pwr.bootlock <mV>` | 3300 mV (`variant.h`) | 3000..4200 or `off`; at boot, below it the node goes to SYSTEMOFF and the LPCOMP wakes it when the battery recovers |
 | `set pwr.cutoff <mV>` | off | 3000..4200 or `off`; while running, three readings in a row (one a minute) below it switch the node off into the same SYSTEMOFF |
-| `get pwr` | | both, the battery now and at boot, USB, the reason of the last switch-off |
+| `set pwr.rxgain <lo> [hi]\|off` | off | all boards: below `lo` mV (3 readings, 1/min) disables RX boosted gain (−0.48 mA); at `hi` mV (default `lo + 150`, min gap 50 mV) restores user's `radio.rxgain` |
+| `set pwr.rxps <lo> [hi]\|off` | off | all boards with `WITH_RX_POWERSAVING`: below `lo` mV enables RXPS `balanced` (−1.9 mA); at `hi` mV restores continuous RX (ignored if `radio.rxps` is enabled manually) |
+| `get pwr` | | thresholds, adaptive save state, battery now (and on `PWRMGT_RUNTIME`: bootlock, cutoff, boot voltage, last off) |
+
+Adaptive power-saving thresholds live in `/pwr_save` (separate from `/pwr_guard`
+and prefs) and never overwrite the user's `radio.rxgain` or `radio.rxps` prefs
+(`get radio.rxgain` reports `> on (effective: off)` while throttled, and
+`get radio.rxps` shows `effective=armed`). Readings under 2500 mV (ADC glitch or
+a bench board powered on 3V3 with no cell, ~120–150 mV on XIAO) are ignored, and
+USB power immediately releases both stages. For bench testing without a supply on
+BAT pads, builds with `-D BENCH_BATT_OVERRIDE` expose local-only
+`bench batt <mV|off|poll>`. Host tests: `test/test_battery_power_save`.
 
 The cutoff must stay below the bootlock -- a node switched off at the cutoff
 starts again only past the bootlock, which is the hysteresis (e.g. cutoff

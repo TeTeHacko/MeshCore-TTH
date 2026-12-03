@@ -38,6 +38,11 @@ auto lastTxPowerStatus(R& r, int) -> decltype(r.getLastTxPowerStatus()) { return
 template <class R>
 int16_t lastTxPowerStatus(R&, long) { return 0; }
 
+template <class R>
+auto supportsRxBoostedGain(const R& r, int) -> decltype(r.supportsRxBoostedGain()) { return r.supportsRxBoostedGain(); }
+template <class R>
+bool supportsRxBoostedGain(const R&, long) { return false; }
+
 #ifdef MAX_LORA_TX_POWER
 constexpr long TX_POWER_MAX = MAX_LORA_TX_POWER;
 #else
@@ -222,7 +227,13 @@ bool CommonRadioPrefs::handleCommand(const char* command, uint32_t sender_timest
   }
 
   if (strcmp(command, "get radio.rxgain") == 0) {
-    sprintf(reply, "> %s", getRxGain() != 0 ? "on" : "off");
+    bool pref = getRxGain() != 0;
+    bool eff = radio_driver.getRxBoostedGainMode();
+    if (supportsRxBoostedGain(radio_driver, 0) && eff != pref) {
+      sprintf(reply, "> %s (effective: %s)", pref ? "on" : "off", eff ? "on" : "off");
+    } else {
+      sprintf(reply, "> %s", pref ? "on" : "off");
+    }
     return true;
   }
   if (memcmp(command, "set radio.rxgain ", 17) == 0) {
