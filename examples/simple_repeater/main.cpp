@@ -658,6 +658,9 @@ int maintHandleRequest(bool admin, const uint8_t* req, int len, uint8_t* reply, 
   return maint.handleRequest(admin, req, len, reply, reply_max);
 }
 
+// CUSTOM (TeTeHacko): power save stages for the stats bundle (REQ_TYPE_STATS_BUNDLE).
+uint8_t maintPwrSaveFlags() { return maint.pwrSaveFlags(); }
+
 #ifdef RADIO_DIAG
 // CUSTOM (TeTeHacko): `radiostat` / `radiokick` -- see RadioLibWrappers.cpp.
 // On the masts since 2. 11. 2026: mast-three came up deaf after a BLE OTA (recv 0,
