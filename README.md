@@ -185,8 +185,10 @@ Repeater navíc:
 * `simple_sensor`: telemetrie z externí stanice po UART
   (`BudkaLinkSensorManager`, jeden LPP kanál na veličinu), `sensor read`.
 * Senzory, které jinak měří nepřetržitě (INA219, INA226, INA260, INA3221,
-  BMP280), mezi čteními telemetrie spí a měří jen na vyžádání (nápad a první
-  patch pro INA219: Alkel Brostl). Čipy INA se rozlišují podle ID, takže
+  BMP280), mezi čteními telemetrie spí a měří jen na vyžádání; SHTC3 spí už
+  od startu, ne až po prvním čtení. Na lavici bez PR stál INA226 0,34 mA
+  a BMP280 0,42 mA navíc (nápad a první patch pro INA219: Alkel Brostl;
+  upstream PR meshcore-dev/MeshCore#4017). Čipy INA se rozlišují podle ID, takže
   INA226 už se nedetekuje jako INA219. Odpor bočníku (INA219, INA226, INA3221; INA260 ho má uvnitř) se
   nastavuje za běhu a ukládá se: `sensor set ina.shunt <mOhm>`.
 * Companion: `gps duty` přežije reboot, kopie data sestavení má hlídanou
@@ -525,8 +527,10 @@ The repeater also has:
 * `simple_sensor`: telemetry from an external station over UART
   (`BudkaLinkSensorManager`, one LPP channel per meter), `sensor read`.
 * Sensors that would otherwise convert continuously (INA219, INA226, INA260,
-  INA3221, BMP280) sleep between telemetry reads and measure on demand (idea
-  and first INA219 patch: Alkel Brostl). INA chips are told apart by their ID,
+  INA3221, BMP280) sleep between telemetry reads and measure on demand; the
+  SHTC3 sleeps from init, not only after its first read. On the bench the
+  INA226 cost 0.34 mA and the BMP280 0.42 mA without this (idea and first
+  INA219 patch: Alkel Brostl; upstream PR meshcore-dev/MeshCore#4017). INA chips are told apart by their ID,
   so an INA226 is no longer taken for an INA219. The shunt (INA219, INA226,
   INA3221; the INA260 has it inside) is set at runtime and saved:
   `sensor set ina.shunt <mOhm>`.
