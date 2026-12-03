@@ -82,6 +82,15 @@ static Adafruit_BME280 BME280;
 static Adafruit_BMP280 BMP280(TELEM_WIRE);
 #endif
 
+#if ENV_INCLUDE_BMP3XX
+#ifndef TELEM_BMP3XX_ADDRESS
+#define TELEM_BMP3XX_ADDRESS    0x77      // BMP388/BMP390, SDO high (0x76 with SDO to GND)
+#endif
+#define TELEM_BMP3XX_SEALEVELPRESSURE_HPA (1013.25)
+#include <Adafruit_BMP3XX.h>
+static Adafruit_BMP3XX BMP3XX;
+#endif
+
 #if ENV_INCLUDE_SHTC3
 #include <Adafruit_SHTC3.h>
 static Adafruit_SHTC3 SHTC3;
@@ -298,6 +307,29 @@ static void query_bmp280(uint8_t ch, uint8_t, CayenneLPP& lpp) {
   lpp.addTemperature(ch, BMP280.readTemperature());
   lpp.addBarometricPressure(ch, BMP280.readPressure() / 100);
   lpp.addAltitude(ch, BMP280.readAltitude(TELEM_BMP280_SEALEVELPRESSURE_HPA));
+}
+#endif
+
+#if ENV_INCLUDE_BMP3XX
+// CUSTOM (TeTeHacko): BMP388/BMP390. begin_I2C() checks the chip ID (0x50 /
+// 0x60) and leaves the chip asleep; performReading() runs one forced
+// conversion and the chip goes back to sleep on its own, so it costs nothing
+// between telemetry reads (see "Sensors sleep between reads" above).
+static uint8_t init_bmp3xx(TwoWire* wire, uint8_t addr) {
+  if (!BMP3XX.begin_I2C(addr, wire)) return 0;
+  BMP3XX.setTemperatureOversampling(BMP3_OVERSAMPLING_2X);
+  BMP3XX.setPressureOversampling(BMP3_OVERSAMPLING_8X);
+  BMP3XX.setIIRFilterCoeff(BMP3_IIR_FILTER_DISABLE);
+  // The first conversion after init is garbage (x4, 3. 12. 2026: 806 hPa,
+  // then 1011 hPa from the second read on): spend it here, not on a query.
+  BMP3XX.performReading();
+  return 1;
+}
+static void query_bmp3xx(uint8_t ch, uint8_t, CayenneLPP& lpp) {
+  if (!BMP3XX.performReading()) return;
+  lpp.addTemperature(ch, BMP3XX.temperature);
+  lpp.addBarometricPressure(ch, BMP3XX.pressure / 100.0f);
+  lpp.addAltitude(ch, 44330.0f * (1.0f - powf(BMP3XX.pressure / 100.0f / (float)TELEM_BMP3XX_SEALEVELPRESSURE_HPA, 0.1903f)));
 }
 #endif
 
@@ -650,6 +682,10 @@ static const SensorDef SENSOR_TABLE[] = {
 #if ENV_INCLUDE_BMP280
   { TELEM_BMP280_ADDRESS,                       "BMP280",       init_bmp280,      query_bmp280      },
   { TELEM_BOSCH_ALT_ADDR(TELEM_BMP280_ADDRESS), "BMP280",       init_bmp280,      query_bmp280      },
+#endif
+#if ENV_INCLUDE_BMP3XX
+  { TELEM_BMP3XX_ADDRESS,                       "BMP3XX",       init_bmp3xx,      query_bmp3xx      },
+  { TELEM_BOSCH_ALT_ADDR(TELEM_BMP3XX_ADDRESS), "BMP3XX",       init_bmp3xx,      query_bmp3xx      },
 #endif
 #if ENV_INCLUDE_SHTC3
   { 0x70,                  "SHTC3",        init_shtc3,    query_shtc3    },

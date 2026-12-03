@@ -191,6 +191,10 @@ Repeater navíc:
   upstream PR meshcore-dev/MeshCore#4017). Čipy INA se rozlišují podle ID, takže
   INA226 už se nedetekuje jako INA219. Odpor bočníku (INA219, INA226, INA3221; INA260 ho má uvnitř) se
   nastavuje za běhu a ukládá se: `sensor set ina.shunt <mOhm>`.
+* Nové čidlo **BMP388 / BMP390** (tlak, teplota, výška; adresa 0x77, se SDO na GND
+  0x76; `ENV_INCLUDE_BMP3XX`, výchozí adresa `TELEM_BMP3XX_ADDRESS`). Měří jen na
+  vyžádání a mezi čteními spí; první měření po startu, které je u tohoto čipu
+  nesmyslné, se zahodí už při inicializaci.
 * Companion: `gps duty` přežije reboot, kopie data sestavení má hlídanou
   délku. Export privátního klíče, čtení BLE PINu a jeho změna (i přes CLI
   `set pin`) jdou jen přes spárované BLE, ne přes USB, UART ani WiFi/TCP,
@@ -534,6 +538,10 @@ The repeater also has:
   so an INA226 is no longer taken for an INA219. The shunt (INA219, INA226,
   INA3221; the INA260 has it inside) is set at runtime and saved:
   `sensor set ina.shunt <mOhm>`.
+* New sensor **BMP388 / BMP390** (pressure, temperature, altitude; address 0x77,
+  0x76 with SDO to GND; `ENV_INCLUDE_BMP3XX`, default address
+  `TELEM_BMP3XX_ADDRESS`). It measures on demand and sleeps between reads; the
+  first conversion after boot, which this chip gets wrong, is spent during init.
 * Companion: `gps duty` persists, bounded build-date copy. Private key
   export, reading the BLE PIN and changing it (CLI `set pin` included) work
   only over paired BLE, never over USB, a UART or WiFi/TCP, and the reply that
