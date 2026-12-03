@@ -82,3 +82,61 @@ inline MsgAgeVerdict msgAgeCheck(uint32_t sender_ts, uint32_t now, uint16_t max_
   if (sender_ts >= now) return MSG_AGE_FRESH;
   return (now - sender_ts > (uint32_t)max_minutes * 60u) ? MSG_AGE_OLD : MSG_AGE_FRESH;
 }
+
+// ---------------------------------------------------------------------------
+// `filter path add <hex>` (tth #4): refuse to re-air a flood that came THROUGH
+// a given relay, i.e. whose path so far carries a hop hash matching a denied
+// pubkey prefix. The tool for a broken or hostile repeater whose owner cannot
+// be reached (CZ mesh: 2-byte paths rewritten to 1 byte with a nonsense
+// length, reflooded as new). Idea from DutchMeshCore `filter path add`
+// (d26421b0), MeshSydney and upstream PR #2343.
+//
+// A hop hash is a prefix of the relay's pubkey, and its width is chosen by
+// the SENDER of the packet (path_len bits 6-7). One byte collides with most
+// of the mesh (671 of 711 repeaters share a byte with another), so:
+//   * an entry has 2..PATH_DENY_MAX_BYTES bytes -- a 1-byte entry is refused;
+//   * a 1-byte hop hash never matches, whatever the entry -- blocking every
+//     packet that names any node sharing the culprit's first byte would cut
+//     innocent relays;
+//   * a hop matches when its hash and the entry agree on the shorter of the
+//     two. A 2-byte hop vs a 4-byte entry therefore still compares only 2
+//     bytes; collisions at 2 bytes are rare, not impossible.
+
+#define PATH_DENY_SLOTS      8   // = rows of NodePrefs::deny_path
+#define PATH_DENY_MAX_BYTES  4   // = columns of NodePrefs::deny_path
+
+// Index of the first denied entry that some hop of `path` matches, else -1.
+// path: hop_count hashes of hash_size bytes each (Packet::path).
+inline int pathDenyMatch(const uint8_t* path, uint8_t hash_size, uint8_t hop_count,
+                         const uint8_t prefixes[][PATH_DENY_MAX_BYTES], const uint8_t* lens, uint8_t n) {
+  if (hash_size < 2 || n == 0) return -1;
+  if (n > PATH_DENY_SLOTS) n = PATH_DENY_SLOTS;
+  for (uint8_t h = 0; h < hop_count; h++) {
+    const uint8_t* hop = &path[h * hash_size];
+    for (uint8_t i = 0; i < n; i++) {
+      uint8_t k = lens[i];
+      if (k < 2 || k > PATH_DENY_MAX_BYTES) continue;   // unused / corrupt slot
+      if (k > hash_size) k = hash_size;
+      if (memcmp(hop, prefixes[i], k) == 0) return i;
+    }
+  }
+  return -1;
+}
+
+// "a1b2" / "0xA1B2C3" -> bytes; even number of hex digits, 2..PATH_DENY_MAX_BYTES
+// bytes. Returns the byte count, 0 = invalid.
+inline uint8_t pathDenyParse(const char* s, uint8_t out[PATH_DENY_MAX_BYTES]) {
+  if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) s += 2;
+  size_t len = strlen(s);
+  if (len % 2 != 0 || len < 4 || len > 2 * PATH_DENY_MAX_BYTES) return 0;
+  for (size_t i = 0; i < len; i++) {
+    char c = s[i];
+    uint8_t v;
+    if (c >= '0' && c <= '9') v = c - '0';
+    else if (c >= 'a' && c <= 'f') v = c - 'a' + 10;
+    else if (c >= 'A' && c <= 'F') v = c - 'A' + 10;
+    else return 0;
+    if (i % 2 == 0) out[i / 2] = v << 4; else out[i / 2] |= v;
+  }
+  return (uint8_t)(len / 2);
+}

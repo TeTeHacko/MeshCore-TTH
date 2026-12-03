@@ -875,6 +875,11 @@ bool MyMesh::allowPacketForward(const mesh::Packet *packet) {
     MESH_DEBUG_PRINTLN("allowPacketForward: channel hash %02X on deny list", packet->payload[0]);
     return false;
   }
+  // CUSTOM (TeTeHacko): `filter path` -- a flood that came through a denied relay.
+  if (filterPathDenied(packet)) {
+    MESH_DEBUG_PRINTLN("allowPacketForward: denied relay in path");
+    return false;
+  }
   return true;
 }
 
@@ -1567,6 +1572,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   _prefs.radio_silence_min = RADIO_SILENCE_MIN_DEFAULT;
   filter_hash_dropped = 0;
   filter_hash_passed = 0;
+  filter_path_dropped = 0;
   _prefs.interference_threshold = 0; // disabled
   _prefs.cad_enabled = 0;            // hardware CAD before TX (off by default; 'set cad on')
   _prefs.loop_detect = LOOP_DETECT_MINIMAL;
@@ -2009,6 +2015,8 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     // CUSTOM (TeTeHacko): `filter hash [add|del <hex>|clear]` — keyless channel-hash
     // deny list. Before filterHandleCommand(), which would claim any `filter ...`.
     if (filterHashHandleCommand(command, reply, reply_max)) return;
+    // CUSTOM (TeTeHacko): `filter path [add|del <hex>|clear]` -- relay deny list.
+    if (filterPathHandleCommand(command, reply, reply_max)) return;
     // CUSTOM (TeTeHacko): `filter dryrun [on|off]`, `filter age [<min>|off]`. Also
     // before filterHandleCommand(), which would take `dryrun`/`age` for names.
     if (filterMiscHandleCommand(command, reply, reply_max)) return;

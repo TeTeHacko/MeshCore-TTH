@@ -82,7 +82,7 @@ bool MyMesh::filterHandleCommand(const char* command, char* reply, int reply_max
     return true;
   }
 
-  strcpy(reply, "Err - filter [add|del <name>|list|clear|hash|age|dryrun]");
+  strcpy(reply, "Err - filter [add|del <name>|list|clear|hash|path|age|dryrun]");
   return true;
 }
 
@@ -114,7 +114,7 @@ bool MyMesh::filterHandleCommand(const char* command, char* reply, int reply_max
 // state is RAM only (first match after boot passes) and only a pass moves it;
 // see HashThrottle in src/helpers/ChannelGate.h. Interval 0 = block, as before.
 //
-// `filter dryrun on` counts every verdict of `filter` (hash, age, sender deny)
+// `filter dryrun on` counts every verdict of `filter` (hash, path, age, sender deny)
 // but forwards anyway -- the way to try a new rule on a live mast.
 
 bool MyMesh::filterHashDenied(const mesh::Packet* packet) {
@@ -230,7 +230,102 @@ bool MyMesh::filterHashHandleCommand(const char* command, char* reply, int reply
   return true;
 }
 
-// `filter dryrun [on|off]` -- verdicts of `filter` (hash, age, sender deny)
+// ---------------------------------------------------------------------------
+// Deny-forward by RELAY -- `filter path` (tth #4), independent of channel keys.
+//
+// A flood whose path so far names a denied relay is not re-aired by this node.
+// Matching rules and why 1-byte hops never match: pathDenyMatch() in
+// src/helpers/ChannelGate.h. Only FLOOD packets: a direct packet's path is the
+// route still ahead, and it was addressed to us on purpose. Reception and
+// rxlog/pktfeed capture are untouched, as with the other filters.
+// Persisted in prefs (f_dpath, f_dpath_l, f_dpath_n); honours `filter dryrun`.
+
+static_assert(sizeof(NodePrefs::deny_path) == PATH_DENY_SLOTS * PATH_DENY_MAX_BYTES, "deny_path shape");
+static_assert(sizeof(NodePrefs::deny_path_len) == PATH_DENY_SLOTS, "deny_path_len shape");
+
+bool MyMesh::filterPathDenied(const mesh::Packet* packet) {
+  if (_prefs.deny_path_n == 0 || !packet->isRouteFlood()) return false;
+  int at = pathDenyMatch(packet->path, packet->getPathHashSize(), packet->getPathHashCount(),
+                         _prefs.deny_path, _prefs.deny_path_len, _prefs.deny_path_n);
+  if (at < 0) return false;
+  filter_path_dropped++;
+  return !_prefs.filter_dry_run;
+}
+
+static int pathDenyFormat(char* dest, int max, const uint8_t* b, uint8_t len) {
+  int n = 0;
+  for (uint8_t i = 0; i < len && n < max; i++) n += snprintf(&dest[n], max - n, "%02X", b[i]);
+  return n;
+}
+
+// `filter path [list]` -- drops + list; `filter path add <hex>` -- deny a relay
+// by its pubkey prefix (4..8 hex digits); `filter path del <hex>`; `filter path clear`.
+bool MyMesh::filterPathHandleCommand(const char* command, char* reply, int reply_max) {
+  if (memcmp(command, "filter path", 11) != 0 || (command[11] != 0 && command[11] != ' ')) return false;
+
+  const char* arg = (command[11] == ' ') ? &command[12] : "";
+  uint8_t n = _prefs.deny_path_n;
+  if (n > PATH_DENY_SLOTS) n = PATH_DENY_SLOTS;
+
+  if (strcmp(arg, "clear") == 0) {
+    _prefs.deny_path_n = 0;
+    memset(_prefs.deny_path, 0, sizeof(_prefs.deny_path));
+    memset(_prefs.deny_path_len, 0, sizeof(_prefs.deny_path_len));
+    savePrefs();
+    strcpy(reply, "OK - path deny list cleared");
+    return true;
+  }
+
+  bool is_add = strncmp(arg, "add ", 4) == 0;
+  bool is_del = strncmp(arg, "del ", 4) == 0;
+  if (is_add || is_del) {
+    uint8_t b[PATH_DENY_MAX_BYTES];
+    uint8_t len = pathDenyParse(arg + 4, b);
+    if (len == 0) {
+      strcpy(reply, "Err - 2..4 byte hex prefix, e.g. c420");
+      return true;
+    }
+    int at = -1;
+    for (int i = 0; i < n; i++) {
+      if (_prefs.deny_path_len[i] == len && memcmp(_prefs.deny_path[i], b, len) == 0) { at = i; break; }
+    }
+    if (is_add) {
+      if (at >= 0) { strcpy(reply, "Err - already listed"); return true; }
+      if (n >= PATH_DENY_SLOTS) { strcpy(reply, "Err - list full"); return true; }
+      memset(_prefs.deny_path[n], 0, PATH_DENY_MAX_BYTES);
+      memcpy(_prefs.deny_path[n], b, len);
+      _prefs.deny_path_len[n] = len;
+      n++;
+    } else {
+      if (at < 0) { strcpy(reply, "Err - not listed"); return true; }
+      for (int i = at; i + 1 < n; i++) {
+        memcpy(_prefs.deny_path[i], _prefs.deny_path[i + 1], PATH_DENY_MAX_BYTES);
+        _prefs.deny_path_len[i] = _prefs.deny_path_len[i + 1];
+      }
+      --n;
+      memset(_prefs.deny_path[n], 0, PATH_DENY_MAX_BYTES);
+      _prefs.deny_path_len[n] = 0;
+    }
+    _prefs.deny_path_n = n;
+    savePrefs();
+    // fall through to the listing as the reply
+  } else if (arg[0] != 0 && strcmp(arg, "list") != 0) {
+    strcpy(reply, "Err - filter path [add <hex>|del <hex>|list|clear]");
+    return true;
+  }
+
+  int len = snprintf(reply, reply_max, "filter path: dropped %u%s, deny:", filter_path_dropped,
+                     _prefs.filter_dry_run ? " DRY-RUN" : "");
+  if (n == 0 && len < reply_max) len += snprintf(&reply[len], reply_max - len, " (nic)");
+  for (int i = 0; i < n && len + 1 < reply_max; i++) {
+    reply[len++] = ' ';
+    reply[len] = 0;
+    len += pathDenyFormat(&reply[len], reply_max - len, _prefs.deny_path[i], _prefs.deny_path_len[i]);
+  }
+  return true;
+}
+
+// `filter dryrun [on|off]` -- verdicts of `filter` (hash, path, age, sender deny)
 // are counted but the packet is forwarded anyway. Persisted (f_dry).
 // `filter age [<min>|off]` -- refuse to forward a group text the node can
 // DECRYPT (channels of FILTER_CHANNEL_PSKS) whose sender timestamp is older

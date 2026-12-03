@@ -216,6 +216,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   uint32_t filter_hash_dropped;   // forwards vetoed by the channel-hash deny list
   uint32_t filter_hash_passed;    // throttled entries: forwards let through within budget
   HashThrottle hash_throttle;     // per-entry windows of `filter hash add <hex> <secs>`
+  uint32_t filter_path_dropped;   // floods vetoed because a denied relay is in their path
   unsigned long next_fair_sender_normal_refill, next_fair_sender_low_refill, next_fair_group_refill;
   uint32_t pending_discover_tag;
   unsigned long pending_discover_until;
@@ -337,6 +338,8 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   // CUSTOM (TeTeHacko): keyless deny-forward by channel hash. Definitions in ChannelFilter.h.
   bool filterHashDenied(const mesh::Packet* packet);
   bool filterHashHandleCommand(const char* command, char* reply, int reply_max);
+  bool filterPathDenied(const mesh::Packet* packet);
+  bool filterPathHandleCommand(const char* command, char* reply, int reply_max);
   // `filter dryrun [on|off]` and `filter age [<min>|off]`. Definitions in ChannelFilter.h.
   bool filterMiscHandleCommand(const char* command, char* reply, int reply_max);
   // Refill interval in ms: persisted pref (seconds) if set, else the build default.

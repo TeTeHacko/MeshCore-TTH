@@ -85,6 +85,23 @@ lives on it before adding one.
 
 A throttle's window lives in RAM: the first match after a boot passes.
 
+### Relay deny-forward -- `filter path` (every repeater)
+
+Do not re-air a flood whose path so far names a given relay: the tool for a
+broken or hostile repeater whose owner cannot be reached. An entry is a pubkey
+prefix of 2-4 bytes (4-8 hex digits). A hop hash is as wide as the packet's
+SENDER chose (1-3 bytes), so a hop matches when it and the entry agree on the
+shorter of the two -- and a **1-byte hop never matches**, since one byte is
+shared by most repeaters of a mesh. Floods sent with 1-byte paths therefore
+pass. Only flood packets; reception is unaffected, only forwarding.
+
+| command | what |
+|---|---|
+| `filter path [list]` | drops and the list |
+| `filter path add <hex>` | deny a relay by its pubkey prefix, e.g. `c420` (up to 8 entries) |
+| `filter path del <hex>` | remove one entry |
+| `filter path clear` | empty the list |
+
 ### Message age -- `filter age` (repeater with channel keys)
 
 | command | what |
@@ -101,7 +118,7 @@ clock reads before 2026; a clock running ahead makes everything look old.
 
 | command | what |
 |---|---|
-| `filter dryrun [on\|off]` | count every `filter` verdict (sender, hash, age) but forward anyway -- try a rule on a live node before it bites; without an argument shows the state. Default: off |
+| `filter dryrun [on\|off]` | count every `filter` verdict (sender, hash, path, age) but forward anyway -- try a rule on a live node before it bites; without an argument shows the state. Default: off |
 
 ## Radio watchdogs and board upkeep (all)
 

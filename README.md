@@ -50,6 +50,10 @@ vypnuté, dokud je nezapnete.
   bez klíče, takže funguje i na soukromých kanálech; příjem se nemění, jen
   přeposílání. S `s` se kanál neodřízne, ale přiškrtí (jeden paket za `s`
   sekund).
+* **Blokace přeposílání podle repeateru v cestě** – `filter path add <hex>`
+  (prefix veřejného klíče, 2–4 bajty): nepřeposílá flood, který prošel
+  uvedeným repeaterem. Jednobajtové hopy se nikdy neshodují, protože jeden
+  bajt sdílí většina repeaterů meshe.
 * **Limit stáří zprávy** – `filter age <minutes>` / `filter age off` (volitelné, 1–10080 min):
   nepřeposílá skupinové zprávy na dešifrovaných kanálech, jejichž čas od
   odesílatele je starší; bez nastavených hodin repeateru neplatí. Posuzuje
@@ -394,6 +398,9 @@ off until you turn them on.
 * **Channel-hash deny-forward** -- `filter hash add <hex> [secs]`: keyless,
   works on private channels too; reception is unaffected, only forwarding.
   With `secs` the channel is throttled (one packet per `secs`) instead of cut.
+* **Relay deny-forward** -- `filter path add <hex>` (pubkey prefix, 2-4
+  bytes): do not forward a flood that came through that repeater. 1-byte hops
+  never match, as one byte is shared by most repeaters of a mesh.
 * **Message age limit** -- `filter age <minutes>` / `filter age off` (opt-in, 1-10080 min): do not
   forward group texts on the decrypted channels whose sender timestamp is
   older; inactive while the repeater clock is unset. It judges the sender's
