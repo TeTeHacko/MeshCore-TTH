@@ -22,8 +22,10 @@
 //   get pwr                  battery thresholds, battery now and at boot, last shutdown
 //   set pwr.bootlock <mV>    don't start below it, sleep until the battery recovers
 //   set pwr.cutoff <mV>      switch a running node off below it; 0/off = disabled
-//                            (both only with -D PWRMGT_RUNTIME, nRF52 power management,
-//                            see helpers/LowVoltageGuard.h)
+//   set pwr.rxgain <lo> [hi] disable RX boosted gain below lo mV, restore at hi mV (or off)
+//   set pwr.rxps <lo> [hi]   enable RXPS balanced below lo mV, restore at hi mV (or off)
+//                            (all pwr.* only with -D PWRMGT_RUNTIME, nRF52 power management,
+//                            see helpers/LowVoltageGuard.h and helpers/BatteryPowerSave.h)
 //
 // Wiring (see simple_sensor/main.cpp):
 //   setup():   maint.printBootDiag() early, maint.begin(fs, prefs, cb) after the
@@ -40,6 +42,7 @@
 #endif
 #include <helpers/RadioSilenceWatchdog.h>
 #include <helpers/LowVoltageGuard.h>
+#include <helpers/BatteryPowerSave.h>
 #if defined(NRF52_PLATFORM) && defined(NRF52_POWER_MANAGEMENT) && defined(PWRMGT_RUNTIME)
 #include <helpers/NRF52Board.h>
 #define NODE_PWR_GUARD 1
@@ -89,11 +92,14 @@ private:
                    unsigned long tx_budget_ms, long next_tx_ms);
   bool txStallCommand(const char* command, char* reply);
   void dfuTick();
-#ifdef NODE_PWR_GUARD
   void pwrBegin();
   void pwrTick();
-  void pwrSave();
-  bool pwrCommand(const char* command, char* reply);
+  void pwrSaveStore();
+  void pwrApplyRxGain(uint16_t batt_mv);
+  void pwrApplyRxPs(uint16_t batt_mv);
+  bool pwrCommand(uint32_t sender_timestamp, const char* command, char* reply);
+#ifdef NODE_PWR_GUARD
+  void pwrGuardSave();
   NRF52Board& nrf() { return static_cast<NRF52Board&>(_board); }
 #endif
 
@@ -111,6 +117,11 @@ private:
   RadioSilenceWatchdog _txstall;   // same staging, `activity` = packets sent
 #ifdef NODE_PWR_GUARD
   LowVoltageGuard _pwr;
+#endif
+  BatteryPowerSave _pwr_save;
+#ifdef BENCH_BATT_OVERRIDE
+  bool _bench_batt_on = false;
+  uint16_t _bench_batt_mv = 0;
 #endif
   int _tx_queued = -1, _tx_due = -1;
 

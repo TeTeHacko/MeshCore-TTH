@@ -93,9 +93,7 @@ void NodeMaintenance::begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks
   _fs = fs;
   _prefs = prefs;
   _callbacks = callbacks;
-#ifdef NODE_PWR_GUARD
   pwrBegin();   // first: below the bootlock nothing else should run
-#endif
   uint8_t backoff;
   silenceLoad(&backoff);
   _silence.begin(millis(), radioActivity(), backoff);
@@ -110,9 +108,7 @@ void NodeMaintenance::begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks
 void NodeMaintenance::loop(int tx_queued, int tx_due, uint16_t err_flags,
                            unsigned long tx_budget_ms, long next_tx_ms) {
   dfuTick();
-#ifdef NODE_PWR_GUARD
   pwrTick();
-#endif
   txStallTick(tx_queued, tx_due, err_flags, tx_budget_ms, next_tx_ms);
 #ifdef FW_OTA
   _fw.loop();
@@ -342,9 +338,7 @@ bool NodeMaintenance::handleCommand(uint32_t sender_timestamp, const char* comma
 #endif
   if (silenceCommand(command, reply)) return true;
   if (txStallCommand(command, reply)) return true;
-#ifdef NODE_PWR_GUARD
-  if (pwrCommand(command, reply)) return true;
-#endif
+  if (pwrCommand(sender_timestamp, command, reply)) return true;
   if (strcmp(command, "get boot") == 0) {
 #if defined(NRF52_PLATFORM)
     if (_hardfault_seen) {
@@ -362,11 +356,14 @@ bool NodeMaintenance::handleCommand(uint32_t sender_timestamp, const char* comma
   return false;
 }
 
-// --- battery thresholds (PWRMGT_RUNTIME), see helpers/LowVoltageGuard.h ---------
-// Saved in their own small file, not in the prefs: no prefs-layout change, and a
-// node without the file runs on the build defaults.
-#ifdef NODE_PWR_GUARD
+// --- battery thresholds & adaptive power saving ---------------------------------
+// /pwr_guard (NODE_PWR_GUARD): bootlock & cutoff, see helpers/LowVoltageGuard.h
+// /pwr_save  (all boards):     adaptive rxgain & rxps, see helpers/BatteryPowerSave.h
+// Saved in their own small files, not in prefs: no prefs-layout change.
 
+#define PWR_SAVE_FILE "/pwr_save"
+
+#ifdef NODE_PWR_GUARD
 #define PWR_GUARD_FILE "/pwr_guard"
 #ifndef PWRMGT_BOOTLOCK_DEFAULT
   #ifdef PWRMGT_VOLTAGE_BOOTLOCK
@@ -382,9 +379,46 @@ bool NodeMaintenance::handleCommand(uint32_t sender_timestamp, const char* comma
 static void fmtMv(char* out, uint16_t mv) {
   if (mv == 0) strcpy(out, "off"); else sprintf(out, "%u mV", (unsigned) mv);
 }
+#endif
+
+static bool parseStrictUint16(const char* s, uint16_t* out) {
+  if (!s || *s == 0) return false;
+  uint32_t val = 0;
+  while (*s) {
+    if (*s < '0' || *s > '9') return false;
+    val = val * 10u + (uint32_t)(*s - '0');
+    if (val > 65535u) return false;
+    s++;
+  }
+  *out = (uint16_t) val;
+  return true;
+}
+
+static bool parseSavePair(const char* arg, uint16_t* lo, uint16_t* hi) {
+  while (*arg == ' ') arg++;
+  if (strcmp(arg, "off") == 0 || strcmp(arg, "0") == 0) {
+    *lo = 0; *hi = 0;
+    return true;
+  }
+  const char* sp = strchr(arg, ' ');
+  if (!sp) {
+    if (!parseStrictUint16(arg, lo) || *lo == 0) return false;
+    *hi = BatteryPowerSave::defaultHigh(*lo);
+    return true;
+  }
+  char first[12];
+  size_t len = (size_t)(sp - arg);
+  if (len == 0 || len >= sizeof(first)) return false;
+  memcpy(first, arg, len);
+  first[len] = 0;
+  while (*sp == ' ') sp++;
+  return parseStrictUint16(first, lo) && parseStrictUint16(sp, hi);
+}
 
 void NodeMaintenance::pwrBegin() {
-  uint16_t v[2] = { PWRMGT_BOOTLOCK_DEFAULT, PWRMGT_CUTOFF_DEFAULT };
+  uint32_t now = millis();
+#ifdef NODE_PWR_GUARD
+  uint16_t gv[2] = { PWRMGT_BOOTLOCK_DEFAULT, PWRMGT_CUTOFF_DEFAULT };
   if (_fs && _fs->exists(PWR_GUARD_FILE)) {
 #if defined(RP2040_PLATFORM)
     File f = _fs->open(PWR_GUARD_FILE, "r");
@@ -394,20 +428,44 @@ void NodeMaintenance::pwrBegin() {
     if (f) {
       uint16_t r[2];
       if (f.read((uint8_t*) r, sizeof(r)) == sizeof(r) && !LowVoltageGuard::validate(r[0], r[1])) {
-        v[0] = r[0]; v[1] = r[1];
+        gv[0] = r[0]; gv[1] = r[1];
       }
       f.close();
     }
   }
-  _pwr.begin(millis(), v[0], v[1]);
+  _pwr.begin(now, gv[0], gv[1]);
   Serial.printf("boot: pwr bootlock %u mV, cutoff %u mV (0 = off), battery %u mV\n",
-                (unsigned) v[0], (unsigned) v[1], (unsigned) _board.getBattMilliVolts());
+                (unsigned) gv[0], (unsigned) gv[1], (unsigned) _board.getBattMilliVolts());
   // Below the bootlock this does not return: SYSTEMOFF until the LPCOMP wakes it.
   // Also latches the reset/shutdown reasons, so it runs with the bootlock off too.
-  nrf().bootVoltageCheck(v[0]);
+  nrf().bootVoltageCheck(gv[0]);
+#endif
+
+  uint16_t sv[4] = { 0, 0, 0, 0 };
+  if (_fs && _fs->exists(PWR_SAVE_FILE)) {
+#if defined(RP2040_PLATFORM)
+    File f = _fs->open(PWR_SAVE_FILE, "r");
+#else
+    File f = _fs->open(PWR_SAVE_FILE);
+#endif
+    if (f) {
+      uint16_t r[4];
+      if (f.read((uint8_t*) r, sizeof(r)) == sizeof(r)) {
+        if (!BatteryPowerSave::validate(r[0], r[1])) { sv[0] = r[0]; sv[1] = r[1]; }
+        if (!BatteryPowerSave::validate(r[2], r[3])) { sv[2] = r[2]; sv[3] = r[3]; }
+      }
+      f.close();
+    }
+  }
+  _pwr_save.begin(now, sv[0], sv[1], sv[2], sv[3]);
+  if (sv[0] || sv[2]) {
+    Serial.printf("boot: pwr save rxgain %u/%u rxps %u/%u (0 = off)\n",
+                  (unsigned) sv[0], (unsigned) sv[1], (unsigned) sv[2], (unsigned) sv[3]);
+  }
 }
 
-void NodeMaintenance::pwrSave() {
+#ifdef NODE_PWR_GUARD
+void NodeMaintenance::pwrGuardSave() {
   if (!_fs) return;
   uint16_t v[2] = { _pwr.bootlock(), _pwr.cutoff() };
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
@@ -422,30 +480,215 @@ void NodeMaintenance::pwrSave() {
   f.write((const uint8_t*) v, sizeof(v));
   f.close();
 }
+#endif
 
-void NodeMaintenance::pwrTick() {
-  uint32_t now = millis();
-  if (!_pwr.due(now)) return;
-  uint16_t mv = _board.getBattMilliVolts();
-  if (_pwr.poll(now, mv, _board.isExternalPowered())) {
-    Serial.printf("pwr: battery %u mV, below the cutoff %u mV %u times in a row, switching off\n",
-                  (unsigned) mv, (unsigned) _pwr.cutoff(), (unsigned) LowVoltageGuard::CUTOFF_SAMPLES);
-    delay(100);   // let the line out
-    nrf().lowVoltageShutdown();   // does not return; the LPCOMP wakes it
+void NodeMaintenance::pwrSaveStore() {
+  if (!_fs) return;
+  uint16_t v[4] = {
+    _pwr_save.rxgainLow(), _pwr_save.rxgainHigh(),
+    _pwr_save.rxpsLow(), _pwr_save.rxpsHigh()
+  };
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  _fs->remove(PWR_SAVE_FILE);
+  File f = _fs->open(PWR_SAVE_FILE, FILE_O_WRITE);
+#elif defined(RP2040_PLATFORM)
+  File f = _fs->open(PWR_SAVE_FILE, "w");
+#else
+  File f = _fs->open(PWR_SAVE_FILE, "w", true);
+#endif
+  if (!f) return;
+  f.write((const uint8_t*) v, sizeof(v));
+  f.close();
+}
+
+void NodeMaintenance::pwrApplyRxGain(uint16_t batt_mv) {
+  if (_pwr_save.rxgainActive()) {
+    _radio.setRxBoostedGainMode(false);
+    Serial.printf("pwr: battery %u mV, adaptive rxgain off\n", (unsigned) batt_mv);
+  } else {
+    bool restore = _prefs ? (_prefs->rx_boosted_gain != 0) : true;
+    _radio.setRxBoostedGainMode(restore);
+    Serial.printf("pwr: battery %u mV, adaptive rxgain restored (%s)\n",
+                  (unsigned) batt_mv, restore ? "on" : "off");
   }
 }
 
-bool NodeMaintenance::pwrCommand(const char* command, char* reply) {
-  char a[12], b[12];
+void NodeMaintenance::pwrApplyRxPs(uint16_t batt_mv) {
+#ifdef WITH_RX_POWERSAVING
+  if (!_prefs || _prefs->rxps.enabled) return;   // respect manual RXPS config
+  if (_pwr_save.rxpsActive()) {
+    RxPowerSavingConfig cfg = {};
+    cfg.enabled = 1;
+    cfg.level = RX_POWERSAVING_BALANCED_LEVEL;
+    cfg.preamble = RX_POWERSAVING_PROFILE_PREAMBLE;
+    bool ok = applyRxPowerSavingConfig(&cfg, _prefs->sf, _prefs->bw, &_radio);
+    Serial.printf("pwr: battery %u mV, adaptive rxps balanced %s\n",
+                  (unsigned) batt_mv, ok ? "enabled" : "failed");
+  } else {
+    _radio.setRxPowerSaving(false, _prefs->rxps.rx_us, _prefs->rxps.sleep_us);
+    Serial.printf("pwr: battery %u mV, adaptive rxps restored (continuous)\n", (unsigned) batt_mv);
+  }
+#else
+  (void)batt_mv;
+#endif
+}
+
+void NodeMaintenance::pwrTick() {
+  uint32_t now = millis();
+  if (!_pwr_save.due(now)) return;
+  uint16_t real_mv = _board.getBattMilliVolts();
+  bool real_ext = _board.isExternalPowered();
+#ifdef NODE_PWR_GUARD
+  if (_pwr.poll(now, real_mv, real_ext)) {
+    Serial.printf("pwr: battery %u mV, below the cutoff %u mV %u times in a row, switching off\n",
+                  (unsigned) real_mv, (unsigned) _pwr.cutoff(), (unsigned) LowVoltageGuard::CUTOFF_SAMPLES);
+    delay(100);   // let the line out
+    nrf().lowVoltageShutdown();   // does not return; the LPCOMP wakes it
+  }
+#endif
+  uint16_t save_mv = real_mv;
+  bool save_ext = real_ext;
+#ifdef BENCH_BATT_OVERRIDE
+  if (_bench_batt_on) {
+    save_mv = _bench_batt_mv;
+    save_ext = false;
+  }
+#endif
+  uint8_t changed = _pwr_save.poll(now, save_mv, save_ext);
+  if (changed & BatteryPowerSave::CHANGED_RXGAIN) pwrApplyRxGain(save_mv);
+  if (changed & BatteryPowerSave::CHANGED_RXPS)   pwrApplyRxPs(save_mv);
+}
+
+bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command, char* reply) {
+#ifdef BENCH_BATT_OVERRIDE
+  if (strncmp(command, "bench batt", 10) == 0 && (command[10] == 0 || command[10] == ' ')) {
+    if (sender_timestamp != 0) {
+      strcpy(reply, "ERR: bench batt is local-only");
+      return true;
+    }
+    const char* arg = (command[10] == ' ') ? &command[11] : "";
+    while (*arg == ' ') arg++;
+    if (*arg == 0) {
+      if (_bench_batt_on) {
+        sprintf(reply, "> bench batt %u mV (real %u mV%s)",
+                (unsigned) _bench_batt_mv, (unsigned) _board.getBattMilliVolts(),
+                _board.isExternalPowered() ? ", USB" : "");
+      } else {
+        sprintf(reply, "> bench batt off (real %u mV%s)",
+                (unsigned) _board.getBattMilliVolts(),
+                _board.isExternalPowered() ? ", USB" : "");
+      }
+      return true;
+    }
+    if (strcmp(arg, "off") == 0) {
+      _bench_batt_on = false;
+      strcpy(reply, "OK - bench batt off");
+      return true;
+    }
+    if (strcmp(arg, "poll") == 0) {
+      uint16_t mv = _bench_batt_on ? _bench_batt_mv : _board.getBattMilliVolts();
+      bool ext = _bench_batt_on ? false : _board.isExternalPowered();
+      uint8_t changed = _pwr_save.step(mv, ext);
+      if (changed & BatteryPowerSave::CHANGED_RXGAIN) pwrApplyRxGain(mv);
+      if (changed & BatteryPowerSave::CHANGED_RXPS)   pwrApplyRxPs(mv);
+      sprintf(reply, "OK - poll %u mV%s, rxgain=%s rxps=%s",
+              (unsigned) mv, ext ? " (USB)" : "",
+              _pwr_save.rxgainActive() ? "ON" : "off",
+              _pwr_save.rxpsActive() ? "ON" : "off");
+      return true;
+    }
+    uint16_t mv = 0;
+    if (!parseStrictUint16(arg, &mv) || mv > 5000) {
+      strcpy(reply, "Error: bench batt <0-5000 mV|off|poll>");
+      return true;
+    }
+    _bench_batt_on = true;
+    _bench_batt_mv = mv;
+    sprintf(reply, "OK - bench batt %u mV (simulates battery, no USB)", (unsigned) mv);
+    return true;
+  }
+#else
+  (void)sender_timestamp;
+#endif
+
   if (strcmp(command, "get pwr") == 0) {
+    char save[64];
+    if (_pwr_save.rxgainLow() == 0 && _pwr_save.rxpsLow() == 0) {
+      strcpy(save, "off");
+    } else {
+      size_t pos = 0;
+      save[0] = 0;
+      if (_pwr_save.rxgainLow() != 0) {
+        pos += (size_t) snprintf(save + pos, sizeof(save) - pos, "rxgain %u/%u(%s)",
+                                 (unsigned) _pwr_save.rxgainLow(), (unsigned) _pwr_save.rxgainHigh(),
+                                 _pwr_save.rxgainActive() ? "ON" : "off");
+      }
+      if (_pwr_save.rxpsLow() != 0) {
+        snprintf(save + pos, sizeof(save) - pos, "%srxps %u/%u(%s)",
+                 pos ? " " : "",
+                 (unsigned) _pwr_save.rxpsLow(), (unsigned) _pwr_save.rxpsHigh(),
+                 _pwr_save.rxpsActive() ? "ON" : "off");
+      }
+    }
+    uint16_t disp_mv = _board.getBattMilliVolts();
+    const char* ext_tag = _board.isExternalPowered() ? ", USB" : "";
+#ifdef BENCH_BATT_OVERRIDE
+    if (_bench_batt_on) {
+      disp_mv = _bench_batt_mv;
+      ext_tag = ", bench";
+    }
+#endif
+#ifdef NODE_PWR_GUARD
+    char a[12], b[12];
     fmtMv(a, _pwr.bootlock());
     fmtMv(b, _pwr.cutoff());
     uint8_t why = nrf().getShutdownReason();
-    sprintf(reply, "> bootlock %s, cutoff %s, battery %u mV (at boot %u)%s, last off: %s",
-            a, b, (unsigned) _board.getBattMilliVolts(), (unsigned) nrf().getBootVoltage(),
-            _board.isExternalPowered() ? ", USB" : "", nrf().getShutdownReasonString(why));
+    snprintf(reply, 150, "> bootlock %s, cutoff %s, batt %u mV (boot %u)%s, save %s, off: %s",
+             a, b, (unsigned) disp_mv, (unsigned) nrf().getBootVoltage(),
+             ext_tag, save, nrf().getShutdownReasonString(why));
+#else
+    snprintf(reply, 150, "> batt %u mV%s, save %s", (unsigned) disp_mv, ext_tag, save);
+#endif
     return true;
   }
+
+  bool is_rxgain = strncmp(command, "set pwr.rxgain ", 15) == 0;
+  bool is_rxps = strncmp(command, "set pwr.rxps ", 13) == 0;
+  if (is_rxgain || is_rxps) {
+#ifndef WITH_RX_POWERSAVING
+    if (is_rxps) {
+      strcpy(reply, "Error: RXPS not compiled in");
+      return true;
+    }
+#endif
+    const char* arg = command + (is_rxgain ? 15 : 13);
+    uint16_t lo = 0, hi = 0;
+    if (!parseSavePair(arg, &lo, &hi)) {
+      sprintf(reply, "Error: use <low_mv> [high_mv] or off (%u-%u mV)",
+              (unsigned) BatteryPowerSave::MIN_MV, (unsigned) BatteryPowerSave::MAX_MV);
+      return true;
+    }
+    const char* err = BatteryPowerSave::validate(lo, hi);
+    if (err) {
+      sprintf(reply, "Error: %s (%u-%u mV or off)", err,
+              (unsigned) BatteryPowerSave::MIN_MV, (unsigned) BatteryPowerSave::MAX_MV);
+      return true;
+    }
+    uint8_t changed = is_rxgain ? _pwr_save.setRxgain(lo, hi) : _pwr_save.setRxps(lo, hi);
+    pwrSaveStore();
+    if (changed & BatteryPowerSave::CHANGED_RXGAIN) pwrApplyRxGain(_board.getBattMilliVolts());
+    if (changed & BatteryPowerSave::CHANGED_RXPS)   pwrApplyRxPs(_board.getBattMilliVolts());
+    if (lo == 0) {
+      sprintf(reply, "OK - %s save off", is_rxgain ? "rxgain" : "rxps");
+    } else {
+      sprintf(reply, "OK - %s save <%u mV, restore >=%u mV",
+              is_rxgain ? "rxgain" : "rxps", (unsigned) lo, (unsigned) hi);
+    }
+    return true;
+  }
+
+#ifdef NODE_PWR_GUARD
+  char a[12], b[12];
   bool is_boot = strncmp(command, "set pwr.bootlock ", 17) == 0;
   bool is_cut = strncmp(command, "set pwr.cutoff ", 15) == 0;
   if (!is_boot && !is_cut) return false;
@@ -468,11 +711,12 @@ bool NodeMaintenance::pwrCommand(const char* command, char* reply) {
     return true;
   }
   _pwr.set(boot, cut);
-  pwrSave();
+  pwrGuardSave();
   fmtMv(a, _pwr.bootlock());
   fmtMv(b, _pwr.cutoff());
   sprintf(reply, "OK - bootlock %s, cutoff %s", a, b);
   return true;
+#else
+  return false;
+#endif
 }
-
-#endif // NODE_PWR_GUARD

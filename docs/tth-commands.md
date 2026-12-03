@@ -296,9 +296,12 @@ console shows its state.
 | `set batt.icon.lo <mV>` | all | the empty end of the icon's scale, 2500..4500; `0` = build default (3300) |
 | `set batt.icon.hi <mV>` | all | the full end, 2500..4500; `0` = build default (4200) |
 | `gps duty` | GPS boards | the receiver runs only around a clock sync; `gps on` / `gps off` leave it. See cli_commands.md |
-| `get pwr` | SenseCAP Solar repeater (`PWRMGT_RUNTIME`) | both thresholds, the battery now and at boot, why the node last switched off |
-| `set pwr.bootlock <mV>` | same | do not start below this voltage, 3000..4200 or `off`; saved on the node, see [power.md](power.md) |
+| `get pwr` | all | battery now, adaptive power-save thresholds/state; on `PWRMGT_RUNTIME` boards also bootlock, cutoff, boot voltage and last shutdown reason |
+| `set pwr.rxgain <lo> [hi]\|off` | all | disable SX126x RX boosted gain below `lo` mV (3 readings, 1/min), restore at `hi` mV (default `lo + 150`, min hysteresis 50 mV); does not overwrite `radio.rxgain` pref. Saved in `/pwr_save`. Default: off |
+| `set pwr.rxps <lo> [hi]\|off` | all (`WITH_RX_POWERSAVING`) | enable RXPS `balanced` below `lo` mV, restore continuous RX at `hi` mV (skipped if `radio.rxps` was enabled manually). Saved in `/pwr_save`. Default: off |
+| `set pwr.bootlock <mV>` | SenseCAP Solar repeater (`PWRMGT_RUNTIME`) | do not start below this voltage, 3000..4200 or `off`; saved on the node, see [power.md](power.md) |
 | `set pwr.cutoff <mV>` | same | switch a running node off below this voltage, 3000..4200 or `off`. Must stay under the bootlock; neither may be above the battery right now |
+| `bench batt [mV\|off\|poll]` | own build (`BENCH_BATT_OVERRIDE`), local only | override battery voltage for adaptive power-save testing (simulates battery without USB; `poll` triggers one sample immediately) |
 | `clkreboot` | all | reset the clock to the build epoch and reboot -- the only way to move a clock backwards (`time` and `clock sync` refuse to) |
 
 RX duty cycle: `max` saved ~2.3 mA on the bench, but a mast on the live mesh
