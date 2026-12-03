@@ -86,6 +86,7 @@ void RadioLibWrapper::idle() {
   if (_rx_ps_armed) stopReceiveDutyCycle();
 #endif
   _radio->standby();
+  resetReceivingState();
   state = STATE_IDLE;   // need another startReceive()
 }
 
@@ -163,10 +164,13 @@ void RadioLibWrapper::loop() {
 #endif
 
 #ifdef WITH_RX_POWERSAVING
-  if (_rx_ps_restart_pending && (state & ~STATE_INT_READY) != STATE_TX_WAIT &&
-      !isPacketPendingOrReceiving()) {
-    _rx_ps_restart_pending = false;
-    requestRestartRecv();
+  if (_rx_ps_restart_pending && (state & ~STATE_INT_READY) != STATE_TX_WAIT) {
+    if (!_rx_ps_enabled) {
+      disableRxPowerSavingNow();
+    } else if (!isPacketPendingOrReceiving()) {
+      _rx_ps_restart_pending = false;
+      requestRestartRecv();
+    }
   }
   noiseFloorCalibCheck();
 
@@ -335,12 +339,29 @@ int16_t RadioLibWrapper::startReceiveMode() {
   return fallback_err;
 }
 
-void RadioLibWrapper::stopReceiveDutyCycle() {
+void RadioLibWrapper::stopReceiveDutyCycle(bool clear_irq) {
   int16_t err = stopDutyCycleHardware();
+  if (clear_irq) _radio->clearIrqFlags(0xFFFFFFFF);
+  resetReceivingState();
   _rx_ps_armed = false;
   _rx_ps_eff_rx_us = 0;
   _rx_ps_eff_sleep_us = 0;
   if (err != RADIOLIB_ERR_NONE) _rx_ps_last_error = err;
+}
+
+void RadioLibWrapper::disableRxPowerSavingNow() {
+  _rx_ps_restart_pending = false;
+  if (_rx_ps_armed) {
+    stopReceiveDutyCycle(true);
+  } else {
+    _radio->clearIrqFlags(0xFFFFFFFF);
+    resetReceivingState();
+  }
+  noInterrupts();
+  if ((state & ~STATE_INT_READY) != STATE_TX_WAIT) {
+    state = STATE_IDLE;
+  }
+  interrupts();
 }
 
 bool RadioLibWrapper::isPacketReady() {
@@ -358,7 +379,11 @@ bool RadioLibWrapper::setRxPowerSaving(bool enabled, uint32_t rx_us, uint32_t sl
   if (enabled && (!isValidRxPowerSavingPeriod(rx_us) || !isValidRxPowerSavingPeriod(sleep_us))) {
     _rx_ps_enabled = false;
     _rx_ps_last_error = RX_POWERSAVING_ERR_TIMING;
-    requestRestartRecv();
+    if ((state & ~STATE_INT_READY) != STATE_TX_WAIT) {
+      disableRxPowerSavingNow();
+    } else {
+      _rx_ps_restart_pending = true;
+    }
     return false;
   }
   if (enabled && !supportsRxPowerSaving()) return false;
@@ -369,9 +394,15 @@ bool RadioLibWrapper::setRxPowerSaving(bool enabled, uint32_t rx_us, uint32_t sl
   _rx_ps_last_error = RADIOLIB_ERR_NONE;
   _rx_ps_arm_retry.reset();   // new config, a fresh chance for the hardware
   _rx_ps_restart_pending = true;
-  if ((state & ~STATE_INT_READY) != STATE_TX_WAIT && !isPacketPendingOrReceiving()) {
-    _rx_ps_restart_pending = false;
-    requestRestartRecv();
+  if ((state & ~STATE_INT_READY) != STATE_TX_WAIT) {
+    if (!enabled) {
+      // Explicit disable must not wait on a potentially stuck isReceiving()
+      // latch (e.g. irq=0x0014 without RX_DONE): tear down duty cycling now.
+      disableRxPowerSavingNow();
+    } else if (!isPacketPendingOrReceiving()) {
+      _rx_ps_restart_pending = false;
+      requestRestartRecv();
+    }
   }
   return true;
 }
@@ -396,15 +427,27 @@ int RadioLibWrapper::recvRaw(uint8_t* bytes, int sz) {
   int len = 0;
   if (state & STATE_INT_READY) {
 #ifdef WITH_RX_POWERSAVING
-    // While duty cycling DIO1 also carries timeouts; only a real RX_DONE has data.
+    // While duty cycling DIO1 also carries timeouts and header/CRC errors; only
+    // a real RX_DONE has data. On any other DIO1 event the chip has already
+    // left SetRxDutyCycle into STBY_RC with stale IRQ flags still latched: tear
+    // down the duty cycle and clear them before re-arming, otherwise a
+    // concurrent noise-floor calib check sees the stale latch and skips re-arm.
     if (isPacketReady()) {
-      if (_rx_ps_armed) stopReceiveDutyCycle();
+      // Leave IRQ flags intact for readData() so it can still detect CRC_ERR.
+      if (_rx_ps_armed) stopReceiveDutyCycle(false);
       len = _radio->getPacketLength();
       if (len > 0) {
         _last_snr = _radio->getSNR();
         _last_rssi = _radio->getRSSI();
         _last_metrics_valid = true;
+      } else {
+        _radio->clearIrqFlags(0xFFFFFFFF);
       }
+    } else if (_rx_ps_armed) {
+      stopReceiveDutyCycle(true);
+    } else {
+      _radio->clearIrqFlags(0xFFFFFFFF);
+      resetReceivingState();
     }
 #else
     len = _radio->getPacketLength();

@@ -49,6 +49,9 @@ public:
 #endif
     return ((CustomSX1262 *)_radio)->isReceiving();
   }
+  void resetReceivingState() override {
+    ((CustomSX1262 *)_radio)->resetReceivingState();
+  }
 #ifdef WITH_RX_POWERSAVING
   bool isChipBusy() override { return ((CustomSX1262 *)_radio)->isChipBusy(); }
 #endif

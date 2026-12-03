@@ -60,7 +60,8 @@ public:
 
   void begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks* callbacks);
   // tx_queued < 0: the role does not report its queue, no TX stall watchdog.
-  void loop(int tx_queued = -1, int tx_due = -1);
+  void loop(int tx_queued = -1, int tx_due = -1, uint16_t err_flags = 0,
+            unsigned long tx_budget_ms = 0, long next_tx_ms = 0);
 
   // sender_timestamp == 0 means the local console (the same test CommonCLI uses
   // for `erase`); `dfu` refuses anything else.
@@ -84,7 +85,8 @@ private:
   void silenceSave(uint8_t backoff);
   bool dfuCommand(uint32_t sender_timestamp, const char* command, char* reply);
   bool silenceCommand(const char* command, char* reply);
-  void txStallTick(int tx_queued, int tx_due);
+  void txStallTick(int tx_queued, int tx_due, uint16_t err_flags,
+                   unsigned long tx_budget_ms, long next_tx_ms);
   bool txStallCommand(const char* command, char* reply);
   void dfuTick();
 #ifdef NODE_PWR_GUARD

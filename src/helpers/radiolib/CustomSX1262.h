@@ -222,6 +222,11 @@ class CustomSX1262 : public SX1262 {
       MESH_DEBUG_PRINTLN("Set _maxPayloadMillis=%u", _maxPayloadMillis);
     }
 
+    void resetReceivingState() {
+      _activityAt = 0;
+      _headerSeen = false;
+    }
+
     bool getRxBoostedGainMode() {
       uint8_t rxGain = 0;
       readRegister(RADIOLIB_SX126X_REG_RX_GAIN, &rxGain, 1);
