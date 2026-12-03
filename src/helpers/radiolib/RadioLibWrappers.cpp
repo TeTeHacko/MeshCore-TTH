@@ -23,6 +23,10 @@ static volatile uint32_t diag_isr_count = 0;   // DIO1 edges that reached the MC
 static volatile uint32_t diag_isr_ms = 0;      // millis() of the last one
 #endif
 
+#if defined(NRF52_PLATFORM)
+extern "C" void nrf52WakeFromISR(void);  // NRF52Board.cpp: ends the loop's tickless wait
+#endif
+
 // this function is called when a complete packet
 // is transmitted by the module
 static
@@ -32,6 +36,9 @@ static
 void setFlag(void) {
   // we sent a packet, set the flag
   state |= STATE_INT_READY;
+#if defined(NRF52_PLATFORM)
+  nrf52WakeFromISR();
+#endif
 #ifdef RADIO_DIAG
   diag_isr_count++;
   diag_isr_ms = millis();

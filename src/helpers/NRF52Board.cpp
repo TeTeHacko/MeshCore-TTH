@@ -344,6 +344,30 @@ extern uint64_t g_pkt_proc_us;
 extern uint32_t g_pkt_proc_count;
 #endif
 
+// CUSTOM (TeTeHacko): tickless idle for the loop (tth #20). sd_app_evt_wait()
+// inside loop_task never lets FreeRTOS reach its idle task, so the 1024 Hz
+// RTC1 tick wakes the CPU ~1000x a second (measured: a 100 Hz tick alone saves
+// 0.34 mA on XIAO at 3.3 V). Blocking the loop task on a task notification
+// instead hands the CPU to the idle task, whose vPortSuppressTicksAndSleep()
+// (configUSE_TICKLESS_IDLE=1, clears FPU/CRYPTOCELL pending itself) sleeps
+// until the next real deadline. The DIO1 ISR (RadioLibWrappers setFlag) gives
+// the notification, so a received packet is handled at once; everything else
+// that only polls (USB/BLE console, timers) waits at most the timeout.
+// Queued TX never waits: hasPendingWork() keeps the loop from sleeping at all.
+// 0 = old behaviour (sd_app_evt_wait in the loop task).
+#ifndef NRF52_TICKLESS_MAX_MS
+  #define NRF52_TICKLESS_MAX_MS 50
+#endif
+static TaskHandle_t s_sleep_task = NULL;
+
+extern "C" void nrf52WakeFromISR(void) {
+  TaskHandle_t t = s_sleep_task;
+  if (t == NULL) return;
+  BaseType_t woken = pdFALSE;
+  vTaskNotifyGiveFromISR(t, &woken);
+  portYIELD_FROM_ISR(woken);
+}
+
 void NRF52Board::sleep(uint32_t secs) {
   // Clear FPU interrupt flags to avoid insomnia
   // see errata 87 for details https://docs.nordicsemi.com/bundle/errata_nRF52840_Rev3/page/ERR/nRF52840/Rev3/latest/anomaly_840_87.html
@@ -371,7 +395,12 @@ void NRF52Board::sleep(uint32_t secs) {
   if (s_have_exit) s_awake_us += (uint32_t)(t_enter - s_last_exit_us);
 #endif
 
-  if (sd_enabled) {
+  if (sd_enabled && NRF52_TICKLESS_MAX_MS > 0 && xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
+    // A notification given before this point (ISR raced the loop) is counted,
+    // so the take returns at once instead of sleeping on a ready packet.
+    s_sleep_task = xTaskGetCurrentTaskHandle();
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(NRF52_TICKLESS_MAX_MS));
+  } else if (sd_enabled) {
     // first call processes pending softdevice events, second call sleeps.
     sd_app_evt_wait();
     sd_app_evt_wait();
