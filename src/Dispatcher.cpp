@@ -157,6 +157,12 @@ void Dispatcher::loop() {
     next_agc_reset_time = futureMillis(getAGCResetInterval());
   }
 
+  // Keep an already-elapsed next_tx_time from ageing past 2^31 ms (~24.8 days)
+  // during long TX silence and wrapping into the future in millisHasNowPassed().
+  if (millisHasNowPassed(next_tx_time)) {
+    next_tx_time = _ms->getMillis() - 1;
+  }
+
   // check inbound (delayed) queue
   {
     Packet* pkt = _mgr->getNextInbound(_ms->getMillis());

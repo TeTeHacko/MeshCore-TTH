@@ -140,9 +140,20 @@ two hours of switching it on it stopped transmitting altogether: `sent` frozen,
 queue full (32), no `tx_start_fail`/`tx_timeout`, RX still counting -- so no
 adverts and no replies to an admin login, for 6+ hours. `radiostat` showed
 `irq=0x0014` (preamble + header valid, no RX done). `set radio.rxps off` did
-NOT bring TX back; a reboot did. The mechanism is not proven, and the radio
-silence watchdog cannot see it (it watches RX only). Do not enable rxps on a
-node that has to answer.
+NOT bring TX back; a reboot did.
+
+Three state-machine bugs in the RXPS wrapper were subsequently fixed (#46):
+`set radio.rxps off` no longer waits on a latched `isReceiving()` / `irq=0x0014`
+and tears down duty cycling immediately; non-`RX_DONE` DIO1 events (`TIMEOUT` /
+`HEADER_ERR`) clear latched IRQ flags and reset `CustomSX1262` receive state
+before re-arming (preventing a concurrent noise-floor calibration window from
+leaving the chip in `STBY_RC`); and `stopReceiveDutyCycle()` / `kickRx()` clear
+both the IRQ latch and the stateful receiver latch (while keeping IRQ flags
+intact across `readData()` on valid `RX_DONE` so `CRC_ERR` is still detected).
+The TX stall watchdog log also records `err_flags`, `tx_budget_ms` and
+`next_tx_ms` in case the 6-hour stall recurs. Until a soak test on the live mesh
+confirms stability (prefer `balanced` over `max` for SNR margin), keep rxps off
+on nodes that must answer.
 
 ## MCU sleep
 

@@ -72,7 +72,8 @@ protected:
   void noiseFloorCalibCheck();
   void endNoiseFloorCalib(unsigned long now);
   int16_t startReceiveMode();
-  void stopReceiveDutyCycle();
+  void stopReceiveDutyCycle(bool clear_irq = true);
+  void disableRxPowerSavingNow();
   // eff_rx_us/eff_sleep_us report the periods the driver really programmed.
   virtual int16_t armDutyCycle(RadioLibIrqFlags_t irq_flags, RadioLibIrqFlags_t irq_mask,
                                uint32_t* eff_rx_us, uint32_t* eff_sleep_us) {
@@ -89,6 +90,7 @@ protected:
 #endif
   float packetScoreInt(float snr, int sf, int packet_len);
   virtual bool isReceivingPacket() =0;
+  virtual void resetReceivingState() {}
   virtual bool lastRxHadCRC() { return true; }
   virtual void doResetAGC();
 

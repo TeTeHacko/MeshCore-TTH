@@ -107,12 +107,13 @@ void NodeMaintenance::begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks
                 (unsigned) (1u << _silence.backoff()));
 }
 
-void NodeMaintenance::loop(int tx_queued, int tx_due) {
+void NodeMaintenance::loop(int tx_queued, int tx_due, uint16_t err_flags,
+                           unsigned long tx_budget_ms, long next_tx_ms) {
   dfuTick();
 #ifdef NODE_PWR_GUARD
   pwrTick();
 #endif
-  txStallTick(tx_queued, tx_due);
+  txStallTick(tx_queued, tx_due, err_flags, tx_budget_ms, next_tx_ms);
 #ifdef FW_OTA
   _fw.loop();
 #endif
@@ -148,7 +149,8 @@ void NodeMaintenance::loop(int tx_queued, int tx_due) {
 // Same staging as the silence watchdog: re-arm the radio (clears latched IRQ
 // flags), then reboot. No persisted backoff: a node that cannot send is useless
 // either way, and the queue-length/due numbers in the log say where it hung.
-void NodeMaintenance::txStallTick(int tx_queued, int tx_due) {
+void NodeMaintenance::txStallTick(int tx_queued, int tx_due, uint16_t err_flags,
+                                  unsigned long tx_budget_ms, long next_tx_ms) {
   _tx_queued = tx_queued;
   _tx_due = tx_due;
   uint32_t now = millis();
@@ -158,13 +160,15 @@ void NodeMaintenance::txStallTick(int tx_queued, int tx_due) {
   }
   switch (_txstall.poll(now, _radio.getPacketsSent())) {
     case RadioSilenceWatchdog::KICK_RX:
-      Serial.printf("tx stall: %d queued (%d due), nothing sent for %lu min, re-arming radio\n",
-                    tx_queued, tx_due, (unsigned long) (_txstall.quietMs(now) / 60000));
+      Serial.printf("tx stall: %d queued (%d due), err=0x%02x budget=%lu next=%ldms, nothing sent for %lu min, re-arming radio\n",
+                    tx_queued, tx_due, (unsigned) err_flags, tx_budget_ms, next_tx_ms,
+                    (unsigned long) (_txstall.quietMs(now) / 60000));
       _radio.kickRx();
       break;
     case RadioSilenceWatchdog::REBOOT:
-      Serial.printf("tx stall: %d queued (%d due), still nothing sent after %lu min, rebooting\n",
-                    tx_queued, tx_due, (unsigned long) (_txstall.quietMs(now) / 60000));
+      Serial.printf("tx stall: %d queued (%d due), err=0x%02x budget=%lu next=%ldms, still nothing sent after %lu min, rebooting\n",
+                    tx_queued, tx_due, (unsigned) err_flags, tx_budget_ms, next_tx_ms,
+                    (unsigned long) (_txstall.quietMs(now) / 60000));
       _silence_reboots++;
       silenceSave(_silence.backoff());
       delay(100);   // let the line out
