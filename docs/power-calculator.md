@@ -1,12 +1,10 @@
 # Power calculator / Kalkulačka spotřeby
 
-Pick a board, firmware, settings, traffic and battery; the page adds up the
-expected average current, energy per day and autonomy. Every line says whether
-its number was **measured** or is an **estimate**, and where it comes from.
-Česky: tlačítko „Česky" na stránce (odkaz s `#cs` ji otevře rovnou česky).
+Pick your board, firmware and settings; the calculator shows the expected
+average current and how long a battery lasts. Česky: přepínač „CZ" v kartě.
 
-<div id="pcalc"><noscript>The calculator needs JavaScript. The numbers it uses
-are in power-data.json next to this page and in the summary table of
+<div id="pcalc"><noscript>The calculator needs JavaScript. Its numbers are in
+power-data.json next to this page and in the summary table of
 power.md.</noscript></div>
 
 > [!NOTE]
@@ -16,34 +14,26 @@ power.md.</noscript></div>
 
 ## How it computes
 
-- **Baseline:** the measured whole-node current of the chosen board and
-  firmware whose settings are closest to yours (no traffic, radio in RX).
-- **Options:** for every setting that differs from that baseline, the paired
-  A/B delta from [power.md](power.md#summary-every-option-against-stock-firmware).
-  A delta measured on another board or firmware is used, but shown as an
-  estimate ("taken from ...").
-- **Traffic:** LoRa time on air with the Semtech formula (explicit header,
-  CRC on) for the packet length, SF, BW, CR and preamble; transmissions cost
-  the TX current at the set power, receptions an extra current while the packet
-  is being received. Both currents are **estimates** you can overwrite: the
-  TX one is interpolated from the SX1262 datasheet (14 dBm 45 mA, 22 dBm
-  118 mA), below 14 dBm a guess. The baseline already contains the radio in RX.
-- **Battery:** usable mAh / (average mA × 24 h). The node is assumed to draw
-  the same current from the cell (linear regulator); the absolute currents
-  belong to the measurement rig (XIAO at 3.26 V on its 3V3 pin, P1-Pro on the
-  5 V USB side).
-- **Solar:** panel W × full-sun hours × charging efficiency / battery voltage.
+- **Node:** the measured whole-node current of the board and firmware closest
+  to your settings, plus the measured
+  [delta](power.md#summary-every-option-against-stock-firmware) of each setting
+  that differs. A number borrowed from another board or firmware counts as an
+  estimate; the result says how much of the total is measured.
+- **Traffic:** packets × LoRa time on air (Semtech formula) × radio current.
+  The presets are 30/10, 120/60 and 600/300 received/transmitted packets per
+  hour; exact numbers, packet length, modulation and the (estimated) TX and RX
+  currents are under *Advanced*.
+- **Battery:** usable mAh / (mA × 24 h); with a panel, W × sun hours ×
+  efficiency / battery voltage per day.
 
-**rxps is not free.** `radio.rxps balanced` and `max` save about 2 mA but lose
-13-28 % of weak packets (SNR −2..−8) against none without it (bench
-4. 12. 2026, [details](power.md#rx-duty-cycle-rxps)); the page shows that cost
-next to the option. Use it only where packets arrive strong, never on a mast.
+**rxps is not free:** it saves about 2 mA but loses 13-28 % of weak packets
+([details](power.md#rx-duty-cycle-rxps)). Never on a mast.
 
 ## Data
 
 All numbers live in one file,
-[`power-data.json`](https://git.rfa.cz/tth-pub/meshcore-tth/src/branch/main/docs/power-data.json):
-each value with board, value, unit, date, source and `measured`. A new
-measurement (the planned overnight re-measurement of every option on the same
-rig) is a new row there, without touching the page; the whole table is also at
-the bottom of the calculator.
+[`power-data.json`](https://git.rfa.cz/tth-pub/meshcore-tth/src/branch/main/docs/power-data.json),
+each with board, date, source and whether it was measured; new measurements
+are new rows there.
+
+<div id="pcalc-values"></div>

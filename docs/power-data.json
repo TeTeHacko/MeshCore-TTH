@@ -8,7 +8,7 @@
     "settings, no traffic. kind delta: change of current when `option` goes",
     "from `from` to `to` on that board/firmware ('*' = not tied to a firmware);",
     "value is a number or [min, max]. kind reception: what an option costs in",
-    "reception, shown next to it. kind info: shown in the table only.",
+    "reception, shown next to it (short_*: the one-line warning). kind info: shown in the table only.",
     "Settings start at the board's defaults, then the firmware's (as shipped).",
     "The calculator picks the baseline whose settings are closest to the chosen",
     "ones and adds the deltas of the rest; a delta borrowed from another board",
@@ -203,18 +203,24 @@
 
     {
       "kind": "reception", "option": "rxps", "to": "balanced",
+      "short_en": "loses 13-28 % of weak packets; not for a mast",
+      "short_cs": "ztratí 13-28 % slabých paketů; ne na stožár",
       "en": "loses 13-28 % of weak packets (SNR -2..-8) against 0 % without rxps; strong signal 0 lost. Not for a mast.",
       "cs": "ztratí 13-28 % slabých paketů (SNR -2..-8) proti 0 % bez rxps; silný signál 0 ztrát. Ne na stožár.",
       "date": "2026-12-04", "source": "power-rxps", "measured": true
     },
     {
       "kind": "reception", "option": "rxps", "to": "max",
+      "short_en": "loses 13-28 % of weak packets or more; not for a mast",
+      "short_cs": "ztratí 13-28 % slabých paketů i víc; ne na stožár",
       "en": "as balanced or worse: 13-28 % of weak packets lost; on a live mast -16 % received. Not for a mast.",
       "cs": "jako balanced nebo hůř: ztráta 13-28 % slabých paketů; na ostrém stožáru -16 % přijatých. Ne na stožár.",
       "date": "2026-12-04", "source": "power-rxps", "measured": true
     },
     {
       "kind": "reception", "option": "rxgain", "to": "off",
+      "short_en": "~1-3 dB less sensitive (datasheet, not measured)",
+      "short_cs": "citlivost o ~1-3 dB horší (datasheet, neměřeno)",
       "en": "costs ~1-3 dB of sensitivity (datasheet, not measured).",
       "cs": "stojí ~1-3 dB citlivosti (datasheet, neměřeno).",
       "source": "sx1262-datasheet", "measured": false
@@ -230,8 +236,13 @@
   ],
   "traffic": {
     "_comment": "Defaults of the traffic inputs and the current the radio adds while it transmits/receives. All of it is an ESTIMATE the reader can overwrite on the page.",
+    "presets": [
+      { "id": "quiet", "en": "quiet node", "cs": "klidný uzel", "rx_per_h": 30, "tx_per_h": 10 },
+      { "id": "normal", "en": "normal node", "cs": "běžný uzel", "rx_per_h": 120, "tx_per_h": 60 },
+      { "id": "busy", "en": "busy node", "cs": "rušný uzel", "rx_per_h": 600, "tx_per_h": 300 }
+    ],
     "defaults": {
-      "rx_per_h": 120, "tx_per_h": 60, "payload": 60,
+      "preset": "normal", "payload": 60,
       "sf": 7, "bw": 62.5, "cr": 5, "preamble": 16, "tx_dbm": 22
     },
     "rx_extra": {
