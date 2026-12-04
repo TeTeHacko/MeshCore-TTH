@@ -13,9 +13,9 @@
 # downloadable for a rollback over USB/BLE. Their notes' links to Gitea
 # release pages die with Gitea's pruning; the mirror header links the list.
 #
-# A release is created only once GitHub has its commit (the export pushes it
-# as branch `tth` in tth-upstream-sync.yml); until then it is skipped with a
-# warning and the next run picks it up.
+# A release is created only once GitHub has its tag (the export pushes the
+# release tags with branch `tth` in tth-upstream-sync.yml); until then it is
+# skipped with a warning and the next run picks it up.
 #
 #   GH_TOKEN=... .github/gh-release-mirror.sh            # mirror
 #   .github/gh-release-mirror.sh --dry-run               # print the plan only (no token needed)
@@ -51,12 +51,27 @@ if [ "$DRY" = 0 ] && [ -z "${GH_TOKEN:-}" ]; then
 	exit 0
 fi
 
-# GitHub API call; the token goes through --config on stdin, never argv
+# GitHub API call; the token goes through --config on stdin, never argv.
+# With -f a failed call prints GitHub's own message (the JSON body, never the
+# request) and fails: a bare "403" does not say whether a permission, a rule or
+# a rate limit refused it.
 ghapi() {
-	local auth=""
+	local auth="" fail=0 code body
 	[ -n "${GH_TOKEN:-}" ] && auth="header = \"Authorization: Bearer $GH_TOKEN\""
-	curl -sS --retry 3 --config - -H 'Accept: application/vnd.github+json' \
-		-H 'X-GitHub-Api-Version: 2022-11-28' "$@" <<<"$auth"
+	if [ "${1:-}" = -f ]; then
+		fail=1
+		shift
+	fi
+	body=$(mktemp)
+	code=$(curl -sS --retry 3 --config - -H 'Accept: application/vnd.github+json' \
+		-H 'X-GitHub-Api-Version: 2022-11-28' -o "$body" -w '%{http_code}' "$@" <<<"$auth") || code=000
+	if [ "$fail" = 1 ] && [ "$code" -ge 400 ]; then
+		echo "GitHub API ${code}: $(head -c 600 "$body")" >&2
+		rm -f "$body"
+		return 22
+	fi
+	cat "$body"
+	rm -f "$body"
 }
 enc() { jq -rn --arg s "$1" '$s|@uri'; }
 
@@ -74,12 +89,14 @@ while read -r rel; do
 	tag=$(jq -r .tag_name <<<"$rel")
 	ghrel=$(jq -c --arg t "$tag" 'select(.tag_name == $t)' "$tmp/gh.jsonl")
 	if [ -z "$ghrel" ]; then
-		sha=$(curl -sSf --retry 3 "$src/tags/$(enc "$tag")" | jq -r .commit.sha)
-		if [ "$(ghapi -o /dev/null -w '%{http_code}' "$gh/commits/$sha")" != 200 ]; then
-			echo "::warning::$tag: commit $sha not on GitHub yet, next run"
+		# The release goes on the TAG the export pushed to the fork. A target_commitish
+		# is not sent: for a commit only a tag reaches (the public history before the
+		# rewrite of 3. 12. 2026) GitHub answers 404 even though the commit is there.
+		if ! ghapi -f "$gh/git/ref/tags/$(enc "$tag")" >/dev/null 2>&1; then
+			echo "::warning::$tag: tag not on GitHub yet (the export pushes it), next run"
 			continue
 		fi
-		echo "create $tag ($sha)"
+		echo "create $tag"
 		[ "$DRY" = 1 ] && continue
 		body=$(
 			echo "> **Zrcadlo** · mirror of $GITEA/$SRC_REPO/releases -- primární zdroj (auto-OTA,"
@@ -89,8 +106,8 @@ while read -r rel; do
 		)
 		latest=false
 		[ "$tag" = "$newest" ] && latest=true
-		jq -n --arg t "$tag" --arg c "$sha" --arg n "$(jq -r .name <<<"$rel")" --arg b "$body" --arg l "$latest" \
-			'{tag_name: $t, target_commitish: $c, name: $n, body: $b, make_latest: $l}' >"$tmp/new.json"
+		jq -n --arg t "$tag" --arg n "$(jq -r .name <<<"$rel")" --arg b "$body" --arg l "$latest" \
+			'{tag_name: $t, name: $n, body: $b, make_latest: $l}' >"$tmp/new.json"
 		ghrel=$(ghapi -f -X POST -H 'Content-Type: application/json' --data-binary "@$tmp/new.json" "$gh/releases")
 	fi
 	id=$(jq -r .id <<<"$ghrel")
