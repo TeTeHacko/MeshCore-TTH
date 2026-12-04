@@ -125,8 +125,7 @@ public:
 
   // Plausible GPS time window: not before this firmware was built, at most 10 years after.
   static uint32_t minEpoch() {
-    static const uint32_t min_epoch = DateTime(__DATE__, __TIME__).unixtime() - 86400;
-    return min_epoch;
+    return (uint32_t)FIRMWARE_BUILD_EPOCH - 86400UL;
   }
   static uint32_t maxEpoch() { return minEpoch() + 10UL * 365 * 86400; }
 
