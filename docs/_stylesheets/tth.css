@@ -129,3 +129,4 @@
 .pc-layout > *, .pc-card { min-width: 0; }
 .pc-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 30em) { .pc-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.pc-seg { flex-wrap: wrap; }

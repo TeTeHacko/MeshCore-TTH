@@ -23,6 +23,11 @@
       tx_ma: 'TX current (mA), estimate', rx_extra: 'extra current while receiving (mA), estimate',
       usable_pct: 'usable capacity (%)', voltage: 'battery voltage (V)',
       charge_eff_pct: 'charging efficiency (%), estimate', month: 'Month', orient: 'Panel faces',
+      charger: 'charger', chem: 'battery chemistry', dark_days: 'days without sun',
+      dark_ok: '{d} days without sun: the battery carries them ({p} % left)',
+      dark_bad: '{d} days without sun: the battery lasts only {n}',
+      recover: 'refilled in {n} days of this month\'s balance', norecover: 'this month\'s balance does not refill it',
+      coldcap: 'capacity −{p} % in the cold ({t} °C)',
       sensors: 'I2C sensors', sensors_hint: 'datasheet estimate for how this firmware reads them',
       covers: 'panel covers it', emptyafter: 'battery empty after {n} days in {m} (starting full)',
       night: 'the battery does not carry the {h} h night of {m}: it lasts {x} h',
@@ -52,6 +57,11 @@
       tx_ma: 'proud při vysílání (mA), odhad', rx_extra: 'proud navíc při příjmu (mA), odhad',
       usable_pct: 'využitelná kapacita (%)', voltage: 'napětí baterie (V)',
       charge_eff_pct: 'účinnost nabíjení (%), odhad', month: 'Měsíc', orient: 'Panel míří na',
+      charger: 'nabíječ', chem: 'chemie článku', dark_days: 'dny bez slunce',
+      dark_ok: 'po {d} dnech bez slunce zbude v baterii {p} %',
+      dark_bad: 'bez slunce vydrží baterie jen {n} (zadáno {d})',
+      recover: 'dobije se za {n} dní bilance tohoto měsíce', norecover: 'bilance tohoto měsíce ji nedobije',
+      coldcap: 'kapacita −{p} % zimou ({t} °C)',
       sensors: 'Čidla na I2C', sensors_hint: 'odhad z datasheetu podle toho, jak je tento firmware čte',
       covers: 'panel stačí', emptyafter: 'baterie prázdná po {n} dnech, měsíc {m} (z plné)',
       night: 'baterie neutáhne {h} h noci (měsíc {m}): vydrží {x} h',
@@ -111,7 +121,8 @@
       rx_extra: d.traffic.rx_extra.value,
       mah: b.mah, usable_pct: b.usable_pct, voltage: b.voltage,
       panel_w: b.panel_w, charge_eff_pct: b.charge_eff_pct,
-      month: d.solar.default_month, orient: d.solar.orientation[0].id, sensors: {}
+      month: d.solar.default_month, orient: d.solar.orientation[0].id, sensors: {},
+      charger: d.solar.chargers[0].id, chem: d.solar.chemistries[0].id, dark_days: d.solar.dark_days
     };
     this.s.tx_ma = this.txCurrent(this.s.tx_dbm);
     this.applyDefaults(true);
@@ -139,9 +150,13 @@
   // boardChanged: also the battery and panel the board ships with
   P.applyDefaults = function (boardChanged) {
     var self = this, def = Object.assign({}, this.board().defaults, this.fw().defaults);
-    if (boardChanged) ['mah', 'panel_w'].forEach(function (k) {
-      self.s[k] = def[k] != null ? def[k] : self.d.battery[k];
-    });
+    if (boardChanged) {
+      ['mah', 'panel_w'].forEach(function (k) {
+        self.s[k] = def[k] != null ? def[k] : self.d.battery[k];
+      });
+      if (def.charger) this.setCharger(def.charger);
+      if (def.chem) this.setChem(def.chem);
+    }
     Object.keys(this.d.settings).forEach(function (k) {
       var vals = self.d.settings[k];
       if (!self.available(k)) self.s[k] = vals.indexOf('off') >= 0 ? 'off' : vals[0];
@@ -182,10 +197,38 @@
     };
   };
 
+  // a charger / chemistry preset sets the numbers it stands for (still overridable)
+  P.setCharger = function (id) {
+    var c = this.d.solar.chargers.filter(function (x) { return x.id === id; })[0];
+    if (c) { this.s.charger = id; this.s.charge_eff_pct = c.eff_pct; }
+  };
+  P.setChem = function (id) {
+    var c = this.d.solar.chemistries.filter(function (x) { return x.id === id; })[0];
+    if (c) { this.s.chem = id; this.s.usable_pct = c.usable_pct; this.s.voltage = c.voltage; }
+  };
+  // capacity lost to cold in month m, % (linear between the points of the data file)
+  P.coldLoss = function (m) {
+    var t = this.d.solar.temp_c[m - 1];
+    var pts = this.d.solar.cold_derate.slice().sort(function (a, b) { return a.t - b.t; });
+    if (t <= pts[0].t) return pts[0].loss_pct;
+    for (var i = 1; i < pts.length; i++) {
+      if (t <= pts[i].t) {
+        var a = pts[i - 1], b = pts[i];
+        return a.loss_pct + (b.loss_pct - a.loss_pct) * (t - a.t) / (b.t - a.t);
+      }
+    }
+    return pts[pts.length - 1].loss_pct;
+  };
+  P.usableAt = function (m) {
+    var s = this.s;
+    return s.mah * s.usable_pct / 100 * (1 - this.coldLoss(m) / 100);
+  };
+
   // solar gain in mAh per day in month m (1..12)
   P.solarGain = function (m) {
     var s = this.s, so = this.d.solar;
-    var f = so.orientation.filter(function (o) { return o.id === s.orient; })[0].factor;
+    var o = so.orientation.filter(function (x) { return x.id === s.orient; })[0];
+    var f = o.factor_month ? o.factor_month[m - 1] : o.factor;
     return s.panel_w * so.sun_h[m - 1] * f * (s.charge_eff_pct / 100) / s.voltage * 1000;
   };
   P.monthName = function (m) {
@@ -405,11 +448,13 @@
     ]));
     var months = [];
     for (var m = 1; m <= 12; m++) months.push({ v: m, t: this.monthName(m) });
-    form.appendChild(el('div', { 'class': 'pc-two pc-sel' }, [
+    form.appendChild(el('div', { 'class': 'pc-two' }, [
       this.field(this.t('month'), this.select('month', months)),
-      el('div', { 'class': 'pc-field' }, [el('span', { 'class': 'pc-label', text: this.t('orient') }),
-        this.seg('orient', d.solar.orientation.map(function (o) { return { v: o.id, t: self.n(o) }; }))])
+      this.field(this.t('dark_days'), this.num('dark_days', { step: 1 }))
     ]));
+    // four orientations need the full width
+    form.appendChild(el('div', { 'class': 'pc-field' }, [el('span', { 'class': 'pc-label', text: this.t('orient') }),
+      this.seg('orient', d.solar.orientation.map(function (o) { return { v: o.id, t: self.n(o) }; }))]));
     var chips = el('div', { 'class': 'pc-chips' }, d.sensors.list.map(function (x) {
       var cb = el('input', { type: 'checkbox', 'data-sensor': x.id });
       cb.checked = !!s.sensors[x.id];
@@ -440,8 +485,10 @@
     grid.appendChild(this.field(this.t('tx_dbm'), this.num('tx_dbm', { step: 1, min: '-9' })));
     grid.appendChild(this.field(this.t('tx_ma'), this.num('tx_ma')));
     grid.appendChild(this.field(this.t('rx_extra'), this.num('rx_extra')));
+    grid.appendChild(this.field(this.t('chem'), this.select('chem', d.solar.chemistries.map(function (c) { return { v: c.id, t: self.n(c) }; }))));
     grid.appendChild(this.field(this.t('usable_pct'), this.num('usable_pct', { step: 5 })));
     grid.appendChild(this.field(this.t('voltage'), this.num('voltage', { step: 0.1 })));
+    grid.appendChild(this.field(this.t('charger'), this.select('charger', d.solar.chargers.map(function (c) { return { v: c.id, t: self.n(c) + ' ' + c.eff_pct + ' %' }; }))));
     grid.appendChild(this.field(this.t('charge_eff_pct'), this.num('charge_eff_pct', { step: 5 })));
     adv.appendChild(grid);
     adv.appendChild(el('p', { 'class': 'pc-hint', text: this.t('override_hint') }));
@@ -454,6 +501,8 @@
       if (t.tagName === 'SELECT') {
         s[k] = isNaN(+t.value) ? t.value : +t.value;
         if (k === 'board' || k === 'firmware') self.applyDefaults(k === 'board');
+        if (k === 'charger') self.setCharger(t.value);
+        if (k === 'chem') self.setChem(t.value);
         self.build();
         return;
       }
@@ -510,11 +559,13 @@
   P.render = function () {
     var self = this, s = this.s, r = this.compute(), out = this.out;
     out.textContent = '';
-    var mid = (r.lo + r.hi) / 2, perDay = mid * 24, usable = s.mah * s.usable_pct / 100;
+    var mid = (r.lo + r.hi) / 2, perDay = mid * 24, usable = this.usableAt(s.month);
+    var so = this.d.solar, tmon = so.temp_c[s.month - 1], cold = this.coldLoss(s.month), notes = [];
+    if (cold > 0.5) notes.push(this.t('coldcap').replace('{p}', this.fmt(cold, 0)).replace('{t}', this.fmt(tmon, 1)));
 
     // the two big numbers
     var rng = r.hi - r.lo > 0.005 ? this.fmt(r.lo) + ' … ' + this.fmt(r.hi) + ' mA' : '';
-    var autoBig, autoSub, autoLabel = this.t('autonomy'), warnNight = null, strip = null, autoBad = false;
+    var autoBig, autoSub, autoLabel = this.t('autonomy'), warnNight = null, strip = null, autoBad = false, darkLine = null;
     if (s.panel_w > 0) {
       var mn = this.monthName(s.month), bal = this.solarGain(s.month) - perDay;
       autoLabel = this.t('bal_in') + ' ' + mn;
@@ -535,6 +586,19 @@
       var nh = this.d.solar.night_h[s.month - 1], lasts = usable / mid;
       if (lasts < nh) warnNight = this.t('night').replace('{h}', this.fmt(nh, 0)).replace('{m}', mn).replace('{x}', this.fmt(lasts, 1));
       if (warnNight) { autoBad = true; autoSub = autoSub.replace(this.t('covers'), '⚠ ' + this.t('nightshort')); }
+      // a dark streak from full, then how long this month's surplus takes to refill it
+      var dd = +s.dark_days || 0;
+      if (dd > 0) {
+        var need = dd * perDay;
+        if (need <= usable) {
+          var dl = this.t('dark_ok').replace('{d}', dd).replace('{p}', this.fmt((usable - need) / usable * 100, 0));
+          dl += ' · ' + (bal > 0 ? this.t('recover').replace('{n}', this.fmt(need / bal, 1)) : this.t('norecover'));
+          darkLine = el('div', { 'class': 'pc-hint', text: dl });
+        } else {
+          darkLine = el('div', { 'class': 'pc-warn', text: this.t('dark_bad').replace('{d}', dd)
+            .replace('{n}', this.fmt(usable / perDay, 1) + ' ' + this.t('days')) });
+        }
+      }
     } else {
       autoBig = this.fmt(usable / perDay, 1);
       autoSub = this.t('days') + ' · ' + this.fmt(perDay, 0) + ' mAh ' + this.t('perday');
@@ -552,7 +616,10 @@
       out.appendChild(el('div', { 'class': 'pc-label pc-strip-t', text: this.t('monthbal') }));
       out.appendChild(strip);
     }
+    if (darkLine) out.appendChild(darkLine);
     if (warnNight) out.appendChild(el('div', { 'class': 'pc-warn', text: '⚠ ' + warnNight }));
+    if (tmon < 0) notes.push(so['cold_note_' + this.lang]);
+    notes.forEach(function (n) { out.appendChild(el('div', { 'class': 'pc-hint', text: n })); });
 
     // split node / TX / RX
     var tot = r.parts.node + r.parts.tx + r.parts.rx || 1, bar = el('div', { 'class': 'pc-bar', role: 'img',

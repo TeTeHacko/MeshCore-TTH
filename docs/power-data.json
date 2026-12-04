@@ -58,8 +58,23 @@
     },
     "seeed-wiki": {
       "url": "https://wiki.seeedstudio.com/meshtastic_solar_node/",
-      "en": "Seeed wiki, SenseCAP Solar Node: 5 W panel, P1-Pro 4x 18650 NMC 3350 mAh",
-      "cs": "Seeed wiki, SenseCAP Solar Node: panel 5 W, P1-Pro 4x 18650 NMC 3350 mAh"
+      "en": "Seeed wiki, SenseCAP Solar Node: 5 W panel, P1-Pro 4x 18650 NMC 3350 mAh, linear charger CN3165",
+      "cs": "Seeed wiki, SenseCAP Solar Node: panel 5 W, P1-Pro 4x 18650 NMC 3350 mAh, lineární nabíječ CN3165"
+    },
+    "dcentral": {
+      "url": "https://d-central.tech/solar-node-planner/",
+      "en": "D-Central Off-Grid Solar Node Planner (presets), estimate",
+      "cs": "D-Central Off-Grid Solar Node Planner (předvolby), odhad"
+    },
+    "eastmesh": {
+      "url": "https://wiki.eastmesh.au/power/overview/",
+      "en": "EastMesh wiki, Power & Solar, estimate",
+      "cs": "EastMesh wiki, Power & Solar, odhad"
+    },
+    "voltaic": {
+      "url": "https://voltaicsystems.com/sizing/",
+      "en": "Voltaic Systems off-grid sizing",
+      "cs": "Voltaic Systems, dimenzování off-grid"
     },
     "pvgis": {
       "url": "https://re.jrc.ec.europa.eu/pvg_tools/en/",
@@ -88,14 +103,15 @@
       "en": "XIAO nRF52840 + Wio-SX1262 (fed on 3V3)",
       "cs": "XIAO nRF52840 + Wio-SX1262 (napájené na 3V3)",
       "gps": false,
-      "defaults": { "ble": "off", "gps": "off", "mah": 3000, "panel_w": 0 }
+      "defaults": { "ble": "off", "gps": "off", "mah": 3000, "panel_w": 0, "charger": "linear", "chem": "liion" },
+      "_charger": "XIAO nRF52840 charges its cell with an on-board linear charger (BQ25101)"
     },
     {
       "id": "p1pro",
       "en": "SenseCAP Solar P1-Pro (nRF52840 + SX1262 + L76K GPS)",
       "cs": "SenseCAP Solar P1-Pro (nRF52840 + SX1262 + GPS L76K)",
       "gps": true,
-      "defaults": { "ble": "on", "gps": "duty", "mah": 13400, "panel_w": 5 },
+      "defaults": { "ble": "on", "gps": "duty", "mah": 13400, "panel_w": 5, "charger": "linear", "chem": "liion" },
       "defaults_source": "seeed-wiki"
     },
     {
@@ -105,7 +121,7 @@
       "gps": false,
       "like": "p1pro",
       "_comment": "not measured: the P1-Pro without its GPS receiver, every number borrowed from the P1-Pro (an estimate); ships without cells",
-      "defaults": { "ble": "on", "gps": "off", "mah": 13400, "panel_w": 5 },
+      "defaults": { "ble": "on", "gps": "off", "mah": 13400, "panel_w": 5, "charger": "linear", "chem": "liion" },
       "defaults_source": "seeed-wiki"
     }
   ],
@@ -295,7 +311,7 @@
   "battery": {
     "_comment": "defaults of the battery inputs (a board's defaults win); efficiency and voltage are assumptions",
     "mah": 3000, "usable_pct": 80, "voltage": 3.7,
-    "panel_w": 0, "charge_eff_pct": 70
+    "panel_w": 0, "charge_eff_pct": 50
   },
   "solar": {
     "_comment": [
@@ -313,9 +329,36 @@
     "orientation": [
       { "id": "south", "en": "south", "cs": "jih", "factor": 1.0 },
       { "id": "eastwest", "en": "east / west", "cs": "východ / západ", "factor": 0.6 },
-      { "id": "shade", "en": "heavy shade", "cs": "silný stín", "factor": 0.3 }
+      { "id": "shade", "en": "heavy shade", "cs": "silný stín", "factor": 0.3 },
+      { "id": "flat", "en": "flat / snow-prone", "cs": "plochý / pod sněhem",
+        "factor_month": [0.2, 0.3, 0.7, 0.9, 0.95, 0.95, 0.95, 0.95, 0.85, 0.7, 0.4, 0.2],
+        "_comment": "a flat panel under snow makes nothing (D-Central); winter 0-40 % taken as 20-30 %, summer near the optimal tilt; estimate",
+        "source": "dcentral" }
     ],
     "orientation_source": "estimate",
+    "chargers": [
+      { "id": "mppt", "en": "MPPT", "cs": "MPPT", "eff_pct": 70 },
+      { "id": "pwm", "en": "PWM", "cs": "PWM", "eff_pct": 55 },
+      { "id": "linear", "en": "linear (CN3165, XIAO)", "cs": "lineární (CN3165, XIAO)", "eff_pct": 50 },
+      { "id": "bench", "en": "optimistic / bench", "cs": "optimistický / lavice", "eff_pct": 80 }
+    ],
+    "chargers_source": "dcentral",
+    "chemistries": [
+      { "id": "liion", "en": "Li-ion / NMC", "cs": "Li-ion / NMC", "usable_pct": 80, "voltage": 3.7 },
+      { "id": "lifepo4", "en": "LiFePO4", "cs": "LiFePO4", "usable_pct": 90, "voltage": 3.2 }
+    ],
+    "_chemistries": "lead-acid left out: a 12 V battery needs a converter the node does not have",
+    "chemistries_source": "eastmesh",
+    "temp_c": [-3, -2, 1, 6, 11, 14, 16, 15.5, 11.5, 7, 2, -1.5],
+    "_temp_c": "monthly mean air temperature, Czech uplands ~600 m (rounded climate normals), estimate",
+    "cold_derate": [ { "t": 10, "loss_pct": 0 }, { "t": 0, "loss_pct": 20 }, { "t": -20, "loss_pct": 40 } ],
+    "_cold_derate": "capacity lost to cold, interpolated in temp_c (EastMesh: ~20 % at 0 C, ~40 % at -20 C), estimate",
+    "cold_source": "eastmesh",
+    "cold_note_en": "Li-ion must not be charged below 0 °C; the SenseCAP charger stops via an NTC (threshold about −10 °C, not verified)",
+    "cold_note_cs": "Li-ion se pod 0 °C nesmí nabíjet; SenseCAP to hlídá NTC na nabíječi (práh kolem −10 °C, neověřeno)",
+    "dark_days": 4,
+    "_dark_days": "days without sun the battery should carry: Voltaic recommends >= 4, EastMesh 3-5",
+    "dark_days_source": "voltaic",
     "field_note_en": "one of our masts (remote-mast, panel facing east) lost ~50 mV a day from mid-November with consumption unchanged",
     "field_note_cs": "jeden z našich stožárů (remote-mast, panel na východ) ztrácel od poloviny listopadu ~50 mV denně při nezměněné spotřebě",
     "field_source": "power-flat"

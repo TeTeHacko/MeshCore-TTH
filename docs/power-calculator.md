@@ -28,12 +28,21 @@ power.md.</noscript></div>
   reads; upstream leaves the INA219/226/260/3221 converting (0.3-0.7 mA each)
   and a BMP280 in normal mode. Estimates; only the idle bus itself was measured.
 - **Battery:** usable mAh / (mA × 24 h). A board's choice fills in what it
-  ships with (SenseCAP Solar P1-Pro: 4× 18650, 13 400 mAh, 5 W panel).
+  ships with (SenseCAP Solar P1-Pro: 4× 18650, 13 400 mAh, 5 W panel). The
+  chemistry sets the usable share (Li-ion/NMC 80 %, LiFePO4 90 %), and the
+  month's mean temperature (Czech uplands) takes off what the cold costs
+  (~20 % at 0 °C, ~40 % at −20 °C after EastMesh; estimates).
+- **Days without sun:** whether the battery, full at the start, carries that
+  many dark days (default 4; Voltaic recommends at least 4, EastMesh 3-5), and
+  how many days of the month's surplus it takes to refill it afterwards.
 - **Solar:** W × equivalent full-sun hours of the chosen **month** × orientation
-  × charging efficiency / battery voltage. Sun hours are PVGIS monthly means
+  × charging efficiency / battery voltage. The efficiency comes from the
+  charger type (D-Central's presets: MPPT 70 %, PWM 55 %, linear 50 %; the
+  SenseCAP Solar and the XIAO charge linearly). Sun hours are PVGIS monthly means
   for Prague at the optimal tilt (December 1.5 h, June 5.6 h a day); the
   calculator opens on December, the worst month, and shows the balance of all
-  twelve. East/west is taken as 60 %, heavy shade 30 % (estimates). How much
+  twelve. East/west is taken as 60 %, heavy shade 30 %, a flat panel that
+snow covers 20-30 % in winter (estimates). How much
   that matters: one of our masts (remote-mast, panel facing east) lost ~50 mV a day
   from mid-November with consumption unchanged
   ([details](power.md#a-mast-that-runs-flat-bootlock-and-cutoff)).
@@ -41,6 +50,26 @@ power.md.</noscript></div>
 **rxps:** saves about 2 mA and hears fewer weak packets (13-28 % below 0 dB
 SNR, [details](power.md#rx-duty-cycle-rxps)). With other repeaters around that
 cover the same area it hardly matters; it does where the node is the only path.
+
+## Other calculators and guides / Jiné kalkulačky a návody
+
+- [D-Central Off-Grid Solar Node Planner](https://d-central.tech/solar-node-planner/)
+  -- interactive, Meshtastic/LoRa, sized for a Canadian winter.
+- [Voltaic Systems off-grid sizing](https://voltaicsystems.com/sizing/) --
+  interactive, generic IoT; aims at a power ratio of at least 1.5.
+- [EastMesh wiki: Power & Solar](https://wiki.eastmesh.au/power/overview/) --
+  a MeshCore community guide.
+- [SDRstore: European winter battery and panel sizing](https://www.sdrstore.eu/solar-meshtastic-lilygo-european-winter-battery-panel-sizing/)
+  -- a worked example with a commissioning checklist.
+- [Meshtastic: measure power consumption](https://meshtastic.org/docs/hardware/solar-powered/measure-power-consumption/)
+  -- how to measure your own node.
+- [PVGIS (EU JRC)](https://re.jrc.ec.europa.eu/pvg_tools/en/) -- the sun
+  where your node actually stands.
+
+What this one adds: the per-option deltas measured on our bench, firmware
+against firmware, and what an option costs in reception.
+Co přidává tahle: rozdíly jednotlivých voleb změřené na naší lavici, srovnání
+firmwarů a cenu voleb v příjmu.
 
 ## Data
 
