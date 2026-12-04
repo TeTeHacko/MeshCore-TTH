@@ -34,3 +34,18 @@
 .admonition.important > .admonition-title {
   color: var(--primary-color);
 }
+
+/* power calculator (power-calculator.md) */
+.pc-grid { display: grid; grid-template-columns: minmax(18em, 28em) 1fr; gap: 2em; }
+@media (max-width: 60em) { .pc-grid { grid-template-columns: 1fr; } }
+.pc-row { display: grid; grid-template-columns: 14em 1fr; gap: 0.2em 0.6em; align-items: center; margin: 0.15em 0; }
+.pc-row > span { grid-column: 2; font-size: 0.85em; }
+.pc-row select, .pc-row input { width: 100%; }
+.pc-num { text-align: right; white-space: nowrap; }
+.pc-m, .pc-e { font-size: 0.8em; padding: 0 0.3em; border: 1px solid; }
+.pc-m { color: var(--primary-color); }
+.pc-e { color: #e5a50a; }
+.pc-cost { color: #e5a50a; font-size: 0.85em; }
+.pc-note { font-size: 0.85em; opacity: 0.8; }
+.pc-lang { float: right; }
+.pc-values { overflow-x: auto; }
