@@ -57,6 +57,39 @@ void NodeMaintenance::printBootDiag() {
 // Reboots it caused and the threshold backoff survive power loss in a small file,
 // written only right before such a reboot and once when the radio proves itself.
 
+// Small state files (silence backoff, pwr guard, pwr save) are rewritten in
+// place on the nodes that brown out the most: remove() + open() would leave
+// no file at all if power dies in between, and the node would come back on
+// build defaults (a lost bootlock on a solar mast). On Adafruit LittleFS write
+// a temp file and rename() it over the old one -- littlefs renames atomically.
+static bool writeStateFile(FILESYSTEM* fs, const char* path, const void* data, size_t len) {
+  if (!fs) return false;
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  char tmp[24];
+  if (snprintf(tmp, sizeof(tmp), "%s.tmp", path) >= (int) sizeof(tmp)) return false;
+  fs->remove(tmp);
+  File f = fs->open(tmp, FILE_O_WRITE);
+  if (!f) return false;
+  bool ok = f.write((const uint8_t*) data, len) == len;
+  f.close();
+  if (!ok || !fs->rename(tmp, path)) {
+    fs->remove(tmp);
+    return false;
+  }
+  return true;
+#else
+#if defined(RP2040_PLATFORM)
+  File f = fs->open(path, "w");
+#else
+  File f = fs->open(path, "w", true);
+#endif
+  if (!f) return false;
+  bool ok = f.write((const uint8_t*) data, len) == len;
+  f.close();
+  return ok;
+#endif
+}
+
 void NodeMaintenance::silenceLoad(uint8_t* backoff) {
   *backoff = 0;
   if (!_fs || !_fs->exists(RADIO_SILENCE_FILE)) return;
@@ -74,19 +107,10 @@ void NodeMaintenance::silenceLoad(uint8_t* backoff) {
 }
 
 void NodeMaintenance::silenceSave(uint8_t backoff) {
-  if (!_fs) return;
-#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  _fs->remove(RADIO_SILENCE_FILE);
-  File f = _fs->open(RADIO_SILENCE_FILE, FILE_O_WRITE);
-#elif defined(RP2040_PLATFORM)
-  File f = _fs->open(RADIO_SILENCE_FILE, "w");
-#else
-  File f = _fs->open(RADIO_SILENCE_FILE, "w", true);
-#endif
-  if (!f) return;
-  f.write((const uint8_t*)&_silence_reboots, sizeof(_silence_reboots));
-  f.write(&backoff, 1);
-  f.close();
+  uint8_t buf[sizeof(_silence_reboots) + 1];
+  memcpy(buf, &_silence_reboots, sizeof(_silence_reboots));
+  buf[sizeof(_silence_reboots)] = backoff;
+  writeStateFile(_fs, RADIO_SILENCE_FILE, buf, sizeof(buf));
 }
 
 void NodeMaintenance::begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks* callbacks) {
@@ -466,39 +490,17 @@ void NodeMaintenance::pwrBegin() {
 
 #ifdef NODE_PWR_GUARD
 void NodeMaintenance::pwrGuardSave() {
-  if (!_fs) return;
   uint16_t v[2] = { _pwr.bootlock(), _pwr.cutoff() };
-#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  _fs->remove(PWR_GUARD_FILE);
-  File f = _fs->open(PWR_GUARD_FILE, FILE_O_WRITE);
-#elif defined(RP2040_PLATFORM)
-  File f = _fs->open(PWR_GUARD_FILE, "w");
-#else
-  File f = _fs->open(PWR_GUARD_FILE, "w", true);
-#endif
-  if (!f) return;
-  f.write((const uint8_t*) v, sizeof(v));
-  f.close();
+  writeStateFile(_fs, PWR_GUARD_FILE, v, sizeof(v));
 }
 #endif
 
 void NodeMaintenance::pwrSaveStore() {
-  if (!_fs) return;
   uint16_t v[4] = {
     _pwr_save.rxgainLow(), _pwr_save.rxgainHigh(),
     _pwr_save.rxpsLow(), _pwr_save.rxpsHigh()
   };
-#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  _fs->remove(PWR_SAVE_FILE);
-  File f = _fs->open(PWR_SAVE_FILE, FILE_O_WRITE);
-#elif defined(RP2040_PLATFORM)
-  File f = _fs->open(PWR_SAVE_FILE, "w");
-#else
-  File f = _fs->open(PWR_SAVE_FILE, "w", true);
-#endif
-  if (!f) return;
-  f.write((const uint8_t*) v, sizeof(v));
-  f.close();
+  writeStateFile(_fs, PWR_SAVE_FILE, v, sizeof(v));
 }
 
 void NodeMaintenance::pwrApplyRxGain(uint16_t batt_mv) {
@@ -693,7 +695,13 @@ bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command,
   bool is_cut = strncmp(command, "set pwr.cutoff ", 15) == 0;
   if (!is_boot && !is_cut) return false;
   const char* arg = command + (is_boot ? 17 : 15);
-  uint16_t mv = (strcmp(arg, "off") == 0) ? 0 : (uint16_t) atoi(arg);
+  uint16_t mv = 0;
+  // strict: atoi("abc") = 0 would switch the guard off, 69000 would wrap to 3464
+  if (strcmp(arg, "off") != 0 && !parseStrictUint16(arg, &mv)) {
+    sprintf(reply, "Error: use <mV> or off (%u-%u mV)",
+            (unsigned) LowVoltageGuard::MIN_MV, (unsigned) LowVoltageGuard::MAX_MV);
+    return true;
+  }
   uint16_t boot = is_boot ? mv : _pwr.bootlock();
   uint16_t cut = is_cut ? mv : _pwr.cutoff();
   const char* err = LowVoltageGuard::validate(boot, cut);
