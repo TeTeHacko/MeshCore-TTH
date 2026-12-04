@@ -42,10 +42,7 @@ power.md.</noscript></div>
   for Prague at the optimal tilt (December 1.5 h, June 5.6 h a day); the
   calculator opens on December, the worst month, and shows the balance of all
   twelve. East/west is taken as 60 %, heavy shade 30 %, a flat panel that
-snow covers 20-30 % in winter (estimates). How much
-  that matters: one of our masts (remote-mast, panel facing east) lost ~50 mV a day
-  from mid-November with consumption unchanged
-  ([details](power.md#a-mast-that-runs-flat-bootlock-and-cutoff)).
+snow covers 20-30 % in winter (estimates).
 
 **rxps:** saves about 2 mA and hears fewer weak packets (13-28 % below 0 dB
 SNR, [details](power.md#rx-duty-cycle-rxps)). With other repeaters around that

@@ -81,11 +81,6 @@
       "en": "PVGIS, Prague, optimal tilt, monthly mean - estimate",
       "cs": "PVGIS, Praha, optimální sklon, měsíční průměr - odhad"
     },
-    "power-flat": {
-      "url": "power.md#a-mast-that-runs-flat-bootlock-and-cutoff",
-      "en": "docs/power.md, a mast that runs flat",
-      "cs": "docs/power.md, stožár, který se vybije"
-    },
     "sensor-code": {
       "url": "",
       "en": "src/helpers/sensors/EnvironmentSensorManager.cpp + datasheet, not measured",
@@ -358,10 +353,7 @@
     "cold_note_cs": "Li-ion se pod 0 °C nesmí nabíjet; SenseCAP to hlídá NTC na nabíječi (práh kolem −10 °C, neověřeno)",
     "dark_days": 4,
     "_dark_days": "days without sun the battery should carry: Voltaic recommends >= 4, EastMesh 3-5",
-    "dark_days_source": "voltaic",
-    "field_note_en": "one of our masts (remote-mast, panel facing east) lost ~50 mV a day from mid-November with consumption unchanged",
-    "field_note_cs": "jeden z našich stožárů (remote-mast, panel na východ) ztrácel od poloviny listopadu ~50 mV denně při nezměněné spotřebě",
-    "field_source": "power-flat"
+    "dark_days_source": "voltaic"
   },
   "sensors": {
     "_comment": [
