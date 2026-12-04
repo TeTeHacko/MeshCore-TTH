@@ -23,7 +23,7 @@
       tx_ma: 'TX current (mA), estimate', rx_extra: 'extra current while receiving (mA), estimate',
       usable_pct: 'usable capacity (%)', voltage: 'battery voltage (V)',
       charge_eff_pct: 'charging efficiency (%), estimate', site_pct: 'real installation (% of the model)', month: 'Month', orient: 'Panel faces',
-      charger: 'charger', chem: 'battery chemistry', dark_days: 'days without sun',
+      panel_w_each: 'W per panel', charger: 'charger', chem: 'battery chemistry', dark_days: 'days without sun',
       dark_ok: '{d} days without sun: the battery carries them ({p} % left)',
       dark_bad: '{d} days without sun: the battery lasts only {n}',
       recover: 'refilled in {n} days of this month\'s balance', norecover: 'this month\'s balance does not refill it',
@@ -57,7 +57,7 @@
       tx_ma: 'proud při vysílání (mA), odhad', rx_extra: 'proud navíc při příjmu (mA), odhad',
       usable_pct: 'využitelná kapacita (%)', voltage: 'napětí baterie (V)',
       charge_eff_pct: 'účinnost nabíjení (%), odhad', site_pct: 'reálná instalace (% modelu)', month: 'Měsíc', orient: 'Panel míří na',
-      charger: 'nabíječ', chem: 'chemie článku', dark_days: 'dny bez slunce',
+      panel_w_each: 'W na jeden panel', charger: 'nabíječ', chem: 'chemie článku', dark_days: 'dny bez slunce',
       dark_ok: 'po {d} dnech bez slunce zbude v baterii {p} %',
       dark_bad: 'bez slunce vydrží baterie jen {n} (zadáno {d})',
       recover: 'dobije se za {n} dní bilance tohoto měsíce', norecover: 'bilance tohoto měsíce ji nedobije',
@@ -222,6 +222,11 @@
   P.usableAt = function (m) {
     var s = this.s;
     return s.mah * s.usable_pct / 100 * (1 - this.coldLoss(m) / 100);
+  };
+
+  P.orientRow = function () {
+    var s = this.s;
+    return this.d.solar.orientation.filter(function (x) { return x.id === s.orient; })[0];
   };
 
   // solar gain in mAh per day in month m (1..12)
@@ -444,7 +449,7 @@
       this.seg('preset', d.traffic.presets.map(function (p) { return { v: p.id, t: self.n(p) }; }), presetDis)]));
     form.appendChild(el('div', { 'class': 'pc-two' }, [
       this.field(this.t('mah'), this.num('mah', { step: 100 })),
-      this.field(this.t('panel_w'), this.num('panel_w', { step: 0.5 }), this.t('panel_hint'))
+      this.field(this.t(this.orientRow().per_panel ? 'panel_w_each' : 'panel_w'), this.num('panel_w', { step: 0.5 }), this.t('panel_hint'))
     ]));
     var months = [];
     for (var m = 1; m <= 12; m++) months.push({ v: m, t: this.monthName(m) });

@@ -330,7 +330,18 @@
       { "id": "flat", "en": "flat / snow-prone", "cs": "plochý / pod sněhem",
         "factor_month": [0.2, 0.3, 0.7, 0.9, 0.95, 0.95, 0.95, 0.95, 0.85, 0.7, 0.4, 0.2],
         "_comment": "a flat panel under snow makes nothing (D-Central); winter 0-40 % taken as 20-30 %, summer near the optimal tilt; estimate",
-        "source": "dcentral" }
+        "source": "dcentral" },
+      { "id": "triangle", "en": "triangle, 3 panels", "cs": "triangl, 3 panely", "per_panel": true,
+        "factor_month": [1.46, 1.47, 1.48, 1.45, 1.51, 1.51, 1.50, 1.47, 1.45, 1.45, 1.47, 1.46],
+        "factor_month_tilt60": [1.74, 1.82, 1.95, 2.06, 2.24, 2.29, 2.26, 2.13, 1.97, 1.84, 1.77, 1.68],
+        "_comment": [
+          "Three panels around a mast, azimuths south and +-120 deg, vertical (90 deg, as usually built);",
+          "the panel input is then W PER PANEL. factor_month = (H(i)_m south + H(i)_m +120 + H(i)_m -120)",
+          "/ H(i)_m of one south panel at the optimal 38 deg, PVGIS v5.2 PVcalc (MRcalc ignores the",
+          "azimuth), Prague 50.08 N 14.42 E, SARAH2 2005-2020, DEM horizon, queried 4. 12. 2026.",
+          "factor_month_tilt60: the same at 60 deg, not used by the page. Estimate."
+        ],
+        "source": "pvgis" }
     ],
     "orientation_source": "estimate",
     "chargers": [
