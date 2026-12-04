@@ -23,6 +23,11 @@ theme:
 extra_css:
   - _stylesheets/tth.css
 
+# the power calculator (power-calculator.md, data power-data.json); the
+# script does nothing on a page without <div id="pcalc">
+extra_javascript:
+  - _js/power-calculator.js
+
 plugins:
   - search
 
@@ -46,6 +51,7 @@ nav:
       - Console commands: tth-commands.md
       - Firmware update by the admin (OTA): ota.md
       - Power saving: power.md
+      - Power calculator: power-calculator.md
       - Budka as a sensor: budka-sensor.md
       - BLE/LoRa coexistence: ble-lora-coexistence.md
   - MeshCore (upstream):

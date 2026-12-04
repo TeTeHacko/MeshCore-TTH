@@ -1,0 +1,414 @@
+{
+  "_comment": [
+    "Data of the power calculator (docs/power-calculator.md). The ONE place for",
+    "its numbers: the page reads this file, the JS holds no value. Every row of",
+    "`values` carries board, value, unit, date, source and measured; a new",
+    "measurement is a new row (or an edited one), no code change.",
+    "kind baseline: whole-node current of a board + firmware with the given",
+    "settings, no traffic. kind delta: change of current when `option` goes",
+    "from `from` to `to` on that board/firmware ('*' = not tied to a firmware);",
+    "value is a number or [min, max]. kind reception: what an option costs in",
+    "reception, shown next to it (short_*: the one-line warning). kind info: shown in the table only.",
+    "Settings start at the board's defaults, then the firmware's (as shipped).",
+    "The calculator picks the baseline whose settings are closest to the chosen",
+    "ones and adds the deltas of the rest; a delta borrowed from another board",
+    "or firmware is shown as an estimate."
+  ],
+  "schema": 1,
+  "sources": {
+    "protocol-2026-12-04": {
+      "url": "measurements/2026-12-04-stock-vs-tth/protocol.md",
+      "en": "measurement protocol 4. 12. 2026 (stock vs this fork, k = 2)",
+      "cs": "protokol měření 4. 12. 2026 (upstream vs tento fork, k = 2)"
+    },
+    "bench-2026-12-04-czech": {
+      "url": "measurements/2026-12-04-stock-vs-tth/protocol.md",
+      "en": "measurement protocol 4. 12. 2026, cells C and C2 (MeshCore Czech, k = 2)",
+      "cs": "protokol měření 4. 12. 2026, buňky C a C2 (MeshCore Czech, k = 2)"
+    },
+    "power-summary": {
+      "url": "power.md#summary-every-option-against-stock-firmware",
+      "en": "docs/power.md, summary table",
+      "cs": "docs/power.md, souhrnná tabulka"
+    },
+    "power-rxps": {
+      "url": "power.md#rx-duty-cycle-rxps",
+      "en": "docs/power.md, RX duty cycle (bench 4. 12. 2026, #46)",
+      "cs": "docs/power.md, RX duty cycle (lavice 4. 12. 2026, #46)"
+    },
+    "power-gps": {
+      "url": "power.md#gps-is-the-whole-game",
+      "en": "docs/power.md, GPS",
+      "cs": "docs/power.md, GPS"
+    },
+    "power-ble": {
+      "url": "power.md#ble-two-defaults-that-were-quietly-expensive",
+      "en": "docs/power.md, BLE",
+      "cs": "docs/power.md, BLE"
+    },
+    "power-nrf52": {
+      "url": "power.md#nrf52-sleep-and-peripheral-fixes",
+      "en": "docs/power.md, nRF52 fixes",
+      "cs": "docs/power.md, opravy nRF52"
+    },
+    "sx1262-datasheet": {
+      "url": "",
+      "en": "SX1262 datasheet (Semtech), not measured",
+      "cs": "datasheet SX1262 (Semtech), neměřeno"
+    },
+    "seeed-table": {
+      "url": "https://files.seeedstudio.com/wiki/SenseCAP/Meshcore/SolarNode/mesh_repeater_power_table_en1.xlsx",
+      "en": "Seeed, Solar Node battery life calculation table (MeshCore): baseline 9.47 mA, GPS 40.2 mA, TX EU868 118.7 mA",
+      "cs": "Seeed, tabulka výdrže Solar Node (MeshCore): základ 9,47 mA, GPS 40,2 mA, TX EU868 118,7 mA"
+    },
+    "seeed-wiki": {
+      "url": "https://wiki.seeedstudio.com/meshtastic_solar_node/",
+      "en": "Seeed wiki, SenseCAP Solar Node: 5 W panel, P1-Pro 4x 18650 NMC 3350 mAh, linear charger CN3165",
+      "cs": "Seeed wiki, SenseCAP Solar Node: panel 5 W, P1-Pro 4x 18650 NMC 3350 mAh, lineární nabíječ CN3165"
+    },
+    "dcentral": {
+      "url": "https://d-central.tech/solar-node-planner/",
+      "en": "D-Central Off-Grid Solar Node Planner (presets), estimate",
+      "cs": "D-Central Off-Grid Solar Node Planner (předvolby), odhad"
+    },
+    "eastmesh": {
+      "url": "https://wiki.eastmesh.au/power/overview/",
+      "en": "EastMesh wiki, Power & Solar, estimate",
+      "cs": "EastMesh wiki, Power & Solar, odhad"
+    },
+    "voltaic": {
+      "url": "https://voltaicsystems.com/sizing/",
+      "en": "Voltaic Systems off-grid sizing",
+      "cs": "Voltaic Systems, dimenzování off-grid"
+    },
+    "pvgis": {
+      "url": "https://re.jrc.ec.europa.eu/pvg_tools/en/",
+      "en": "PVGIS, Prague, optimal tilt, monthly mean - estimate",
+      "cs": "PVGIS, Praha, optimální sklon, měsíční průměr - odhad"
+    },
+    "sensor-code": {
+      "url": "",
+      "en": "src/helpers/sensors/EnvironmentSensorManager.cpp + datasheet, not measured",
+      "cs": "src/helpers/sensors/EnvironmentSensorManager.cpp + datasheet, neměřeno"
+    },
+    "estimate": {
+      "url": "",
+      "en": "rough estimate, not measured",
+      "cs": "hrubý odhad, neměřeno"
+    }
+  },
+  "boards": [
+    {
+      "id": "xiao",
+      "en": "XIAO nRF52840 + Wio-SX1262 (fed on 3V3)",
+      "cs": "XIAO nRF52840 + Wio-SX1262 (napájené na 3V3)",
+      "gps": false,
+      "defaults": { "ble": "off", "gps": "off", "mah": 3000, "panel_w": 0, "charger": "linear", "chem": "liion" },
+      "_charger": "XIAO nRF52840 charges its cell with an on-board linear charger (BQ25101)"
+    },
+    {
+      "id": "p1pro",
+      "en": "SenseCAP Solar P1-Pro (nRF52840 + SX1262 + L76K GPS)",
+      "cs": "SenseCAP Solar P1-Pro (nRF52840 + SX1262 + GPS L76K)",
+      "gps": true,
+      "defaults": { "ble": "on", "gps": "duty", "mah": 13400, "panel_w": 5, "charger": "linear", "chem": "liion" },
+      "defaults_source": "seeed-wiki"
+    },
+    {
+      "id": "p1",
+      "en": "SenseCAP Solar P1 (no GPS, own 4x 18650)",
+      "cs": "SenseCAP Solar P1 (bez GPS, vlastní 4x 18650)",
+      "gps": false,
+      "like": "p1pro",
+      "_comment": "not measured: the P1-Pro without its GPS receiver, every number borrowed from the P1-Pro (an estimate); ships without cells",
+      "defaults": { "ble": "on", "gps": "off", "mah": 13400, "panel_w": 5, "charger": "linear", "chem": "liion" },
+      "defaults_source": "seeed-wiki"
+    }
+  ],
+  "firmwares": [
+    {
+      "id": "tth",
+      "en": "this fork (meshcore-tth public release)",
+      "cs": "tento fork (veřejný release meshcore-tth)",
+      "options": ["powersaving", "rxps", "rxgain", "ble", "gps"],
+      "defaults": { "powersaving": "on", "rxps": "off", "rxgain": "on" }
+    },
+    {
+      "id": "stock",
+      "en": "upstream MeshCore v1.19.0",
+      "cs": "upstream MeshCore v1.19.0",
+      "options": ["powersaving", "rxgain", "ble", "gps"],
+      "defaults": { "powersaving": "off", "rxps": "off", "rxgain": "on" }
+    },
+    {
+      "id": "czech",
+      "en": "MeshCore Czech v1.19.0.01",
+      "cs": "MeshCore Czech v1.19.0.01",
+      "options": ["powersaving", "rxps", "rxgain", "ble", "gps"],
+      "defaults": { "powersaving": "on", "rxps": "balanced", "rxgain": "on" }
+    }
+  ],
+  "settings": {
+    "powersaving": ["on", "off"],
+    "rxps": ["off", "balanced", "max"],
+    "rxgain": ["on", "off"],
+    "ble": ["off", "on"],
+    "gps": ["off", "duty", "on"]
+  },
+  "values": [
+    {
+      "kind": "baseline", "board": "xiao", "firmware": "tth",
+      "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 6.87, "uncertainty": 0.08, "unit": "mA", "voltage": 3.26,
+      "date": "2026-12-04", "source": "protocol-2026-12-04", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "xiao", "firmware": "stock",
+      "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 7.27, "uncertainty": 0.09, "unit": "mA", "voltage": 3.26,
+      "date": "2026-12-04", "source": "protocol-2026-12-04", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "xiao", "firmware": "stock",
+      "settings": { "powersaving": "off", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 10.13, "uncertainty": 0.12, "unit": "mA", "voltage": 3.26,
+      "date": "2026-12-04", "source": "protocol-2026-12-04", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "xiao", "firmware": "czech",
+      "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 7.35, "uncertainty": 0.09, "unit": "mA", "voltage": 3.26,
+      "date": "2026-12-04", "source": "bench-2026-12-04-czech", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "xiao", "firmware": "czech",
+      "settings": { "powersaving": "on", "rxps": "balanced", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 5.45, "uncertainty": 0.17, "unit": "mA", "voltage": 3.26,
+      "date": "2026-12-04", "source": "bench-2026-12-04-czech", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "p1pro", "firmware": "stock",
+      "settings": { "powersaving": "off", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 9.47, "unit": "mA",
+      "note_en": "Seeed's measurement of a MeshCore repeater on the Solar Node (\"screen off\" baseline, GPS and TX apart); firmware, settings and the measuring point are not stated -- taken as stock defaults until our battery-side measurement",
+      "note_cs": "měření výrobce (Seeed), MeshCore repeater na Solar Node (základ „screen off“, GPS a vysílání zvlášť); firmware, nastavení ani místo měření neuvádí -- bráno jako výchozí stock, než změříme ze strany baterie",
+      "date": "2025", "source": "seeed-table", "measured": true
+    },
+    {
+      "kind": "info", "board": "p1pro", "firmware": "tth",
+      "value": 24, "approx": true, "unit": "mA", "voltage": 5.0,
+      "note_en": "our August 2026 reading on the 5 V USB side (charger path included) -- not the battery-side draw, not used",
+      "note_cs": "naše čtení ze srpna 2026 na straně 5 V USB (včetně nabíjecí cesty) -- není to odběr z baterie, nepoužívá se",
+      "date": "2026-08", "source": "power-summary", "measured": true
+    },
+
+    {
+      "kind": "delta", "option": "powersaving", "from": "off", "to": "on",
+      "board": "xiao", "firmware": "stock",
+      "value": -2.86, "unit": "mA", "date": "2026-12-04",
+      "source": "protocol-2026-12-04", "measured": true
+    },
+    {
+      "kind": "delta", "option": "powersaving", "from": "off", "to": "on",
+      "board": "xiao", "firmware": "tth",
+      "value": -2.7, "unit": "mA", "date": "2026-11",
+      "source": "power-summary", "measured": true
+    },
+    {
+      "kind": "delta", "option": "rxps", "from": "off", "to": "balanced",
+      "board": "xiao", "firmware": "tth",
+      "value": [-2.0, -1.8], "unit": "mA", "date": "2026-11",
+      "source": "power-rxps", "measured": true
+    },
+    {
+      "kind": "delta", "option": "rxps", "from": "off", "to": "max",
+      "board": "xiao", "firmware": "tth",
+      "value": [-2.5, -2.3], "unit": "mA", "date": "2026-11",
+      "source": "power-rxps", "measured": true
+    },
+    {
+      "kind": "delta", "option": "rxgain", "from": "on", "to": "off",
+      "board": "xiao", "firmware": "tth",
+      "value": [-0.51, -0.45], "unit": "mA", "date": "2026-11",
+      "source": "power-nrf52", "measured": true
+    },
+    {
+      "kind": "delta", "option": "ble", "from": "on", "to": "off",
+      "board": "p1pro", "firmware": "tth",
+      "value": -1, "approx": true, "unit": "mA", "date": "2026-08",
+      "source": "power-ble", "measured": true
+    },
+    {
+      "kind": "delta", "option": "gps", "from": "duty", "to": "on",
+      "board": "p1pro", "firmware": "*",
+      "value": [42, 45], "unit": "mA", "date": "2026-08",
+      "note_en": "receiver 46 mA continuous; gps duty saves 42-45 mA of it",
+      "note_cs": "přijímač 46 mA trvale; gps duty z toho ušetří 42-45 mA",
+      "source": "power-gps", "measured": true
+    },
+    {
+      "kind": "delta", "option": "gps", "from": "duty", "to": "off",
+      "board": "p1pro", "firmware": "*",
+      "value": [-0.6, -0.02], "unit": "mA", "date": "2026-12",
+      "note_en": "estimate for today's duty (one sync a day): ~40 mA for a ~38 s fix = 0.02 mA; without a fix 300 s every 6 h = 0.6 mA (Seeed's GPS figures, our duty timers)",
+      "note_cs": "odhad pro dnešní duty (sync jednou denně): ~40 mA na ~38 s fixu = 0,02 mA; bez fixu 300 s každých 6 h = 0,6 mA (čísla GPS od Seeedu, naše časovače duty)",
+      "source": "seeed-table", "measured": false
+    },
+
+    {
+      "kind": "reception", "option": "rxps", "to": "balanced",
+      "short_en": "hears fewer weak packets (13-28 % below 0 dB SNR); matters only where this node is the one path",
+      "short_cs": "slabé pakety zachytí hůř (13-28 % pod 0 dB SNR); vadí jen tam, kde je uzel jediná cesta",
+      "en": "loses 13-28 % of weak packets (SNR -2..-8) against 0 % without rxps; strong signal 0 lost. Not for a mast.",
+      "cs": "ztratí 13-28 % slabých paketů (SNR -2..-8) proti 0 % bez rxps; silný signál 0 ztrát. Ne na stožár.",
+      "date": "2026-12-04", "source": "power-rxps", "measured": true
+    },
+    {
+      "kind": "reception", "option": "rxps", "to": "max",
+      "short_en": "hears fewer weak packets (13-28 % below 0 dB SNR, max a bit more); matters only where this node is the one path",
+      "short_cs": "slabé pakety zachytí hůř (13-28 % pod 0 dB SNR, max o něco víc); vadí jen tam, kde je uzel jediná cesta",
+      "en": "as balanced or worse: 13-28 % of weak packets lost; on a live mast -16 % received. Not for a mast.",
+      "cs": "jako balanced nebo hůř: ztráta 13-28 % slabých paketů; na ostrém stožáru -16 % přijatých. Ne na stožár.",
+      "date": "2026-12-04", "source": "power-rxps", "measured": true
+    },
+    {
+      "kind": "reception", "option": "rxgain", "to": "off",
+      "short_en": "~1-3 dB less sensitive (datasheet, not measured)",
+      "short_cs": "citlivost o ~1-3 dB horší (datasheet, neměřeno)",
+      "en": "costs ~1-3 dB of sensitivity (datasheet, not measured).",
+      "cs": "stojí ~1-3 dB citlivosti (datasheet, neměřeno).",
+      "source": "sx1262-datasheet", "measured": false
+    },
+
+    {
+      "kind": "info", "option": "dcdc", "board": "xiao", "firmware": "tth",
+      "en": "DC/DC regulator off (all firmwares have it on)",
+      "cs": "DC/DC regulátor vypnutý (všechny firmwary ho mají zapnutý)",
+      "value": 0.6, "unit": "mA", "voltage": 3.3, "date": "2026-11",
+      "source": "power-nrf52", "measured": true
+    }
+  ],
+  "traffic": {
+    "_comment": "Defaults of the traffic inputs and the current the radio adds while it transmits/receives. All of it is an ESTIMATE the reader can overwrite on the page.",
+    "presets": [
+      { "id": "quiet", "en": "quiet node", "cs": "klidný uzel", "rx_per_h": 30, "tx_per_h": 10 },
+      { "id": "normal", "en": "normal node", "cs": "běžný uzel", "rx_per_h": 120, "tx_per_h": 60 },
+      { "id": "busy", "en": "busy node", "cs": "rušný uzel", "rx_per_h": 600, "tx_per_h": 300 }
+    ],
+    "defaults": {
+      "preset": "normal", "payload": 60,
+      "sf": 7, "bw": 62.5, "cr": 5, "preamble": 16, "tx_dbm": 22
+    },
+    "rx_extra": {
+      "value": 3, "unit": "mA", "measured": false, "source": "estimate",
+      "en": "extra current while a packet is being received (radio held in RX, MCU awake)",
+      "cs": "proud navíc po dobu příjmu paketu (rádio drženo v RX, MCU vzhůru)"
+    },
+    "tx_current": {
+      "_comment": "radio current in TX by output power; the page interpolates linearly in dBm. 14 and 22 dBm are datasheet figures, the rest a guess.",
+      "unit": "mA", "voltage": 3.3,
+      "points": [
+        { "dbm": -9, "value": 15, "measured": false, "source": "estimate" },
+        { "dbm": 0, "value": 20, "measured": false, "source": "estimate" },
+        { "dbm": 14, "value": 45, "measured": false, "source": "sx1262-datasheet" },
+        { "dbm": 22, "value": 118, "measured": false, "source": "sx1262-datasheet" }
+      ]
+    }
+  },
+  "battery": {
+    "_comment": "defaults of the battery inputs (a board's defaults win); efficiency and voltage are assumptions",
+    "mah": 3000, "usable_pct": 80, "voltage": 3.7,
+    "panel_w": 0, "charge_eff_pct": 50,
+    "site_pct": 45,
+    "_site_pct": "share of the modelled panel yield a real installation delivers (dirt, horizon, panel temperature, fog/rime, full-cell cut-off): calibrated on two of our solar repeaters in November 2026 (south and east panel, frost days excluded), both about 0.45 of this model"
+  },
+  "solar": {
+    "_comment": [
+      "Equivalent full-sun hours per day (kWh/m2/day on the panel), by month, for a fixed",
+      "panel at the optimal tilt (38 deg, south) in Prague (50.08 N 14.42 E): PVGIS v5.2",
+      "MRcalc, H(i_opt)_m, mean of 2010-2020, divided by the days of the month (queried",
+      "4. 12. 2026). An ESTIMATE for a node: irradiation on the plane, before the losses",
+      "of the charger and cell (charge_eff_pct) and of a worse orientation (orientation).",
+      "night_h: hours without sun on the 15th of the month at 50 N (rounded), for the",
+      "check that the cell carries the night. default_month 12 = the worst month."
+    ],
+    "source": "pvgis", "measured": false, "default_month": 12,
+    "sun_h": [1.48, 2.57, 3.88, 5.13, 5.14, 5.57, 5.58, 5.29, 4.33, 2.88, 1.72, 1.47],
+    "night_h": [15.6, 14.2, 12.3, 10.4, 8.7, 7.8, 8.2, 9.7, 11.5, 13.4, 15.1, 16.1],
+    "orientation": [
+      { "id": "south", "en": "south", "cs": "jih", "factor": 1.0 },
+      { "id": "eastwest", "en": "east / west", "cs": "východ / západ", "factor": 0.6 },
+      { "id": "shade", "en": "heavy shade", "cs": "silný stín", "factor": 0.3 },
+      { "id": "flat", "en": "flat / snow-prone", "cs": "plochý / pod sněhem",
+        "factor_month": [0.2, 0.3, 0.7, 0.9, 0.95, 0.95, 0.95, 0.95, 0.85, 0.7, 0.4, 0.2],
+        "_comment": "a flat panel under snow makes nothing (D-Central); winter 0-40 % taken as 20-30 %, summer near the optimal tilt; estimate",
+        "source": "dcentral" },
+      { "id": "triangle", "en": "triangle, 3 panels", "cs": "triangl, 3 panely", "per_panel": true,
+        "factor_month": [1.46, 1.47, 1.48, 1.45, 1.51, 1.51, 1.50, 1.47, 1.45, 1.45, 1.47, 1.46],
+        "factor_month_tilt60": [1.74, 1.82, 1.95, 2.06, 2.24, 2.29, 2.26, 2.13, 1.97, 1.84, 1.77, 1.68],
+        "_comment": [
+          "Three panels around a mast, azimuths south and +-120 deg, vertical (90 deg, as usually built);",
+          "the panel input is then W PER PANEL. factor_month = (H(i)_m south + H(i)_m +120 + H(i)_m -120)",
+          "/ H(i)_m of one south panel at the optimal 38 deg, PVGIS v5.2 PVcalc (MRcalc ignores the",
+          "azimuth), Prague 50.08 N 14.42 E, SARAH2 2005-2020, DEM horizon, queried 4. 12. 2026.",
+          "factor_month_tilt60: the same at 60 deg, not used by the page. Estimate."
+        ],
+        "source": "pvgis" }
+    ],
+    "orientation_source": "estimate",
+    "chargers": [
+      { "id": "mppt", "en": "MPPT", "cs": "MPPT", "eff_pct": 70 },
+      { "id": "pwm", "en": "PWM", "cs": "PWM", "eff_pct": 55 },
+      { "id": "linear", "en": "linear (CN3165, XIAO)", "cs": "lineární (CN3165, XIAO)", "eff_pct": 50 },
+      { "id": "bench", "en": "optimistic / bench", "cs": "optimistický / lavice", "eff_pct": 80 }
+    ],
+    "chargers_source": "dcentral",
+    "chemistries": [
+      { "id": "liion", "en": "Li-ion / NMC", "cs": "Li-ion / NMC", "usable_pct": 80, "voltage": 3.7 },
+      { "id": "lifepo4", "en": "LiFePO4", "cs": "LiFePO4", "usable_pct": 90, "voltage": 3.2 }
+    ],
+    "_chemistries": "lead-acid left out: a 12 V battery needs a converter the node does not have",
+    "chemistries_source": "eastmesh",
+    "temp_c": [-3, -2, 1, 6, 11, 14, 16, 15.5, 11.5, 7, 2, -1.5],
+    "_temp_c": "monthly mean air temperature, Czech uplands ~600 m (rounded climate normals), estimate",
+    "cold_derate": [ { "t": 10, "loss_pct": 0 }, { "t": 0, "loss_pct": 20 }, { "t": -20, "loss_pct": 40 } ],
+    "_cold_derate": "capacity lost to cold, interpolated in temp_c (EastMesh: ~20 % at 0 C, ~40 % at -20 C), estimate",
+    "cold_source": "eastmesh",
+    "cold_note_en": "Li-ion must not be charged below 0 °C; the SenseCAP charger stops via an NTC (threshold about −10 °C, not verified)",
+    "cold_note_cs": "Li-ion se pod 0 °C nesmí nabíjet; SenseCAP to hlídá NTC na nabíječi (práh kolem −10 °C, neověřeno)",
+    "dark_days": 4,
+    "_dark_days": "days without sun the battery should carry: Voltaic recommends >= 4, EastMesh 3-5",
+    "dark_days_source": "voltaic"
+  },
+  "sensors": {
+    "_comment": [
+      "I2C sensors this firmware probes (src/helpers/sensors/EnvironmentSensorManager.cpp,",
+      "only builds with ENV_INCLUDE_*). Telemetry is read only when someone asks, so the",
+      "average is the chip's current between reads; a read itself (a few ms, rarely) is",
+      "left out. This fork puts every chip to sleep after init and triggers one",
+      "conversion per read; upstream (v1.19.0) leaves INA219/INA226/INA260/INA3221",
+      "converting continuously, BMP280 in normal mode and SHTC3 idle. A row with",
+      "firmware 'tth' is this fork, '*' every other firmware (MeshCore Czech assumed",
+      "to be upstream here). All values are datasheet ESTIMATES, nothing measured; the",
+      "bench measured only an idle I2C bus (TWIM, Wire.end()): +-0.00 mA, 3. 12. 2026.",
+      "Not listed: VL53L0X, BMP085, RAK12035 (not looked at)."
+    ],
+    "unit": "mA", "source": "sensor-code", "measured": false,
+    "list": [
+      { "id": "aht20", "name": "AHT10/AHT20", "tth": 0.00025, "*": 0.00025, "how": "sleep 0.25 uA between reads" },
+      { "id": "bme280", "name": "BME280", "tth": 0.0001, "*": 0.0001, "how": "forced mode, sleep 0.1 uA" },
+      { "id": "bmp280", "name": "BMP280", "tth": 0.0001, "*": 0.65, "how": "here forced (sleep 0.1 uA); upstream normal mode, 1 ms standby: converting almost all the time" },
+      { "id": "bmp3xx", "name": "BMP388/390", "tth": 0.002, "*": 0.002, "how": "forced reads, sleep ~2 uA" },
+      { "id": "bme680", "name": "BME680", "tth": 0.00015, "*": 0.00015, "how": "performReading per query, sleep 0.15 uA (heater only during a read)" },
+      { "id": "bme680bsec", "name": "BME680 + BSEC", "tth": 0.9, "*": 0.9, "how": "BSEC low-power mode: gas heater every 3 s, all the time" },
+      { "id": "shtc3", "name": "SHTC3", "tth": 0.0003, "*": 0.045, "how": "here asleep after init (0.3 uA); upstream idle until the first read (45 uA)" },
+      { "id": "sht4x", "name": "SHT4x", "tth": 0.0004, "*": 0.0004, "how": "idle 0.4 uA between single-shot reads" },
+      { "id": "lps22hb", "name": "LPS22HB", "tth": 0.001, "*": 0.001, "how": "one-shot, power-down 1 uA" },
+      { "id": "ina219", "name": "INA219", "tth": 0.006, "*": 0.7, "how": "here power-down 6 uA; upstream continuous ~0.7 mA" },
+      { "id": "ina226", "name": "INA226", "tth": 0.002, "*": 0.33, "how": "here shutdown <=2 uA; upstream continuous ~0.33 mA" },
+      { "id": "ina260", "name": "INA260", "tth": 0.002, "*": 0.31, "how": "here shutdown <=2 uA; upstream continuous ~0.31 mA" },
+      { "id": "ina3221", "name": "INA3221", "tth": 0.002, "*": 0.35, "how": "here power-down ~2 uA; upstream continuous ~0.35 mA" },
+      { "id": "mlx90614", "name": "MLX90614", "tth": 1.3, "*": 1.3, "how": "no sleep in the driver, ~1.3 mA" }
+    ]
+  }
+}

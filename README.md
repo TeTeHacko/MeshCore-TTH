@@ -167,6 +167,8 @@ Každá úspora proti upstreamu s naměřeným proudem a vlivem na příjem je v
 tabulce: [docs/power.md](docs/power.md#summary-every-option-against-stock-firmware).
 Změřeno proti upstreamu na stejné desce (XIAO, 3,3 V): náš repeater **6,87 mA**, upstream
 v1.19.0, jak ho dostanete, **10,13 mA** (−32 %; [protokol](docs/measurements/2026-12-04-stock-vs-tth/protocol.md)).
+Kolik to dá pro váš uzel (deska, firmware, nastavení, provoz, baterie, panel):
+[kalkulačka spotřeby](docs/power-calculator.md#cs).
 
 * GPS duty cycle (`gps duty`), i na T1000-E, kde nebyl: přijímač běží jen
   kolem synchronizace hodin (jednou denně, po neúspěšném okně znovu za 6 h).
@@ -541,6 +543,8 @@ Every saving against upstream, with the measured current and its effect on
 reception, is in one table: [docs/power.md](docs/power.md#summary-every-option-against-stock-firmware).
 Measured against upstream on the same board (XIAO, 3.3 V): our repeater **6.87 mA**, upstream
 v1.19.0 as shipped **10.13 mA** (−32 %; [protocol](docs/measurements/2026-12-04-stock-vs-tth/protocol.md)).
+What that means for your node (board, firmware, settings, traffic, battery,
+panel): [power calculator](docs/power-calculator.md).
 
 * GPS duty cycle (`gps duty`), also on the T1000-E, which had none: the
   receiver runs only around a clock sync (once a day, after a window without

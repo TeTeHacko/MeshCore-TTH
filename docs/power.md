@@ -15,6 +15,11 @@ release. Current is the paired delta of switching the option on (negative =
 saves). Reception is what another board counted on the bench, or the live mesh
 where it says so.
 
+What it adds up to for your node (board, firmware, settings, traffic, battery,
+panel): the [power calculator](power-calculator.md), which reads its numbers
+from [`power-data.json`](power-data.json) -- update that file together with
+this table.
+
 | option | stock | here | current | reception / transmission | details |
 |---|---|---|---|---|---|
 | GPS `gps duty` (receiver powered only around a daily clock sync) | continuous (`gps on`) or `gps period` | `gps duty` on mast builds | **−42 to −45 mA** of 46 (P1-Pro) | no effect on the radio | [GPS](#gps-is-the-whole-game) |
