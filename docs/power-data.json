@@ -234,16 +234,16 @@
 
     {
       "kind": "reception", "option": "rxps", "to": "balanced",
-      "short_en": "loses 13-28 % of weak packets; not for a mast",
-      "short_cs": "ztratí 13-28 % slabých paketů; ne na stožár",
+      "short_en": "hears fewer weak packets (13-28 % below 0 dB SNR); matters only where this node is the one path",
+      "short_cs": "slabé pakety zachytí hůř (13-28 % pod 0 dB SNR); vadí jen tam, kde je uzel jediná cesta",
       "en": "loses 13-28 % of weak packets (SNR -2..-8) against 0 % without rxps; strong signal 0 lost. Not for a mast.",
       "cs": "ztratí 13-28 % slabých paketů (SNR -2..-8) proti 0 % bez rxps; silný signál 0 ztrát. Ne na stožár.",
       "date": "2026-12-04", "source": "power-rxps", "measured": true
     },
     {
       "kind": "reception", "option": "rxps", "to": "max",
-      "short_en": "loses 13-28 % of weak packets or more; not for a mast",
-      "short_cs": "ztratí 13-28 % slabých paketů i víc; ne na stožár",
+      "short_en": "hears fewer weak packets (13-28 % below 0 dB SNR, max a bit more); matters only where this node is the one path",
+      "short_cs": "slabé pakety zachytí hůř (13-28 % pod 0 dB SNR, max o něco víc); vadí jen tam, kde je uzel jediná cesta",
       "en": "as balanced or worse: 13-28 % of weak packets lost; on a live mast -16 % received. Not for a mast.",
       "cs": "jako balanced nebo hůř: ztráta 13-28 % slabých paketů; na ostrém stožáru -16 % přijatých. Ne na stožár.",
       "date": "2026-12-04", "source": "power-rxps", "measured": true

@@ -38,8 +38,9 @@ power.md.</noscript></div>
   from mid-November with consumption unchanged
   ([details](power.md#a-mast-that-runs-flat-bootlock-and-cutoff)).
 
-**rxps is not free:** it saves about 2 mA but loses 13-28 % of weak packets
-([details](power.md#rx-duty-cycle-rxps)). Never on a mast.
+**rxps:** saves about 2 mA and hears fewer weak packets (13-28 % below 0 dB
+SNR, [details](power.md#rx-duty-cycle-rxps)). With other repeaters around that
+cover the same area it hardly matters; it does where the node is the only path.
 
 ## Data
 

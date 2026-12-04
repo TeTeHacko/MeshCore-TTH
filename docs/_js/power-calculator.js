@@ -363,8 +363,8 @@
     if (!c) return null;
     var link = this.srcLink(c.source);
     if (link.tagName === 'A') { link.textContent = this.t('details'); link.title = this.n(c); }
-    return el('div', { 'class': small ? 'pc-warn pc-small' : 'pc-warn', role: 'note' },
-      ['⚠ ' + (c['short_' + this.lang] || this.n(c)) + ' · ', link]);
+    return el('div', { 'class': 'pc-hint', role: 'note' },
+      [(c['short_' + this.lang] || this.n(c)) + ' · ', link]);
   };
 
   P.settingRow = function (k, small) {
@@ -415,8 +415,14 @@
       cb.checked = !!s.sensors[x.id];
       return el('label', { 'class': 'pc-chip', title: x.how }, [cb, x.name]);
     }));
-    form.appendChild(el('div', { 'class': 'pc-field' }, [el('span', { 'class': 'pc-label', text: this.t('sensors') }), chips,
-      el('div', { 'class': 'pc-hint' }, [this.t('sensors_hint') + ' ', this.badge(false)])]));
+    // collapsed: a dozen chips would take half the page; the summary says how many are picked
+    var nSel = d.sensors.list.filter(function (x) { return s.sensors[x.id]; }).length;
+    var sens = el('details', { 'class': 'pc-adv pc-sens', 'data-open': 'sens' });
+    if (this.open.sens) sens.open = true;
+    sens.appendChild(el('summary', { text: this.t('sensors') + (nSel ? ' (' + nSel + ')' : '') }));
+    sens.appendChild(chips);
+    sens.appendChild(el('div', { 'class': 'pc-hint' }, [this.t('sensors_hint') + ' ', this.badge(false)]));
+    form.appendChild(sens);
 
     // advanced
     var adv = el('details', { 'class': 'pc-adv', 'data-open': 'adv' });
