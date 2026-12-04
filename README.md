@@ -163,6 +163,11 @@ Repeater navíc:
 
 ### Napájení, hodiny, GPS
 
+Každá úspora proti upstreamu s naměřeným proudem a vlivem na příjem je v jedné
+tabulce: [docs/power.md](docs/power.md#summary-every-option-against-stock-firmware).
+Změřeno proti upstreamu na stejné desce (XIAO, 3,3 V): náš repeater **6,87 mA**, upstream
+v1.19.0, jak ho dostanete, **10,13 mA** (−32 %; [protokol](docs/measurements/2026-12-04-stock-vs-tth/protocol.md)).
+
 * GPS duty cycle (`gps duty`), i na T1000-E, kde nebyl: přijímač běží jen
   kolem synchronizace hodin (jednou denně, po neúspěšném okně znovu za 6 h).
   Dotaz na polohu přijímač probudí pro příští dotaz.
@@ -174,9 +179,10 @@ Repeater navíc:
   nepojme a příkaz na to upozorní).
 * Volitelný RX duty cycle (`set radio.rxps <off|on|balanced|max>`, jemněji
   `set radio.rxps level <level>` 1–10; port PowerSaving z EasySkyMesh): SX1262 mezi krátkými okny
-  poslechu spí. Ve veřejných buildech je zabudovaný a **vypnutý**; `max` na
-  lavici ušetřil ~2,3 mA bez ztráty paketů ([docs/power.md](docs/power.md)),
-  na ostrém meshi ale jeden náš stožár ztratil 16 % příjmu – zapínat s rozmyslem. Jen
+  poslechu spí. Ve veřejných buildech je zabudovaný a **vypnutý**; ušetří ~2 mA,
+  ale **ztrácí slabé pakety**: při SNR pod nulou 13–28 % příjmu (lavice 4. 12. 2026,
+  [docs/power.md](docs/power.md)), náš stožár na ostrém meshi 16 %. Jen pro uzly se
+  silným signálem, na stožár ne. Jen
   SX1262, ne LR1110 (T1000-E).
 * Opravy RX duty cycle: `set radio.rxps off` přepne rádio zpět okamžitě i ve
   stavu, kdy se dřív zaseklo, a příjem po kalibraci šumu se znovu nastartuje –
@@ -531,6 +537,11 @@ The repeater also has:
 
 ### Power, clock, GPS
 
+Every saving against upstream, with the measured current and its effect on
+reception, is in one table: [docs/power.md](docs/power.md#summary-every-option-against-stock-firmware).
+Measured against upstream on the same board (XIAO, 3.3 V): our repeater **6.87 mA**, upstream
+v1.19.0 as shipped **10.13 mA** (−32 %; [protocol](docs/measurements/2026-12-04-stock-vs-tth/protocol.md)).
+
 * GPS duty cycle (`gps duty`), also on the T1000-E, which had none: the
   receiver runs only around a clock sync (once a day, after a window without
   a fix again in 6 h). A position request warms it for the next request.
@@ -543,9 +554,10 @@ The repeater also has:
 * Optional RX duty cycle (`set radio.rxps <off|on|balanced|max>`, finer
   `set radio.rxps level <level>` 1-10; ported from EasySkyMesh PowerSaving): the SX1262 sleeps
   between short listening windows. Built into the public releases and
-  **off**; `max` saved ~2.3 mA on the bench with no packet loss
-  ([docs/power.md](docs/power.md)), but on the live mesh one of our masts lost
-  16 % of its reception -- switch it on with care. SX1262 only, not the LR1110
+  **off**; it saves ~2 mA but **loses
+  weak packets**: 13-28 % of reception below 0 dB SNR (bench, 4. 12. 2026,
+  [docs/power.md](docs/power.md)), 16 % on one of our masts on the live mesh.
+  Only for nodes with a strong signal, not for a mast. SX1262 only, not the LR1110
   (T1000-E).
 * RX duty cycle fixes: `set radio.rxps off` takes effect at once even in the
   state that used to stall, and reception is re-armed after the noise-floor
