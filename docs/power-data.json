@@ -23,8 +23,8 @@
     },
     "bench-2026-12-04-czech": {
       "url": "measurements/2026-12-04-stock-vs-tth/protocol.md",
-      "en": "bench 4. 12. 2026 (cells C and C2), protocol update pending",
-      "cs": "lavice 4. 12. 2026 (buňky C a C2), doplnění protokolu čeká"
+      "en": "measurement protocol 4. 12. 2026, cells C and C2 (MeshCore Czech, k = 2)",
+      "cs": "protokol měření 4. 12. 2026, buňky C a C2 (MeshCore Czech, k = 2)"
     },
     "power-summary": {
       "url": "power.md#summary-every-option-against-stock-firmware",
@@ -177,13 +177,13 @@
     {
       "kind": "baseline", "board": "xiao", "firmware": "czech",
       "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
-      "value": 7.35, "unit": "mA", "voltage": 3.26,
+      "value": 7.35, "uncertainty": 0.09, "unit": "mA", "voltage": 3.26,
       "date": "2026-12-04", "source": "bench-2026-12-04-czech", "measured": true
     },
     {
       "kind": "baseline", "board": "xiao", "firmware": "czech",
       "settings": { "powersaving": "on", "rxps": "balanced", "rxgain": "on", "ble": "off", "gps": "off" },
-      "value": 5.45, "approx": true, "unit": "mA", "voltage": 3.26,
+      "value": 5.45, "uncertainty": 0.17, "unit": "mA", "voltage": 3.26,
       "date": "2026-12-04", "source": "bench-2026-12-04-czech", "measured": true
     },
     {
