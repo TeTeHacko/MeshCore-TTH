@@ -271,7 +271,7 @@ Každý release je automatický build nad upstreamovým `dev` (viz upozornění
 nahoře), ne stabilní verze. Nahrávejte ho jen na uzly, na které dosáhnete,
 a nový release vždy nejdřív na jeden z nich.
 
-Soubory jsou v [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases); totéž zrcadlí
+Soubory jsou v [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases); totéž zrcadlí, i se staršími (posledních 30 proti 5),
 [GitHub](https://github.com/TeTeHacko/MeshCore-TTH/releases) (`.github/gh-release-mirror.sh`).
 Release se jmenuje podle upstreamové verze a data, např.
 `v1.18.0+tth.20261112` (druhý téhož dne `.2`), a v popisu má změny od
@@ -643,7 +643,7 @@ Every release is an automatic build on upstream `dev` (see the warning
 above), not a stable version. Flash it only on nodes you can reach, and each
 new release on one of them first.
 
-Files are in [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases), mirrored to
+Files are in [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases), mirrored, older ones included (the last 30 against 5), to
 [GitHub](https://github.com/TeTeHacko/MeshCore-TTH/releases) (`.github/gh-release-mirror.sh`).
 A release is named after the upstream version and the date, e.g.
 `v1.18.0+tth.20261112` (a second one that day `.2`), and its notes list the
