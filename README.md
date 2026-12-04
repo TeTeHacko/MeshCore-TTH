@@ -195,6 +195,8 @@ Kolik to dá pro váš uzel (deska, firmware, nastavení, provoz, baterie, panel
 * Adaptivní úspora podle baterie (výchozí vypnutá): `set pwr.rxgain <mV> [mV]`
   vypne zesílení příjmu a `set pwr.rxps <mV> [mV]` zapne `rxps balanced`, když
   napětí klesne pod práh, a vrátí je nad horní mezí; `get pwr` ukáže stav.
+  Ruční `set radio.rxgain`/`radio.rxps` mezitím jen uloží nastavení, platit
+  začne až po zotavení baterie (opakovaný běh Ansiblu úsporu nezruší).
   Napájení z USB a nesmyslné čtení baterie (deska bez článku) se ignorují.
 * Podpěťová pojistka při startu (`PWRMGT_VOLTAGE_BOOTLOCK`) je na nRF52
   **vypnutá**, stejně jako v upstreamu od v1.18.0
@@ -576,7 +578,9 @@ panel): [power calculator](docs/power-calculator.md).
   switches the RX boost off and `set pwr.rxps <mV> [mV]` switches `rxps
   balanced` on when the cell drops below the threshold, and back above the
   upper one; `get pwr` shows the state. USB power and implausible readings (a
-  board without a cell) are ignored.
+  board without a cell) are ignored. A manual `set radio.rxgain`/`radio.rxps`
+  meanwhile only saves the setting; it applies once the battery recovers (an
+  inventory re-run does not cancel the saving).
 * The nRF52 boot undervoltage lock (`PWRMGT_VOLTAGE_BOOTLOCK`) is **off**,
   as in upstream since v1.18.0
   ([#2377](https://github.com/meshcore-dev/MeshCore/pull/2377)): its fixed

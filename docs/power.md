@@ -270,8 +270,8 @@ admin over the mesh:
 |---|---|---|
 | `set pwr.bootlock <mV>` | 3300 mV (`variant.h`) | 3000..4200 or `off`; at boot, below it the node goes to SYSTEMOFF and the LPCOMP wakes it when the battery recovers |
 | `set pwr.cutoff <mV>` | off | 3000..4200 or `off`; while running, three readings in a row (one a minute) below it switch the node off into the same SYSTEMOFF |
-| `set pwr.rxgain <lo> [hi]\|off` | off | all boards: below `lo` mV (3 readings, 1/min) disables RX boosted gain (−0.48 mA); at `hi` mV (default `lo + 150`, min gap 50 mV) restores user's `radio.rxgain` |
-| `set pwr.rxps <lo> [hi]\|off` | off | all boards with `WITH_RX_POWERSAVING`: below `lo` mV enables RXPS `balanced` (−1.9 mA); at `hi` mV restores continuous RX (ignored if `radio.rxps` is enabled manually) |
+| `set pwr.rxgain <lo> [hi]\|off` | off | all boards: below `lo` mV (3 readings, 1/min) disables RX boosted gain (−0.48 mA); at `hi` mV (default `lo + 150`, min gap 50 mV) restores user's `radio.rxgain`. A manual `set radio.rxgain on` meanwhile (an inventory re-run) only saves the pref, the stage keeps the gain off |
+| `set pwr.rxps <lo> [hi]\|off` | off | all boards with `WITH_RX_POWERSAVING`: below `lo` mV enables RXPS `balanced` (−1.9 mA); at `hi` mV restores continuous RX (ignored if `radio.rxps` is enabled manually; a manual `set radio.rxps off` meanwhile is re-armed) |
 | `get pwr` | | thresholds, adaptive save state, battery now (and on `PWRMGT_RUNTIME`: bootlock, cutoff, boot voltage, last off) |
 
 Adaptive power-saving thresholds live in `/pwr_save` (separate from `/pwr_guard`

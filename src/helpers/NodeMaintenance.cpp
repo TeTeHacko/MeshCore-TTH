@@ -1,4 +1,5 @@
 #include "NodeMaintenance.h"
+#include "PwrArgs.h"
 
 // CUSTOM (TeTeHacko): moved out of examples/simple_repeater/main.cpp (4. 11. 2026),
 // history included.
@@ -405,40 +406,6 @@ static void fmtMv(char* out, uint16_t mv) {
 }
 #endif
 
-static bool parseStrictUint16(const char* s, uint16_t* out) {
-  if (!s || *s == 0) return false;
-  uint32_t val = 0;
-  while (*s) {
-    if (*s < '0' || *s > '9') return false;
-    val = val * 10u + (uint32_t)(*s - '0');
-    if (val > 65535u) return false;
-    s++;
-  }
-  *out = (uint16_t) val;
-  return true;
-}
-
-static bool parseSavePair(const char* arg, uint16_t* lo, uint16_t* hi) {
-  while (*arg == ' ') arg++;
-  if (strcmp(arg, "off") == 0 || strcmp(arg, "0") == 0) {
-    *lo = 0; *hi = 0;
-    return true;
-  }
-  const char* sp = strchr(arg, ' ');
-  if (!sp) {
-    if (!parseStrictUint16(arg, lo) || *lo == 0) return false;
-    *hi = BatteryPowerSave::defaultHigh(*lo);
-    return true;
-  }
-  char first[12];
-  size_t len = (size_t)(sp - arg);
-  if (len == 0 || len >= sizeof(first)) return false;
-  memcpy(first, arg, len);
-  first[len] = 0;
-  while (*sp == ' ') sp++;
-  return parseStrictUint16(first, lo) && parseStrictUint16(sp, hi);
-}
-
 void NodeMaintenance::pwrBegin() {
   uint32_t now = millis();
 #ifdef NODE_PWR_GUARD
@@ -537,6 +504,12 @@ void NodeMaintenance::pwrApplyRxPs(uint16_t batt_mv) {
 
 void NodeMaintenance::pwrTick() {
   uint32_t now = millis();
+  if (_pwr_reassert) {
+    uint8_t which = _pwr_reassert;
+    _pwr_reassert = 0;
+    if ((which & BatteryPowerSave::CHANGED_RXGAIN) && _pwr_save.rxgainActive()) pwrApplyRxGain(_board.getBattMilliVolts());
+    if ((which & BatteryPowerSave::CHANGED_RXPS) && _pwr_save.rxpsActive())     pwrApplyRxPs(_board.getBattMilliVolts());
+  }
   if (!_pwr_save.due(now)) return;
   uint16_t real_mv = _board.getBattMilliVolts();
   bool real_ext = _board.isExternalPowered();
@@ -562,6 +535,9 @@ void NodeMaintenance::pwrTick() {
 }
 
 bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command, char* reply) {
+  // A manual radio.rxgain/rxps falls through to CommonCLI (returns false), but
+  // must not undo an active battery stage: re-apply it on the next loop.
+  _pwr_reassert |= pwr_args::touchesAdaptive(command);
 #ifdef BENCH_BATT_OVERRIDE
   if (strncmp(command, "bench batt", 10) == 0 && (command[10] == 0 || command[10] == ' ')) {
     if (sender_timestamp != 0) {
@@ -600,7 +576,7 @@ bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command,
       return true;
     }
     uint16_t mv = 0;
-    if (!parseStrictUint16(arg, &mv) || mv > 5000) {
+    if (!pwr_args::parseU16(arg, &mv) || mv > 5000) {
       strcpy(reply, "Error: bench batt <0-5000 mV|off|poll>");
       return true;
     }
@@ -665,7 +641,7 @@ bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command,
 #endif
     const char* arg = command + (is_rxgain ? 15 : 13);
     uint16_t lo = 0, hi = 0;
-    if (!parseSavePair(arg, &lo, &hi)) {
+    if (!pwr_args::parseSavePair(arg, &lo, &hi)) {
       sprintf(reply, "Error: use <low_mv> [high_mv] or off (%u-%u mV)",
               (unsigned) BatteryPowerSave::MIN_MV, (unsigned) BatteryPowerSave::MAX_MV);
       return true;
@@ -697,7 +673,7 @@ bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command,
   const char* arg = command + (is_boot ? 17 : 15);
   uint16_t mv = 0;
   // strict: atoi("abc") = 0 would switch the guard off, 69000 would wrap to 3464
-  if (strcmp(arg, "off") != 0 && !parseStrictUint16(arg, &mv)) {
+  if (!pwr_args::parseGuardMv(arg, &mv)) {
     sprintf(reply, "Error: use <mV> or off (%u-%u mV)",
             (unsigned) LowVoltageGuard::MIN_MV, (unsigned) LowVoltageGuard::MAX_MV);
     return true;
