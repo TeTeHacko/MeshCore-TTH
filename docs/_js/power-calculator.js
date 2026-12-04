@@ -543,12 +543,8 @@
     ]));
 
     if (strip) {
-      var so = this.d.solar;
       out.appendChild(el('div', { 'class': 'pc-label pc-strip-t', text: this.t('monthbal') }));
       out.appendChild(strip);
-      out.appendChild(el('div', { 'class': 'pc-hint' }, [this.badge(false), ' ', this.srcLink(so.source)]));
-      // the model is optimistic for a real mast: say what one of ours did
-      out.appendChild(el('div', { 'class': 'pc-hint' }, ['⚠ ' + so['field_note_' + this.lang] + ' · ', this.srcLink(so.field_source)]));
     }
     if (warnNight) out.appendChild(el('div', { 'class': 'pc-warn', text: '⚠ ' + warnNight }));
 
