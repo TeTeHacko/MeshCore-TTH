@@ -199,7 +199,7 @@ clock reads before 2026; a clock running ahead makes everything look old.
 
 ## Stats bundle -- one request per scrape (repeater)
 
-A binary request (`0xF1`, not a console command) that returns status, telemetry,
+A binary request (`0xF1`, not a console command) that returns status, telemetry (with the node's sensors),
 FairnessLimiter drops, per-rule `filter flow` counters, the rule CRCs
 (`rules_crc16`, auto and static), `prefs_crc16` and the adaptive power save
 stage in one reply of at most 150 B, paged when it does not fit. Admin gets

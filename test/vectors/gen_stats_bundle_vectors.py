@@ -26,7 +26,24 @@ STATUS_IDS = {
 ZIGZAG = {"temp_dc", "noise", "rssi", "snr4"}
 FAIR_IDS = {"group": 24, "sender": 25, "advert": 26, "window": 27}
 ID_RULES_AUTO, ID_RULES_STATIC, ID_PREFS_CRC, ID_PWR, ID_N_COUNTERS = 32, 33, 34, 35, 36
-ID_COUNTERS, ID_RULE = 40, 41
+ID_COUNTERS, ID_RULE, ID_ENV_LPP = 40, 41, 42
+ENV_MAX = 128   # longest env record body (SB_ENV_MAX)
+SELF_CHANNEL = 1   # LPP channel of the node itself (battery, MCU temperature): not in the env record
+
+# CayenneLPP: type -> (name, data size, signed, divisor); divisor 1 = raw integer
+LPP_TYPES = {
+    0: ("digital_input", 1, False, 1), 1: ("digital_output", 1, False, 1),
+    2: ("analog_input", 2, True, 100), 3: ("analog_output", 2, True, 100),
+    100: ("generic", 4, False, 1), 101: ("luminosity", 2, False, 1), 102: ("presence", 1, False, 1),
+    103: ("temperature", 2, True, 10), 104: ("humidity", 1, False, 2), 115: ("pressure", 2, False, 10),
+    116: ("voltage", 2, False, 100), 117: ("current", 2, False, 1000), 118: ("frequency", 4, False, 1),
+    120: ("percentage", 1, False, 1), 121: ("altitude", 2, True, 1), 125: ("concentration", 2, False, 1),
+    128: ("power", 2, False, 1), 130: ("distance", 4, False, 1000), 131: ("energy", 4, False, 1000),
+    132: ("direction", 2, False, 1), 133: ("unixtime", 4, False, 1), 142: ("switch", 1, False, 1),
+    # multi-value types are kept as raw bytes
+    113: ("accelerometer", 6, None, 1), 134: ("gyrometer", 6, None, 1), 135: ("colour", 3, None, 1),
+    136: ("gps", 9, None, 1),
+}
 
 
 def crc16_ccitt_false(data: bytes) -> int:
@@ -66,6 +83,44 @@ def read_varint(b: bytes, pos: int):
         if not c & 0x80:
             return x, pos
     raise ValueError("varint too long")
+
+
+# ---- CayenneLPP (the env record) -------------------------------------------
+
+def lpp_exclude(buf: bytes, skip: int = SELF_CHANNEL, max_len: int = ENV_MAX) -> bytes:
+    """The readings of an LPP buffer except channel `skip`, whole readings, <= max_len bytes;
+    stops at an unknown type (what the firmware puts in the env record, sbLppExclude)."""
+    out, p = b"", 0
+    while p + 2 <= len(buf):
+        t = LPP_TYPES.get(buf[p + 1])
+        if t is None or p + 2 + t[1] > len(buf):
+            break
+        if buf[p] != skip:
+            if len(out) + 2 + t[1] > max_len:
+                break
+            out += buf[p:p + 2 + t[1]]
+        p += 2 + t[1]
+    return out
+
+
+def lpp_decode(buf: bytes):
+    """[{channel, type, name, value}] ; value is a number (scaled), or hex for multi-value types.
+    Stops at an unknown type. Same scaling as the Cayenne LPP / meshcore telemetry decoder."""
+    out, p = [], 0
+    while p + 2 <= len(buf):
+        t = LPP_TYPES.get(buf[p + 1])
+        if t is None or p + 2 + t[1] > len(buf):
+            break
+        name, size, signed, div = t
+        raw = buf[p + 2:p + 2 + size]
+        if signed is None:
+            val = raw.hex()
+        else:
+            n = int.from_bytes(raw, "big", signed=signed)
+            val = n / div if div != 1 else n
+        out.append({"channel": buf[p], "type": buf[p + 1], "name": name, "value": val})
+        p += 2 + size
+    return out
 
 
 # ---- flow rules (same canonical order and CRC as flow_rules_vectors) -------
@@ -121,7 +176,12 @@ def records(case):
         v = case["status"].get(name, 0)
         if v:
             recs.append(scalar(id_, zigzag(v) if name in ZIGZAG else v))
+    env = bytes.fromhex(case.get("env", ""))
+    if env and len(env) > ENV_MAX:
+        env = b""
     if not case["admin"]:
+        if env:
+            recs.append(blob(ID_ENV_LPP, env))
         return recs, []
     for name, id_ in FAIR_IDS.items():
         v = case.get("fair", {}).get(name, 0)
@@ -139,6 +199,8 @@ def records(case):
             for i, e in enumerate(entries) if e.get("dropped", 0) or e.get("passed", 0)]
     if trip:
         recs.append(scalar(ID_N_COUNTERS, len(trip)))
+    if env:   # sensors ahead of the counters and rules: page 0 is read every scrape
+        recs.append(blob(ID_ENV_LPP, env))
     return recs, (trip, [blob(ID_RULE, rule_record(i, e)) for i, e in enumerate(entries)])
 
 
@@ -209,6 +271,9 @@ def decode_page(b: bytes):
                     out["counters"].append((s, d, p))
             elif id_ == ID_RULE:
                 out["rules"].append(decode_rule(body))
+            elif id_ == ID_ENV_LPP:
+                out["env"] = body.hex()
+                out["env_lpp"] = lpp_decode(body)
         else:
             raise ValueError("bad wire type")
     return out
@@ -310,6 +375,13 @@ TWO_RULES = [
 ]
 
 
+# LPP as the node builds it: ch 1 = battery + MCU temp (not in the record), ch 2 = BME280-like sensor
+LPP_FULL_3 = bytes.fromhex("01740190" "01670000" "026700e1" "02683c" "0273271c")
+LPP_ENV_3 = lpp_exclude(LPP_FULL_3)   # temp 22.5 C, humidity 30 %, pressure 1001.2 hPa = 11 B
+# a node with an external sensor, a power meter and many channels: 28 readings fill the record
+LPP_ENV_BIG = b"".join(bytes([ch, 103]) + (200 + ch).to_bytes(2, "big") for ch in range(2, 2 + 31))
+
+
 def many_rules(n, dropped, passed=0):
     return [{"kind": "a", "key": "%08x" % (0x11000000 + i), "mode": "throttle", "secs": 1800, "auto": i % 2 == 0,
              "expires": 1800000000 + i, "remain": 3600 * (i + 1), "dropped": dropped + i, "passed": passed}
@@ -339,6 +411,14 @@ def cases():
                          "rules": []}),
         ("admin_two_rules", {"admin": True, "status": STATUS, "fair": {"group": 31, "sender": 4, "window": 120},
                              "prefs_crc": 0xBEEF, "pwr": 2, "rules": TWO_RULES}),
+        ("admin_sensors", {"admin": True, "status": STATUS, "fair": {"group": 31, "sender": 4, "window": 120},
+                           "prefs_crc": 0xBEEF, "pwr": 2, "rules": [], "env": LPP_ENV_3.hex()}),
+        ("admin_sensors_two_rules", {"admin": True, "status": STATUS, "fair": {"group": 31, "sender": 4, "window": 120},
+                                     "prefs_crc": 0xBEEF, "pwr": 2, "rules": TWO_RULES, "env": LPP_ENV_3.hex()}),
+        ("admin_sensors_spill", {"admin": True, "status": STATUS, "fair": {"group": 31, "sender": 4, "window": 120},
+                                 "prefs_crc": 0xBEEF, "pwr": 2, "rules": TWO_RULES, "env": LPP_ENV_BIG[:124].hex()}),
+        ("readonly_sensors", {"admin": False, "status": STATUS, "rules": TWO_RULES, "prefs_crc": 1,
+                              "env": LPP_ENV_3.hex()}),
         ("admin_16_rules", {"admin": True, "status": STATUS, "fair": {"group": 31, "sender": 4, "window": 120},
                             "prefs_crc": 0xBEEF, "pwr": 3, "rules": many_rules(16, 100000, 7)}),
     ]
@@ -354,7 +434,7 @@ def build():
         "format": {"version": VERSION, "page_max": PAGE_MAX, "request": "F1 <page>"},
         "ids": {"status": STATUS_IDS, "fair": FAIR_IDS, "rules_auto": ID_RULES_AUTO, "rules_static": ID_RULES_STATIC,
                 "prefs_crc": ID_PREFS_CRC, "pwr": ID_PWR, "n_counters": ID_N_COUNTERS, "counters": ID_COUNTERS,
-                "rule": ID_RULE},
+                "rule": ID_RULE, "env_lpp": ID_ENV_LPP},
         "prefs": [],
         "cases": [],
     }
@@ -373,6 +453,10 @@ def build():
 
 
 def selftest():
+    assert LPP_ENV_3.hex() == "026700e102683c0273271c", LPP_ENV_3.hex()
+    assert [(r["name"], r["value"]) for r in lpp_decode(LPP_ENV_3)] == [
+        ("temperature", 22.5), ("humidity", 30.0), ("pressure", 1001.2)]
+    assert lpp_exclude(LPP_FULL_3 + b"\x09\xff\x00") == LPP_ENV_3   # unknown type stops the walk
     for name, case in cases():
         pages = encode_pages(case)
         assert all(len(p) <= PAGE_MAX for p in pages), name
