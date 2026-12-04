@@ -306,7 +306,9 @@
   "battery": {
     "_comment": "defaults of the battery inputs (a board's defaults win); efficiency and voltage are assumptions",
     "mah": 3000, "usable_pct": 80, "voltage": 3.7,
-    "panel_w": 0, "charge_eff_pct": 50
+    "panel_w": 0, "charge_eff_pct": 50,
+    "site_pct": 45,
+    "_site_pct": "share of the modelled panel yield a real installation delivers (dirt, horizon, panel temperature, fog/rime, full-cell cut-off): calibrated on two of our solar repeaters in November 2026 (south and east panel, frost days excluded), both about 0.45 of this model"
   },
   "solar": {
     "_comment": [
