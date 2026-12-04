@@ -56,6 +56,11 @@
       "en": "SX1262 datasheet (Semtech), not measured",
       "cs": "datasheet SX1262 (Semtech), neměřeno"
     },
+    "seeed-table": {
+      "url": "https://files.seeedstudio.com/wiki/SenseCAP/Meshcore/SolarNode/mesh_repeater_power_table_en1.xlsx",
+      "en": "Seeed, Solar Node battery life calculation table (MeshCore): baseline 9.47 mA, GPS 40.2 mA, TX EU868 118.7 mA",
+      "cs": "Seeed, tabulka výdrže Solar Node (MeshCore): základ 9,47 mA, GPS 40,2 mA, TX EU868 118,7 mA"
+    },
     "seeed-wiki": {
       "url": "https://wiki.seeedstudio.com/meshtastic_solar_node/",
       "en": "Seeed wiki, SenseCAP Solar Node: 5 W panel, P1-Pro 4x 18650 NMC 3350 mAh, linear charger CN3165",
@@ -182,11 +187,18 @@
       "date": "2026-12-04", "source": "bench-2026-12-04-czech", "measured": true
     },
     {
-      "kind": "baseline", "board": "p1pro", "firmware": "tth",
-      "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "on", "gps": "duty" },
+      "kind": "baseline", "board": "p1pro", "firmware": "stock",
+      "settings": { "powersaving": "off", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 9.47, "unit": "mA",
+      "note_en": "Seeed's measurement of a MeshCore repeater on the Solar Node (\"screen off\" baseline, GPS and TX apart); firmware, settings and the measuring point are not stated -- taken as stock defaults until our battery-side measurement",
+      "note_cs": "měření výrobce (Seeed), MeshCore repeater na Solar Node (základ „screen off“, GPS a vysílání zvlášť); firmware, nastavení ani místo měření neuvádí -- bráno jako výchozí stock, než změříme ze strany baterie",
+      "date": "2025", "source": "seeed-table", "measured": true
+    },
+    {
+      "kind": "info", "board": "p1pro", "firmware": "tth",
       "value": 24, "approx": true, "unit": "mA", "voltage": 5.0,
-      "note_en": "mast configuration, 5 V USB side, charged cell",
-      "note_cs": "konfigurace stožáru, strana 5 V USB, nabitý článek",
+      "note_en": "our August 2026 reading on the 5 V USB side (charger path included) -- not the battery-side draw, not used",
+      "note_cs": "naše čtení ze srpna 2026 na straně 5 V USB (včetně nabíjecí cesty) -- není to odběr z baterie, nepoužívá se",
       "date": "2026-08", "source": "power-summary", "measured": true
     },
 
