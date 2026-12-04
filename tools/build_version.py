@@ -11,9 +11,12 @@
 #   extra_scripts = ${nrf52_base.extra_scripts}
 #     pre:tools/build_version.py
 #
-# Injects FIRMWARE_VERSION (<upstream tag>-tth-<git sha>, '+' = dirty tree) and
-# FIRMWARE_BUILD_DATE (compile time). NOTE: the define changes every build =
-# full rebuild each time (~10-30 s) -- the price for an always-fresh timestamp.
+# Injects FIRMWARE_VERSION (<upstream tag>-tth<git sha>, '+' = dirty tree),
+# FIRMWARE_BUILD_DATE, FIRMWARE_BUILD_EPOCH and FW_OTA_TARGET into project
+# sources only (not libraries or framework, so ccache hits direct mode across
+# commits and variants). Clean trees stamp the HEAD commit timestamp in UTC
+# (or SOURCE_DATE_EPOCH if set) for byte-reproducible builds; dirty trees stamp
+# the current UTC time.
 #
 # SCons script, not a module: `Import` and `env` are SCons builtins and
 # Import("env") has to come first, hence the file-wide ruff exemption.
@@ -32,7 +35,7 @@ Import("env")
 import os
 import re
 import subprocess
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def git(cwd, *args):
@@ -99,26 +102,30 @@ if len(version) > VER_LIMIT:
 
 # yymmdd hhmm = exactly 11. Not pretty, but complete and sortable; the readable
 # "%d %b %Y %H:%M" is 17 and lost its time to the 12-byte field.
-now = datetime.now()
+#
+# Reproducible builds: honor SOURCE_DATE_EPOCH when set; otherwise use the HEAD
+# commit timestamp (UTC) for clean trees so two builds of the same commit
+# produce identical bytes regardless of wall clock or host timezone. Dirty
+# trees still stamp the current UTC time so bench iterations stay distinct.
+sde = os.environ.get("SOURCE_DATE_EPOCH", "").strip()
+if sde:
+    build_epoch = int(sde)
+elif not dirty and sha != "nogit":
+    try:
+        build_epoch = int(git(cwd, "log", "-1", "--format=%ct", "HEAD"))
+    except Exception:
+        build_epoch = int(datetime.now(timezone.utc).timestamp())
+else:
+    build_epoch = int(datetime.now(timezone.utc).timestamp())
+
+now = datetime.fromtimestamp(build_epoch, timezone.utc)
 build_date = now.strftime("%y%m%d %H%M")[:DATE_LIMIT]
 
-# The same instant as an epoch, which VolatileRTCClock uses as its base_time
-# instead of the hardcoded 15 May 2024 (src/helpers/ArduinoHelpers.h). This is
-# the ONLY way a node gets a sane clock with no GPS, no I2C RTC, nothing
-# carrying a correct time on air, and no host attached -- i.e. a bench board.
-# It is not cosmetic: the RTC stamps every advert the node transmits, and a
-# receiver drops a stale timestamp as a replay, so a 2024 clock turns into
-# dropped replies. Measured 7. 8. 2026: bench-board had run 811 days behind since
-# deployment and every board on the bench was 812 days behind, all because
-# `time <epoch>` was a manual step nobody performed.
-#
-# NOT StringifyMacro: this has to reach the compiler as the integer 1786095587,
-# not as the string "1786095587". SCons renders a (name, value) tuple as
-# -Dname=value verbatim.
-#
-# Costs no extra rebuilds -- FIRMWARE_BUILD_DATE already changes every build, so
-# the tree is already fully recompiled each time.
-build_epoch = int(now.timestamp())
+# Propagate SOURCE_DATE_EPOCH into every compiler/tool subprocess so GCC also
+# evaluates any __DATE__/__TIME__ macros inside third-party libraries or the
+# Arduino framework deterministically (and ccache gets 100% hits).
+os.environ["SOURCE_DATE_EPOCH"] = str(build_epoch)
+env["ENV"]["SOURCE_DATE_EPOCH"] = str(build_epoch)
 
 # src/helpers/FwUpdate refuses a package built for another target: the env,
 # plus the image variant when one env is released as several
@@ -129,10 +136,34 @@ ota_target = env["PIOENV"] + ("-" + ota_variant if ota_variant else "")
 if len(ota_target) > 47:  # Manifest.target[48] in FwUpdate.cpp, NUL-terminated
     raise SystemExit("build_version.py: OTA target %r longer than 47 chars" % ota_target)
 
-env.Append(CPPDEFINES=[
+# Scope the volatile version/timestamp/target defines to project sources only
+# (src/, examples/, variants/, test/) rather than global env CPPDEFINES.
+# Libraries and the Arduino framework never reference them, and keeping those
+# flags off their compiler command lines lets ccache hit direct mode across
+# commits, timestamps and OTA variants.
+_stamp_defines = [
     ("FIRMWARE_VERSION", env.StringifyMacro(version)),
     ("FIRMWARE_BUILD_DATE", env.StringifyMacro(build_date)),
     ("FIRMWARE_BUILD_EPOCH", str(build_epoch)),
     ("FW_OTA_TARGET", env.StringifyMacro(ota_target)),
-])
+]
+_proj_root = os.path.realpath(cwd)
+_libdeps_root = os.path.realpath(env.subst("$PROJECT_LIBDEPS_DIR"))
+_lib_root = os.path.realpath(os.path.join(cwd, "lib"))
+_stamped_envs = set()
+
+
+def _stamp_project(e, node):
+    if id(e) not in _stamped_envs:
+        src = os.path.realpath(node.srcnode().get_abspath())
+        if src.startswith(_proj_root + os.sep) and not (
+            src.startswith(_libdeps_root + os.sep)
+            or src.startswith(_lib_root + os.sep)
+        ):
+            _stamped_envs.add(id(e))
+            e.Append(CPPDEFINES=_stamp_defines)
+    return node
+
+
+env.AddBuildMiddleware(_stamp_project)
 print("build_version.py: %s (Build: %s, epoch %d)" % (version, build_date, build_epoch))

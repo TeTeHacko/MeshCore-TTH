@@ -43,7 +43,8 @@ a different board.
 | `xiao_serial_dfu.sh` | XIAO with a text console over USB serial DFU: no drive, no mount, no root |
 | `ble_flash_node.sh` | BLE OTA of a node out of reach of a cable, with the checks around it (silence, services, version) |
 | `ble_dfu.py` | legacy Nordic DFU over BLE for the Adafruit nRF52 bootloader (buttonless, both phases). An `AdaDFU` bootloader (XIAO, SenseCap Solar) gets 20 B packets from the start: the legacy DFU takes no bigger ones, and finding out mid-image is too late (the app is already erased, the XIAO then comes back as USB DFU only). Slow (~10 min for 400 kB): for repeated bench swaps use the `-ota` images and `ota_push.py` |
-| `build_version.py` | PlatformIO pre-script: real version and build time for `ver` |
+| `build_version.py` | PlatformIO pre-script: real version and UTC build timestamp (`SOURCE_DATE_EPOCH` / HEAD commit time on clean trees, current time when dirty) scoped to project sources so library/framework builds stay cacheable |
+| `ccache_wrap.py` | PlatformIO pre-script: wraps all C/C++ compiler invocations (framework, libraries, project) with `ccache` via `AddBuildMiddleware` (no-op if `ccache` is absent) |
 | `pio_lock.py` | library lock for PlatformIO (`platformio.lock`): `install` the locked versions before a build, `check` that nothing else resolved, `freeze` a resolution, `moved` against git |
 | `bl_sign_pkg.py` | DFU zip for a board with the signed (`SIGNED_FW`) Adafruit bootloader: `adafruit-nrfutil dfu genpkg --key-file` with its two Python 3 bugs on that path fixed |
 | `bl_verify_pkg.py` | checks a DFU zip the way the signed bootloader will (device type, ECDSA P-256 over the init packet, image length and hash) |
