@@ -249,10 +249,10 @@
     {
       "kind": "delta", "option": "gps", "from": "duty", "to": "off",
       "board": "p1pro", "firmware": "*",
-      "value": [-4, -1], "unit": "mA", "date": "2026-08",
-      "note_en": "derived: 46 mA minus the 42-45 mA duty saves",
-      "note_cs": "dopočteno: 46 mA minus 42-45 mA, které ušetří duty",
-      "source": "power-gps", "measured": false
+      "value": [-0.6, -0.02], "unit": "mA", "date": "2026-12",
+      "note_en": "estimate for today's duty (one sync a day): ~40 mA for a ~38 s fix = 0.02 mA; without a fix 300 s every 6 h = 0.6 mA (Seeed's GPS figures, our duty timers)",
+      "note_cs": "odhad pro dnešní duty (sync jednou denně): ~40 mA na ~38 s fixu = 0,02 mA; bez fixu 300 s každých 6 h = 0,6 mA (čísla GPS od Seeedu, naše časovače duty)",
+      "source": "seeed-table", "measured": false
     },
 
     {
