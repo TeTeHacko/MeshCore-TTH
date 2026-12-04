@@ -22,7 +22,8 @@
 #
 # env: GH_TOKEN (fine-grained, Contents: write on GH_REPO), GITEA (default
 # https://git.rfa.cz), SRC_REPO (tth-pub/meshcore-tth), GH_REPO
-# (TeTeHacko/MeshCore-TTH), KEEP (5, as pub-release.yml), GH_KEEP (30).
+# (TeTeHacko/MeshCore-TTH), KEEP (30, as pub-release.yml; the weekly anchors
+# it also keeps are not mirrored), GH_KEEP (60).
 set -euo pipefail
 
 case "${1:-}" in
@@ -41,8 +42,8 @@ esac
 GITEA=${GITEA:-https://git.rfa.cz}
 SRC_REPO=${SRC_REPO:-tth-pub/meshcore-tth}
 GH_REPO=${GH_REPO:-TeTeHacko/MeshCore-TTH}
-KEEP=${KEEP:-5}
-GH_KEEP=${GH_KEEP:-30}
+KEEP=${KEEP:-30}
+GH_KEEP=${GH_KEEP:-60}
 src="$GITEA/api/v1/repos/$SRC_REPO"
 gh="https://api.github.com/repos/$GH_REPO"
 up="https://uploads.github.com/repos/$GH_REPO"
