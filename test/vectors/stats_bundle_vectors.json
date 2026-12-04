@@ -92,6 +92,94 @@
      "pages": 1,
      "rules": [],
      "scalars": {
+      "1": 3987,
+      "10": 148233,
+      "11": 9120,
+      "12": 8011,
+      "13": 1109,
+      "14": 130011,
+      "15": 18222,
+      "17": 412,
+      "18": 20991,
+      "19": 3071,
+      "2": 430,
+      "21": 2,
+      "22": 123456,
+      "23": 7890,
+      "3": 1234567,
+      "4": 842,
+      "5": 51234,
+      "6": 225,
+      "7": 193,
+      "8": 43
+     }
+    }
+   ],
+   "input": {
+    "admin": false,
+    "prefs_crc": 1,
+    "rules": [
+     {
+      "dropped": 416,
+      "key": "2e",
+      "kind": "c",
+      "mode": "throttle",
+      "passed": 14,
+      "remain": 604800,
+      "secs": 1800
+     },
+     {
+      "auto": true,
+      "dropped": 37,
+      "expires": 1800000000,
+      "key": "8b2c",
+      "kind": "r",
+      "mode": "block"
+     }
+    ],
+    "status": {
+     "air_rx": 51234,
+     "air_tx": 842,
+     "batt_mv": 3987,
+     "charge_in": 7890,
+     "charge_out": 123456,
+     "direct_dups": 412,
+     "err_events": 0,
+     "flood_dups": 20991,
+     "noise": -113,
+     "recv": 148233,
+     "recv_direct": 18222,
+     "recv_errors": 3071,
+     "recv_flood": 130011,
+     "rssi": -97,
+     "sent": 9120,
+     "sent_direct": 1109,
+     "sent_flood": 8011,
+     "snr4": -22,
+     "temp_dc": 215,
+     "tx_queue": 0,
+     "tx_start_fail": 0,
+     "tx_timeout": 2,
+     "uptime": 1234567
+    }
+   },
+   "name": "guest_charge",
+   "pages": [
+    {
+     "crc16": "B571",
+     "hex": "010104931f08ae030c87ad4b10ca0614a2900318e1011cc101202b288986092ca04730cb3e34d50838dbf7073cae8e01449c0348ffa3014cff17540258c0c4075cd23d",
+     "len": 67
+    }
+   ]
+  },
+  {
+   "decoded": [
+    {
+     "counters": [],
+     "page": 0,
+     "pages": 1,
+     "rules": [],
+     "scalars": {
       "1": 4012,
       "3": 90,
       "32": 65535,
@@ -242,6 +330,709 @@
      "crc16": "21A1",
      "hex": "010104931f08ae030c87ad4b10ca0614a2900318e1011cc101202b288986092ca04730cb3e34d50838dbf7073cae8e01449c0348ffa3014cff175402601f64046c7880c6ef0584b6cf0588effd028c029002a10700a0030e012500a50a0063012e11880e80f524a50b0172028b2c0c80a4a7da06",
      "len": 116
+    }
+   ]
+  },
+  {
+   "decoded": [
+    {
+     "counters": [],
+     "env": "026700e102683c0273271c",
+     "env_lpp": [
+      {
+       "channel": 2,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.5
+      },
+      {
+       "channel": 2,
+       "name": "humidity",
+       "type": 104,
+       "value": 30.0
+      },
+      {
+       "channel": 2,
+       "name": "pressure",
+       "type": 115,
+       "value": 1001.2
+      }
+     ],
+     "page": 0,
+     "pages": 1,
+     "rules": [],
+     "scalars": {
+      "1": 3987,
+      "10": 148233,
+      "11": 9120,
+      "12": 8011,
+      "13": 1109,
+      "14": 130011,
+      "15": 18222,
+      "17": 412,
+      "18": 20991,
+      "19": 3071,
+      "2": 430,
+      "21": 2,
+      "24": 31,
+      "25": 4,
+      "27": 120,
+      "3": 1234567,
+      "32": 65535,
+      "33": 65535,
+      "34": 48879,
+      "35": 2,
+      "4": 842,
+      "5": 51234,
+      "6": 225,
+      "7": 193,
+      "8": 43
+     }
+    }
+   ],
+   "input": {
+    "admin": true,
+    "env": "026700e102683c0273271c",
+    "fair": {
+     "group": 31,
+     "sender": 4,
+     "window": 120
+    },
+    "prefs_crc": 48879,
+    "pwr": 2,
+    "rules": [],
+    "status": {
+     "air_rx": 51234,
+     "air_tx": 842,
+     "batt_mv": 3987,
+     "direct_dups": 412,
+     "err_events": 0,
+     "flood_dups": 20991,
+     "noise": -113,
+     "recv": 148233,
+     "recv_direct": 18222,
+     "recv_errors": 3071,
+     "recv_flood": 130011,
+     "rssi": -97,
+     "sent": 9120,
+     "sent_direct": 1109,
+     "sent_flood": 8011,
+     "snr4": -22,
+     "temp_dc": 215,
+     "tx_queue": 0,
+     "tx_start_fail": 0,
+     "tx_timeout": 2,
+     "uptime": 1234567
+    }
+   },
+   "name": "admin_sensors",
+   "pages": [
+    {
+     "crc16": "6A05",
+     "hex": "010104931f08ae030c87ad4b10ca0614a2900318e1011cc101202b288986092ca04730cb3e34d50838dbf7073cae8e01449c0348ffa3014cff175402601f64046c7880ffff0384ffff0388effd028c02a90b026700e102683c0273271c",
+     "len": 93
+    }
+   ]
+  },
+  {
+   "decoded": [
+    {
+     "counters": [
+      [
+       0,
+       416,
+       14
+      ],
+      [
+       1,
+       37,
+       0
+      ]
+     ],
+     "env": "026700e102683c0273271c",
+     "env_lpp": [
+      {
+       "channel": 2,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.5
+      },
+      {
+       "channel": 2,
+       "name": "humidity",
+       "type": 104,
+       "value": 30.0
+      },
+      {
+       "channel": 2,
+       "name": "pressure",
+       "type": 115,
+       "value": 1001.2
+      }
+     ],
+     "page": 0,
+     "pages": 1,
+     "rules": [
+      {
+       "auto": false,
+       "key": "2e",
+       "kind": "c",
+       "left": 604800,
+       "mode": "throttle",
+       "secs": 1800,
+       "slot": 0
+      },
+      {
+       "auto": true,
+       "expires": 1800000000,
+       "key": "8b2c",
+       "kind": "r",
+       "mode": "block",
+       "slot": 1
+      }
+     ],
+     "scalars": {
+      "1": 3987,
+      "10": 148233,
+      "11": 9120,
+      "12": 8011,
+      "13": 1109,
+      "14": 130011,
+      "15": 18222,
+      "17": 412,
+      "18": 20991,
+      "19": 3071,
+      "2": 430,
+      "21": 2,
+      "24": 31,
+      "25": 4,
+      "27": 120,
+      "3": 1234567,
+      "32": 96198,
+      "33": 92086,
+      "34": 48879,
+      "35": 2,
+      "36": 2,
+      "4": 842,
+      "5": 51234,
+      "6": 225,
+      "7": 193,
+      "8": 43
+     }
+    }
+   ],
+   "input": {
+    "admin": true,
+    "env": "026700e102683c0273271c",
+    "fair": {
+     "group": 31,
+     "sender": 4,
+     "window": 120
+    },
+    "prefs_crc": 48879,
+    "pwr": 2,
+    "rules": [
+     {
+      "dropped": 416,
+      "key": "2e",
+      "kind": "c",
+      "mode": "throttle",
+      "passed": 14,
+      "remain": 604800,
+      "secs": 1800
+     },
+     {
+      "auto": true,
+      "dropped": 37,
+      "expires": 1800000000,
+      "key": "8b2c",
+      "kind": "r",
+      "mode": "block"
+     }
+    ],
+    "status": {
+     "air_rx": 51234,
+     "air_tx": 842,
+     "batt_mv": 3987,
+     "direct_dups": 412,
+     "err_events": 0,
+     "flood_dups": 20991,
+     "noise": -113,
+     "recv": 148233,
+     "recv_direct": 18222,
+     "recv_errors": 3071,
+     "recv_flood": 130011,
+     "rssi": -97,
+     "sent": 9120,
+     "sent_direct": 1109,
+     "sent_flood": 8011,
+     "snr4": -22,
+     "temp_dc": 215,
+     "tx_queue": 0,
+     "tx_start_fail": 0,
+     "tx_timeout": 2,
+     "uptime": 1234567
+    }
+   },
+   "name": "admin_sensors_two_rules",
+   "pages": [
+    {
+     "crc16": "FF10",
+     "hex": "010104931f08ae030c87ad4b10ca0614a2900318e1011cc101202b288986092ca04730cb3e34d50838dbf7073cae8e01449c0348ffa3014cff175402601f64046c7880c6ef0584b6cf0588effd028c029002a90b026700e102683c0273271ca10700a0030e012500a50a0063012e11880e80f524a50b0172028b2c0c80a4a7da06",
+     "len": 129
+    }
+   ]
+  },
+  {
+   "decoded": [
+    {
+     "counters": [],
+     "page": 0,
+     "pages": 3,
+     "rules": [],
+     "scalars": {
+      "1": 3987,
+      "10": 148233,
+      "11": 9120,
+      "12": 8011,
+      "13": 1109,
+      "14": 130011,
+      "15": 18222,
+      "17": 412,
+      "18": 20991,
+      "19": 3071,
+      "2": 430,
+      "21": 2,
+      "24": 31,
+      "25": 4,
+      "27": 120,
+      "3": 1234567,
+      "32": 96198,
+      "33": 92086,
+      "34": 48879,
+      "35": 2,
+      "36": 2,
+      "4": 842,
+      "5": 51234,
+      "6": 225,
+      "7": 193,
+      "8": 43
+     }
+    },
+    {
+     "counters": [
+      [
+       0,
+       416,
+       14
+      ],
+      [
+       1,
+       37,
+       0
+      ]
+     ],
+     "env": "026700ca036700cb046700cc056700cd066700ce076700cf086700d0096700d10a6700d20b6700d30c6700d40d6700d50e6700d60f6700d7106700d8116700d9126700da136700db146700dc156700dd166700de176700df186700e0196700e11a6700e21b6700e31c6700e41d6700e51e6700e61f6700e7206700e8",
+     "env_lpp": [
+      {
+       "channel": 2,
+       "name": "temperature",
+       "type": 103,
+       "value": 20.2
+      },
+      {
+       "channel": 3,
+       "name": "temperature",
+       "type": 103,
+       "value": 20.3
+      },
+      {
+       "channel": 4,
+       "name": "temperature",
+       "type": 103,
+       "value": 20.4
+      },
+      {
+       "channel": 5,
+       "name": "temperature",
+       "type": 103,
+       "value": 20.5
+      },
+      {
+       "channel": 6,
+       "name": "temperature",
+       "type": 103,
+       "value": 20.6
+      },
+      {
+       "channel": 7,
+       "name": "temperature",
+       "type": 103,
+       "value": 20.7
+      },
+      {
+       "channel": 8,
+       "name": "temperature",
+       "type": 103,
+       "value": 20.8
+      },
+      {
+       "channel": 9,
+       "name": "temperature",
+       "type": 103,
+       "value": 20.9
+      },
+      {
+       "channel": 10,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.0
+      },
+      {
+       "channel": 11,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.1
+      },
+      {
+       "channel": 12,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.2
+      },
+      {
+       "channel": 13,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.3
+      },
+      {
+       "channel": 14,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.4
+      },
+      {
+       "channel": 15,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.5
+      },
+      {
+       "channel": 16,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.6
+      },
+      {
+       "channel": 17,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.7
+      },
+      {
+       "channel": 18,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.8
+      },
+      {
+       "channel": 19,
+       "name": "temperature",
+       "type": 103,
+       "value": 21.9
+      },
+      {
+       "channel": 20,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.0
+      },
+      {
+       "channel": 21,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.1
+      },
+      {
+       "channel": 22,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.2
+      },
+      {
+       "channel": 23,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.3
+      },
+      {
+       "channel": 24,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.4
+      },
+      {
+       "channel": 25,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.5
+      },
+      {
+       "channel": 26,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.6
+      },
+      {
+       "channel": 27,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.7
+      },
+      {
+       "channel": 28,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.8
+      },
+      {
+       "channel": 29,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.9
+      },
+      {
+       "channel": 30,
+       "name": "temperature",
+       "type": 103,
+       "value": 23.0
+      },
+      {
+       "channel": 31,
+       "name": "temperature",
+       "type": 103,
+       "value": 23.1
+      },
+      {
+       "channel": 32,
+       "name": "temperature",
+       "type": 103,
+       "value": 23.2
+      }
+     ],
+     "page": 1,
+     "pages": 3,
+     "rules": [],
+     "scalars": {
+      "32": 96198,
+      "33": 92086
+     }
+    },
+    {
+     "counters": [],
+     "page": 2,
+     "pages": 3,
+     "rules": [
+      {
+       "auto": false,
+       "key": "2e",
+       "kind": "c",
+       "left": 604800,
+       "mode": "throttle",
+       "secs": 1800,
+       "slot": 0
+      },
+      {
+       "auto": true,
+       "expires": 1800000000,
+       "key": "8b2c",
+       "kind": "r",
+       "mode": "block",
+       "slot": 1
+      }
+     ],
+     "scalars": {
+      "32": 96198,
+      "33": 92086
+     }
+    }
+   ],
+   "input": {
+    "admin": true,
+    "env": "026700ca036700cb046700cc056700cd066700ce076700cf086700d0096700d10a6700d20b6700d30c6700d40d6700d50e6700d60f6700d7106700d8116700d9126700da136700db146700dc156700dd166700de176700df186700e0196700e11a6700e21b6700e31c6700e41d6700e51e6700e61f6700e7206700e8",
+    "fair": {
+     "group": 31,
+     "sender": 4,
+     "window": 120
+    },
+    "prefs_crc": 48879,
+    "pwr": 2,
+    "rules": [
+     {
+      "dropped": 416,
+      "key": "2e",
+      "kind": "c",
+      "mode": "throttle",
+      "passed": 14,
+      "remain": 604800,
+      "secs": 1800
+     },
+     {
+      "auto": true,
+      "dropped": 37,
+      "expires": 1800000000,
+      "key": "8b2c",
+      "kind": "r",
+      "mode": "block"
+     }
+    ],
+    "status": {
+     "air_rx": 51234,
+     "air_tx": 842,
+     "batt_mv": 3987,
+     "direct_dups": 412,
+     "err_events": 0,
+     "flood_dups": 20991,
+     "noise": -113,
+     "recv": 148233,
+     "recv_direct": 18222,
+     "recv_errors": 3071,
+     "recv_flood": 130011,
+     "rssi": -97,
+     "sent": 9120,
+     "sent_direct": 1109,
+     "sent_flood": 8011,
+     "snr4": -22,
+     "temp_dc": 215,
+     "tx_queue": 0,
+     "tx_start_fail": 0,
+     "tx_timeout": 2,
+     "uptime": 1234567
+    }
+   },
+   "name": "admin_sensors_spill",
+   "pages": [
+    {
+     "crc16": "A16B",
+     "hex": "010304931f08ae030c87ad4b10ca0614a2900318e1011cc101202b288986092ca04730cb3e34d50838dbf7073cae8e01449c0348ffa3014cff175402601f64046c7880c6ef0584b6cf0588effd028c029002",
+     "len": 82
+    },
+    {
+     "crc16": "BDF8",
+     "hex": "011380c6ef0584b6cf05a97c026700ca036700cb046700cc056700cd066700ce076700cf086700d0096700d10a6700d20b6700d30c6700d40d6700d50e6700d60f6700d7106700d8116700d9126700da136700db146700dc156700dd166700de176700df186700e0196700e11a6700e21b6700e31c6700e41d6700e51e6700e61f6700e7206700e8a10700a0030e012500",
+     "len": 145
+    },
+    {
+     "crc16": "1083",
+     "hex": "012380c6ef0584b6cf05a50a0063012e11880e80f524a50b0172028b2c0c80a4a7da06",
+     "len": 35
+    }
+   ]
+  },
+  {
+   "decoded": [
+    {
+     "counters": [],
+     "env": "026700e102683c0273271c",
+     "env_lpp": [
+      {
+       "channel": 2,
+       "name": "temperature",
+       "type": 103,
+       "value": 22.5
+      },
+      {
+       "channel": 2,
+       "name": "humidity",
+       "type": 104,
+       "value": 30.0
+      },
+      {
+       "channel": 2,
+       "name": "pressure",
+       "type": 115,
+       "value": 1001.2
+      }
+     ],
+     "page": 0,
+     "pages": 1,
+     "rules": [],
+     "scalars": {
+      "1": 3987,
+      "10": 148233,
+      "11": 9120,
+      "12": 8011,
+      "13": 1109,
+      "14": 130011,
+      "15": 18222,
+      "17": 412,
+      "18": 20991,
+      "19": 3071,
+      "2": 430,
+      "21": 2,
+      "3": 1234567,
+      "4": 842,
+      "5": 51234,
+      "6": 225,
+      "7": 193,
+      "8": 43
+     }
+    }
+   ],
+   "input": {
+    "admin": false,
+    "env": "026700e102683c0273271c",
+    "prefs_crc": 1,
+    "rules": [
+     {
+      "dropped": 416,
+      "key": "2e",
+      "kind": "c",
+      "mode": "throttle",
+      "passed": 14,
+      "remain": 604800,
+      "secs": 1800
+     },
+     {
+      "auto": true,
+      "dropped": 37,
+      "expires": 1800000000,
+      "key": "8b2c",
+      "kind": "r",
+      "mode": "block"
+     }
+    ],
+    "status": {
+     "air_rx": 51234,
+     "air_tx": 842,
+     "batt_mv": 3987,
+     "direct_dups": 412,
+     "err_events": 0,
+     "flood_dups": 20991,
+     "noise": -113,
+     "recv": 148233,
+     "recv_direct": 18222,
+     "recv_errors": 3071,
+     "recv_flood": 130011,
+     "rssi": -97,
+     "sent": 9120,
+     "sent_direct": 1109,
+     "sent_flood": 8011,
+     "snr4": -22,
+     "temp_dc": 215,
+     "tx_queue": 0,
+     "tx_start_fail": 0,
+     "tx_timeout": 2,
+     "uptime": 1234567
+    }
+   },
+   "name": "readonly_sensors",
+   "pages": [
+    {
+     "crc16": "9166",
+     "hex": "010104931f08ae030c87ad4b10ca0614a2900318e1011cc101202b288986092ca04730cb3e34d50838dbf7073cae8e01449c0348ffa3014cff175402a90b026700e102683c0273271c",
+     "len": 73
     }
    ]
   },
@@ -1296,6 +2087,7 @@
  },
  "ids": {
   "counters": 40,
+  "env_lpp": 42,
   "fair": {
    "advert": 26,
    "group": 24,
@@ -1312,6 +2104,8 @@
    "air_rx": 5,
    "air_tx": 4,
    "batt_mv": 1,
+   "charge_in": 23,
+   "charge_out": 22,
    "direct_dups": 17,
    "err_events": 16,
    "flood_dups": 18,

@@ -59,4 +59,6 @@ public:
   bool setSettingValue(const char* name, const char* value) override;
   int scanI2C(char* dest, size_t max_len) override;
   bool hasShuntIna() const;   // CUSTOM (TeTeHacko): `ina.shunt` applies
+  bool hasIna226() const;     // CUSTOM (TeTeHacko): `ina.coulomb` applies
+  bool getCharge(uint32_t* out_uah, uint32_t* in_uah, int32_t* ua) const override;
 };

@@ -163,6 +163,13 @@ Repeater navíc:
 
 ### Napájení, hodiny, GPS
 
+Každá úspora proti upstreamu s naměřeným proudem a vlivem na příjem je v jedné
+tabulce: [docs/power.md](docs/power.md#summary-every-option-against-stock-firmware).
+Změřeno proti upstreamu na stejné desce (XIAO, 3,3 V): náš repeater **6,87 mA**, upstream
+v1.19.0, jak ho dostanete, **10,13 mA** (−32 %; [protokol](docs/measurements/2026-12-04-stock-vs-tth/protocol.md)).
+Kolik to dá pro váš uzel (deska, firmware, nastavení, provoz, baterie, panel):
+[kalkulačka spotřeby](docs/power-calculator.md#cs).
+
 * GPS duty cycle (`gps duty`), i na T1000-E, kde nebyl: přijímač běží jen
   kolem synchronizace hodin (jednou denně, po neúspěšném okně znovu za 6 h).
   Dotaz na polohu přijímač probudí pro příští dotaz.
@@ -174,9 +181,10 @@ Repeater navíc:
   nepojme a příkaz na to upozorní).
 * Volitelný RX duty cycle (`set radio.rxps <off|on|balanced|max>`, jemněji
   `set radio.rxps level <level>` 1–10; port PowerSaving z EasySkyMesh): SX1262 mezi krátkými okny
-  poslechu spí. Ve veřejných buildech je zabudovaný a **vypnutý**; `max` na
-  lavici ušetřil ~2,3 mA bez ztráty paketů ([docs/power.md](docs/power.md)),
-  na ostrém meshi ale jeden náš stožár ztratil 16 % příjmu – zapínat s rozmyslem. Jen
+  poslechu spí. Ve veřejných buildech je zabudovaný a **vypnutý**; ušetří ~2 mA,
+  ale **ztrácí slabé pakety**: při SNR pod nulou 13–28 % příjmu (lavice 4. 12. 2026,
+  [docs/power.md](docs/power.md)), náš stožár na ostrém meshi 16 %. Jen pro uzly se
+  silným signálem, na stožár ne. Jen
   SX1262, ne LR1110 (T1000-E).
 * Opravy RX duty cycle: `set radio.rxps off` přepne rádio zpět okamžitě i ve
   stavu, kdy se dřív zaseklo, a příjem po kalibraci šumu se znovu nastartuje –
@@ -211,7 +219,10 @@ Repeater navíc:
   a BMP280 0,42 mA navíc (nápad a první patch pro INA219: Alkel Brostl;
   upstream PR meshcore-dev/MeshCore#4017). Čipy INA se rozlišují podle ID, takže
   INA226 už se nedetekuje jako INA219. Odpor bočníku (INA219, INA226, INA3221; INA260 ho má uvnitř) se
-  nastavuje za běhu a ukládá se: `sensor set ina.shunt <mOhm>`.
+  nastavuje za běhu a ukládá se: `sensor set ina.shunt <mOhm>`. INA226 zapojený
+  do přívodu baterie umí počítat náboj: `sensor set ina.coulomb 1` sčítá mAh
+  z baterie a do ní od startu (ve stats bundlu, v exportéru
+  `meshcore_battery_charge_{out,in}_mah_total`); stojí vlastní odběr čipu ~0,33 mA.
 * Nové čidlo **BMP388 / BMP390** (tlak, teplota, výška; adresa 0x77, se SDO na GND
   0x76; `ENV_INCLUDE_BMP3XX`, výchozí adresa `TELEM_BMP3XX_ADDRESS`). Měří jen na
   vyžádání a mezi čteními spí; první měření po startu, které je u tohoto čipu
@@ -271,7 +282,8 @@ Každý release je automatický build nad upstreamovým `dev` (viz upozornění
 nahoře), ne stabilní verze. Nahrávejte ho jen na uzly, na které dosáhnete,
 a nový release vždy nejdřív na jeden z nich.
 
-Soubory jsou v [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases).
+Soubory jsou v [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases); totéž zrcadlí, i se staršími (posledních 30 proti 5),
+[GitHub](https://github.com/TeTeHacko/MeshCore-TTH/releases) (`.github/gh-release-mirror.sh`).
 Release se jmenuje podle upstreamové verze a data, např.
 `v1.18.0+tth.20261112` (druhý téhož dne `.2`), a v popisu má změny od
 předchozího releasu. Pro každou desku a roli je jedna sada
@@ -530,6 +542,13 @@ The repeater also has:
 
 ### Power, clock, GPS
 
+Every saving against upstream, with the measured current and its effect on
+reception, is in one table: [docs/power.md](docs/power.md#summary-every-option-against-stock-firmware).
+Measured against upstream on the same board (XIAO, 3.3 V): our repeater **6.87 mA**, upstream
+v1.19.0 as shipped **10.13 mA** (−32 %; [protocol](docs/measurements/2026-12-04-stock-vs-tth/protocol.md)).
+What that means for your node (board, firmware, settings, traffic, battery,
+panel): [power calculator](docs/power-calculator.md).
+
 * GPS duty cycle (`gps duty`), also on the T1000-E, which had none: the
   receiver runs only around a clock sync (once a day, after a window without
   a fix again in 6 h). A position request warms it for the next request.
@@ -542,9 +561,10 @@ The repeater also has:
 * Optional RX duty cycle (`set radio.rxps <off|on|balanced|max>`, finer
   `set radio.rxps level <level>` 1-10; ported from EasySkyMesh PowerSaving): the SX1262 sleeps
   between short listening windows. Built into the public releases and
-  **off**; `max` saved ~2.3 mA on the bench with no packet loss
-  ([docs/power.md](docs/power.md)), but on the live mesh one of our masts lost
-  16 % of its reception -- switch it on with care. SX1262 only, not the LR1110
+  **off**; it saves ~2 mA but **loses
+  weak packets**: 13-28 % of reception below 0 dB SNR (bench, 4. 12. 2026,
+  [docs/power.md](docs/power.md)), 16 % on one of our masts on the live mesh.
+  Only for nodes with a strong signal, not for a mast. SX1262 only, not the LR1110
   (T1000-E).
 * RX duty cycle fixes: `set radio.rxps off` takes effect at once even in the
   state that used to stall, and reception is re-armed after the noise-floor
@@ -582,7 +602,10 @@ The repeater also has:
   INA219 patch: Alkel Brostl; upstream PR meshcore-dev/MeshCore#4017). INA chips are told apart by their ID,
   so an INA226 is no longer taken for an INA219. The shunt (INA219, INA226,
   INA3221; the INA260 has it inside) is set at runtime and saved:
-  `sensor set ina.shunt <mOhm>`.
+  `sensor set ina.shunt <mOhm>`. An INA226 in the battery line counts charge:
+  `sensor set ina.coulomb 1` sums mAh drawn from and charged into the battery
+  since boot (stats bundle; exporter `meshcore_battery_charge_{out,in}_mah_total`);
+  it costs the chip's own ~0.33 mA.
 * New sensor **BMP388 / BMP390** (pressure, temperature, altitude; address 0x77,
   0x76 with SDO to GND; `ENV_INCLUDE_BMP3XX`, default address
   `TELEM_BMP3XX_ADDRESS`). It measures on demand and sleeps between reads; the
@@ -642,7 +665,8 @@ Every release is an automatic build on upstream `dev` (see the warning
 above), not a stable version. Flash it only on nodes you can reach, and each
 new release on one of them first.
 
-Files are in [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases).
+Files are in [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases), mirrored, older ones included (the last 30 against 5), to
+[GitHub](https://github.com/TeTeHacko/MeshCore-TTH/releases) (`.github/gh-release-mirror.sh`).
 A release is named after the upstream version and the date, e.g.
 `v1.18.0+tth.20261112` (a second one that day `.2`), and its notes list the
 changes since the previous release. One set per board and role

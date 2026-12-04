@@ -983,6 +983,7 @@ void SensorMesh::begin(FILESYSTEM* fs) {
   applyGpsPrefs();
 #endif
   sensors.applyInaShunt(_prefs.ina_shunt_mohm);   // CUSTOM (TeTeHacko)
+  sensors.applyInaCoulomb(_prefs.ina_coulomb);   // CUSTOM (TeTeHacko)
 }
 
 bool SensorMesh::formatFileSystem() {
