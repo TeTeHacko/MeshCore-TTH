@@ -324,6 +324,7 @@ lost 16 % of its reception -- see cli_commands.md and [power.md](power.md).
 | `sensor read` | the live telemetry decoded into one line (`sensor list` shows only settings) |
 | `sensor get ina.shunt` | the shunt the current is computed with |
 | `sensor set ina.shunt <mOhm>` | shunt resistance of an INA219, INA226 or INA3221 module (`10` for `R010`), saved; `0` = build default (100). The INA260 has its shunt inside and no setting |
+| `sensor set ina.coulomb 1\|0` | an INA226 in the battery line as a charge counter: converts continuously (~8.6 s averages) and counts mAh drawn / charged since boot (stats bundle ids 22/23, exporter `meshcore_battery_charge_{out,in}_mah_total`). Saved; off by default. Costs the INA226's own ~0.33 mA |
 
 ## Build flags
 

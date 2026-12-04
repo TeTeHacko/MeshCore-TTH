@@ -71,6 +71,7 @@ public:
   uint32_t discovery_mod_timestamp = 0;
   float adc_multiplier = 0;
   float ina_shunt_mohm = 0;   // CUSTOM (TeTeHacko): INA shunt in mOhm, 0 = build default
+  uint8_t ina_coulomb = 0;    // CUSTOM (TeTeHacko): INA226 as the battery charge counter
   char owner_info[120];
   uint8_t rx_boosted_gain = 0; // power settings
 #ifdef WITH_RX_POWERSAVING
@@ -259,6 +260,7 @@ private:
     void structure() override {
       def("adc_mult", _parent->adc_multiplier);
       def("ina_shunt", _parent->ina_shunt_mohm);
+      def("ina_coul", _parent->ina_coulomb);
       def("pwr_sav_en", _parent->powersaving_enabled);
       def("bicon", _parent->batt_icon);
       def("bicon_lo", _parent->batt_icon_lo);

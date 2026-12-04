@@ -70,6 +70,18 @@ public:
     setSettingValue("ina.shunt", v);
   }
 
+  // CUSTOM (TeTeHacko): `sensor set ina.coulomb 1` from prefs after boot.
+  void applyInaCoulomb(uint8_t on) {
+    if (on) setSettingValue("ina.coulomb", "1");
+  }
+  // CUSTOM (TeTeHacko): the battery-line charge counter (CoulombCounter.h), since
+  // boot: uAh out of / into the battery and the latest averaged current (uA,
+  // positive = drawn). false = no INA226 counting.
+  virtual bool getCharge(uint32_t* out_uah, uint32_t* in_uah, int32_t* ua) const {
+    (void)out_uah; (void)in_uah; (void)ua;
+    return false;
+  }
+
   // Live I2C scan, written into dest as text. Returns the number of devices
   // that answered, or -1 when the platform has no bus to scan.
   //

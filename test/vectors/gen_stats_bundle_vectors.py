@@ -21,7 +21,7 @@ STATUS_IDS = {
     "batt_mv": 1, "temp_dc": 2, "uptime": 3, "air_tx": 4, "air_rx": 5, "noise": 6, "rssi": 7,
     "snr4": 8, "tx_queue": 9, "recv": 10, "sent": 11, "sent_flood": 12, "sent_direct": 13,
     "recv_flood": 14, "recv_direct": 15, "err_events": 16, "direct_dups": 17, "flood_dups": 18,
-    "recv_errors": 19, "tx_start_fail": 20, "tx_timeout": 21,
+    "recv_errors": 19, "tx_start_fail": 20, "tx_timeout": 21, "charge_out": 22, "charge_in": 23,
 }
 ZIGZAG = {"temp_dc", "noise", "rssi", "snr4"}
 FAIR_IDS = {"group": 24, "sender": 25, "advert": 26, "window": 27}
@@ -407,6 +407,8 @@ def boundary_cases():
 def cases():
     out = [
         ("guest", {"admin": False, "status": STATUS, "rules": TWO_RULES, "prefs_crc": 1}),
+        ("guest_charge", {"admin": False, "status": {**STATUS, "charge_out": 123456, "charge_in": 7890},
+                          "rules": TWO_RULES, "prefs_crc": 1}),
         ("admin_empty", {"admin": True, "status": {"batt_mv": 4012, "uptime": 90}, "prefs_crc": 0x1234,
                          "rules": []}),
         ("admin_two_rules", {"admin": True, "status": STATUS, "fair": {"group": 31, "sender": 4, "window": 120},

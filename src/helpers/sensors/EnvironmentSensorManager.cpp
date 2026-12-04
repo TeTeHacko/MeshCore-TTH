@@ -174,6 +174,20 @@ static float ina_shunt_ohm(float build_default) {
 }
 #endif
 
+#if ENV_INCLUDE_INA226
+// CUSTOM (TeTeHacko): `sensor set ina.coulomb 1` -- the INA226 in the battery
+// line as a charge counter (CoulombCounter.h). Off by default: then the chip
+// sleeps between telemetry reads as before. On, it converts continuously
+// (~0.33 mA of its own, the only cost: the MCU reads it once per result,
+// ~8.6 s, inside a loop that wakes every <= 50 ms anyway).
+#include "CoulombCounter.h"
+static bool ina_coulomb_on = false;
+static uint32_t ina_coulomb_last_ms = 0;
+static CoulombCounter ina_cc;
+static int32_t ina_coulomb_bus_mv = 0;
+#define INA_COULOMB_PERIOD_MS 8600   // (8.244 ms shunt + 0.14 ms bus) x 1024 averages
+#endif
+
 #if ENV_INCLUDE_MLX90614
 #ifndef TELEM_MLX90614_ADDRESS
 #define TELEM_MLX90614_ADDRESS 0x5A      // MLX90614 IR temperature sensor I2C address
@@ -502,8 +516,44 @@ static uint8_t init_ina226(TwoWire*, uint8_t addr) {
   ina->setMaxCurrentShunt(TELEM_INA226_MAX_AMP, TELEM_INA226_SHUNT_VALUE);
   return ina->shutDown() ? 1 : 0;   // sleeps between reads, see above
 }
+// Continuous, gapless averaging for the charge counter; false = chip gone.
+static bool ina226_coulomb_start() {
+  class INA226* ina = active_ina226;
+  if (!ina->setAverage(INA226_1024_SAMPLES) || !ina->setShuntVoltageConversionTime(INA226_8300_us) ||
+      !ina->setBusVoltageConversionTime(INA226_140_us) || !ina->setModeShuntBusContinuous()) {
+    return false;
+  }
+  ina_coulomb_last_ms = millis();
+  return true;
+}
+// Back to the telemetry setup: defaults (1 average, 1.1 ms), asleep.
+static void ina226_coulomb_stop() {
+  class INA226* ina = active_ina226;
+  ina->setAverage(INA226_1_SAMPLE);
+  ina->setShuntVoltageConversionTime(INA226_1100_us);
+  ina->setBusVoltageConversionTime(INA226_1100_us);
+  ina->shutDown();
+}
+// The latest averaged result into the counter, over the time since the last one.
+static void ina226_coulomb_tick() {
+  uint32_t now = millis();
+  if ((uint32_t)(now - ina_coulomb_last_ms) < INA_COULOMB_PERIOD_MS) return;
+  class INA226* ina = active_ina226;
+  const float amps = ina->getShuntVoltage() / ina_shunt_ohm(TELEM_INA226_SHUNT_VALUE);
+  ina_coulomb_bus_mv = (int32_t)(ina->getBusVoltage() * 1000.0f);
+  ina_cc.add((int32_t)(amps * 1e6f), now - ina_coulomb_last_ms);
+  ina_coulomb_last_ms = now;
+}
 static void query_ina226(uint8_t ch, uint8_t, CayenneLPP& lpp) {
   class INA226* ina = active_ina226;
+  if (ina_coulomb_on) {   // converting continuously: the latest ~8.6 s average, chip left running
+    const float amps = ina_cc.last_ua / 1e6f;
+    const float volts = ina_coulomb_bus_mv / 1000.0f;
+    lpp.addVoltage(ch, volts);
+    lpp.addCurrent(ch, amps);
+    lpp.addPower(ch, volts * amps);
+    return;
+  }
   // one shunt+bus conversion: 2 x 1.1 ms at the defaults
   if (!ina->setModeShuntBusTrigger() || !ina->waitConversionReady(20)) {
     ina->shutDown();
@@ -913,6 +963,27 @@ bool EnvironmentSensorManager::querySensors(uint8_t requester_permissions, Cayen
 
 
 // CUSTOM (TeTeHacko): an INA chip whose shunt `ina.shunt` applies to is active.
+bool EnvironmentSensorManager::hasIna226() const {
+  for (int j = 0; j < _active_sensor_count; j++) {
+    const char* n = _active_sensors[j].name;
+    if (n && strcmp(n, "INA226") == 0) return true;
+  }
+  return false;
+}
+
+bool EnvironmentSensorManager::getCharge(uint32_t* out_uah, uint32_t* in_uah, int32_t* ua) const {
+  #if ENV_INCLUDE_INA226
+  if (!ina_coulomb_on) return false;
+  *out_uah = ina_cc.outUah();
+  *in_uah = ina_cc.inUah();
+  *ua = ina_cc.last_ua;
+  return true;
+  #else
+  (void)out_uah; (void)in_uah; (void)ua;
+  return false;
+  #endif
+}
+
 bool EnvironmentSensorManager::hasShuntIna() const {
   for (int j = 0; j < _active_sensor_count; j++) {
     const char* n = _active_sensors[j].name;
@@ -927,6 +998,7 @@ int EnvironmentSensorManager::getNumSettings() const {
     if (gps_detected) settings += 1;  // GPS enablement
   #endif
   if (hasShuntIna()) settings += 1;  // ina.shunt
+  if (hasIna226()) settings += 1;    // ina.coulomb
   return settings;
 }
 
@@ -938,6 +1010,7 @@ const char* EnvironmentSensorManager::getSettingName(int i) const {
     }
   #endif
   if (hasShuntIna() && i == settings++) return "ina.shunt";
+  if (hasIna226() && i == settings++) return "ina.coulomb";
   return NULL;
 }
 
@@ -959,10 +1032,30 @@ const char* EnvironmentSensorManager::getSettingValue(int i) const {
     return buf;
   }
   #endif
+  #if ENV_INCLUDE_INA226
+  if (hasIna226() && i == settings++) return ina_coulomb_on ? "1" : "0";
+  #endif
   return NULL;
 }
 
 bool EnvironmentSensorManager::setSettingValue(const char* name, const char* value) {
+  #if ENV_INCLUDE_INA226
+  if (strcmp(name, "ina.coulomb") == 0) {
+    if (!hasIna226()) return false;
+    bool on;
+    if (strcmp(value, "1") == 0) on = true;
+    else if (strcmp(value, "0") == 0) on = false;
+    else return false;
+    if (on && !ina_coulomb_on) {
+      if (!ina226_coulomb_start()) return false;
+      ina_cc.reset();
+    } else if (!on && ina_coulomb_on) {
+      ina226_coulomb_stop();
+    }
+    ina_coulomb_on = on;
+    return true;
+  }
+  #endif
   #if ENV_INCLUDE_INA219 || ENV_INCLUDE_INA226 || ENV_INCLUDE_INA3221
   if (strcmp(name, "ina.shunt") == 0) {
     if (!hasShuntIna()) return false;
@@ -1082,6 +1175,9 @@ void EnvironmentSensorManager::stop_gps() {
 
 #if ENV_INCLUDE_GPS || defined(ENV_INCLUDE_BME680_BSEC)
 void EnvironmentSensorManager::loop() {
+  #if ENV_INCLUDE_INA226
+  if (ina_coulomb_on) ina226_coulomb_tick();
+  #endif
 
   #if ENV_INCLUDE_GPS
   static unsigned long next_gps_update = 0;

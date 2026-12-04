@@ -426,6 +426,10 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
           _prefs->ina_shunt_mohm = atof(value);
           savePrefs();
         }
+        if (strcmp(key, "ina.coulomb") == 0) {   // CUSTOM (TeTeHacko): survives a reboot
+          _prefs->ina_coulomb = (value[0] == '1') ? 1 : 0;
+          savePrefs();
+        }
         strcpy(reply, "ok");
       } else {
         strcpy(reply, "can't find custom var");

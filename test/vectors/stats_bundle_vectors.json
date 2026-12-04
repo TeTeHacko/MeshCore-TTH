@@ -92,6 +92,94 @@
      "pages": 1,
      "rules": [],
      "scalars": {
+      "1": 3987,
+      "10": 148233,
+      "11": 9120,
+      "12": 8011,
+      "13": 1109,
+      "14": 130011,
+      "15": 18222,
+      "17": 412,
+      "18": 20991,
+      "19": 3071,
+      "2": 430,
+      "21": 2,
+      "22": 123456,
+      "23": 7890,
+      "3": 1234567,
+      "4": 842,
+      "5": 51234,
+      "6": 225,
+      "7": 193,
+      "8": 43
+     }
+    }
+   ],
+   "input": {
+    "admin": false,
+    "prefs_crc": 1,
+    "rules": [
+     {
+      "dropped": 416,
+      "key": "2e",
+      "kind": "c",
+      "mode": "throttle",
+      "passed": 14,
+      "remain": 604800,
+      "secs": 1800
+     },
+     {
+      "auto": true,
+      "dropped": 37,
+      "expires": 1800000000,
+      "key": "8b2c",
+      "kind": "r",
+      "mode": "block"
+     }
+    ],
+    "status": {
+     "air_rx": 51234,
+     "air_tx": 842,
+     "batt_mv": 3987,
+     "charge_in": 7890,
+     "charge_out": 123456,
+     "direct_dups": 412,
+     "err_events": 0,
+     "flood_dups": 20991,
+     "noise": -113,
+     "recv": 148233,
+     "recv_direct": 18222,
+     "recv_errors": 3071,
+     "recv_flood": 130011,
+     "rssi": -97,
+     "sent": 9120,
+     "sent_direct": 1109,
+     "sent_flood": 8011,
+     "snr4": -22,
+     "temp_dc": 215,
+     "tx_queue": 0,
+     "tx_start_fail": 0,
+     "tx_timeout": 2,
+     "uptime": 1234567
+    }
+   },
+   "name": "guest_charge",
+   "pages": [
+    {
+     "crc16": "B571",
+     "hex": "010104931f08ae030c87ad4b10ca0614a2900318e1011cc101202b288986092ca04730cb3e34d50838dbf7073cae8e01449c0348ffa3014cff17540258c0c4075cd23d",
+     "len": 67
+    }
+   ]
+  },
+  {
+   "decoded": [
+    {
+     "counters": [],
+     "page": 0,
+     "pages": 1,
+     "rules": [],
+     "scalars": {
       "1": 4012,
       "3": 90,
       "32": 65535,
@@ -2016,6 +2104,8 @@
    "air_rx": 5,
    "air_tx": 4,
    "batt_mv": 1,
+   "charge_in": 23,
+   "charge_out": 22,
    "direct_dups": 17,
    "err_events": 16,
    "flood_dups": 18,

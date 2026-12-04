@@ -1428,6 +1428,29 @@ admin, and on a companion as the custom variable `ina.shunt`. With the wrong val
 the current is off by the ratio -- LaskaKit's INA226 modules carry 10 mOhm, the
 default assumes 100. Current is reported in steps of 1 mA (CayenneLPP).
 
+#### Battery charge counter (INA226)
+*meshcore-tth addition.*
+
+**Usage:**
+- `sensor get ina.coulomb`
+- `sensor set ina.coulomb 1|0`
+
+**Wiring:** the INA226 in series with the battery, IN+ on the cells and IN- on
+the board, so current drawn from the battery reads positive and charging negative.
+Set `ina.shunt` first (10 for LaskaKit modules).
+
+**Note:** On, the INA226 converts continuously and averages in hardware without
+gaps ((8.244 ms shunt + 0.14 ms bus) x 1024 = one result every ~8.6 s); the node
+picks each result up and counts the charge drawn from and charged into the battery
+since boot, separately. Telemetry then reports the latest ~8.6 s average instead of
+a one-shot reading. The stats bundle carries the two counters (ids 22/23, uAh), the
+exporter turns them into `meshcore_battery_charge_out_mah_total` and
+`..._in_mah_total`; `rate()` of each is the consumption and the harvest. Off by
+default: then the chip sleeps between telemetry reads. The only cost is the
+INA226's own supply current (~0.33 mA, datasheet); the node reads it once per
+result in a loop that wakes every 50 ms anyway. Listed only when an INA226 was
+detected at boot; saved.
+
 ---
 
 ### Bridge (When bridge support is compiled in)
