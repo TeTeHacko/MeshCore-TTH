@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # Flash a XIAO nRF52840 with a text console (repeater, room server, sensor)
-# over USB serial DFU -- no UF2 drive, no mount, no root, no 1200-baud touch.
+# over USB serial DFU -- no UF2 drive, no mount, no root. Companions too.
 #
 #   tools/xiao_serial_dfu.sh <firmware.zip> <usb-serial> <board>
 #
@@ -16,11 +16,14 @@
 #   PY=<python>   interpreter (default python3)
 #   CLI=<path>    serial_cli.py (default: next to this script)
 #
-# Sends `dfu serial` on the console, waits for the bootloader port
-# (XIAO_nRF52840_Sense_<sn>) and runs adafruit-nrfutil on it; a board already
-# in the bootloader is flashed as it is. Reports success only when the app is
-# back on USB -- check `ver` yourself. Companion builds have no console: use
-# `pio run -e <env> -t upload` there (touch). Refuses a board whose config
+# Sends `dfu serial` on the console; a build without one (companion) gets a
+# 1200-baud touch instead when no bootloader shows up within 5 s. Then it WAITS
+# for the bootloader port (XIAO_nRF52840_Sense_<sn>, a new name) and only then
+# runs adafruit-nrfutil on it -- nrfutil started on the app port, or right after
+# the touch, fails with "Target is not in DFU mode". A board already in the
+# bootloader is flashed as it is. Signed packages (<env>.blsigned.zip) for a
+# locked bootloader go the same way. Reports success only when the app is back
+# on USB -- check `ver` yourself. Refuses a board whose config
 # entry has `refuse` set (e.g. the radio of an observer). Runs on any host that
 # has the board on USB and a checkout of this repo -- no PlatformIO project
 # build needed there, only the nrfutil package.
@@ -51,10 +54,24 @@ PY=${PY:-python3}
 CLI=${CLI:-$(dirname "$(readlink -f "$0")")/serial_cli.py}
 port() { compgen -G "/dev/serial/by-id/*$1$SN*" | head -1; }
 
-if [ -n "$(port Seeed_Studio_XIAO_nRF52840_)" ]; then
-	timeout 20 "$PY" "$CLI" "$BOARD" "dfu serial" >/dev/null 2>&1 || true
-fi
+wait_bl() { # $1 = seconds
+	for _ in $(seq 1 "$1"); do
+		B=$(port XIAO_nRF52840_Sense_ || true)
+		[ -n "$B" ] && return 0
+		sleep 1
+	done
+	return 1
+}
 B=""
+A=$(port Seeed_Studio_XIAO_nRF52840_ || true)
+if [ -n "$A" ]; then
+	timeout 20 "$PY" "$CLI" "$BOARD" "dfu serial" >/dev/null 2>&1 || true
+	if ! wait_bl 5 && [ -e "$A" ]; then
+		# no console (companion): 1200-baud touch = serial DFU mode
+		echo "$BOARD: no console answer, 1200-baud touch"
+		stty -F "$A" 1200 2>/dev/null || true
+	fi
+fi
 for _ in $(seq 1 25); do
 	B=$(port XIAO_nRF52840_Sense_ || true)
 	[ -n "$B" ] && break
