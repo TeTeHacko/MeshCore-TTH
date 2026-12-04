@@ -23,8 +23,20 @@ power.md.</noscript></div>
   The presets are 30/10, 120/60 and 600/300 received/transmitted packets per
   hour; exact numbers, packet length, modulation and the (estimated) TX and RX
   currents are under *Advanced*.
-- **Battery:** usable mAh / (mA × 24 h); with a panel, W × sun hours ×
-  efficiency / battery voltage per day.
+- **I2C sensors:** what the chip draws between reads (telemetry is read only
+  when asked), from its datasheet. This fork puts every sensor to sleep between
+  reads; upstream leaves the INA219/226/260/3221 converting (0.3-0.7 mA each)
+  and a BMP280 in normal mode. Estimates; only the idle bus itself was measured.
+- **Battery:** usable mAh / (mA × 24 h). A board's choice fills in what it
+  ships with (SenseCAP Solar P1-Pro: 4× 18650, 13 400 mAh, 5 W panel).
+- **Solar:** W × equivalent full-sun hours of the chosen **month** × orientation
+  × charging efficiency / battery voltage. Sun hours are PVGIS monthly means
+  for Prague at the optimal tilt (December 1.5 h, June 5.6 h a day); the
+  calculator opens on December, the worst month, and shows the balance of all
+  twelve. East/west is taken as 60 %, heavy shade 30 % (estimates). How much
+  that matters: one of our masts (remote-mast, panel facing east) lost ~50 mV a day
+  from mid-November with consumption unchanged
+  ([details](power.md#a-mast-that-runs-flat-bootlock-and-cutoff)).
 
 **rxps is not free:** it saves about 2 mA but loses 13-28 % of weak packets
 ([details](power.md#rx-duty-cycle-rxps)). Never on a mast.
