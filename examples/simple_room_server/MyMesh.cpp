@@ -783,6 +783,7 @@ void MyMesh::begin(FILESYSTEM *fs) {
   applyGpsPrefs();
 #endif
   sensors.applyInaShunt(_prefs.ina_shunt_mohm);   // CUSTOM (TeTeHacko)
+  sensors.applyInaCoulomb(_prefs.ina_coulomb);   // CUSTOM (TeTeHacko)
 }
 
 void MyMesh::sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint32_t delay_millis, uint8_t path_hash_size) {

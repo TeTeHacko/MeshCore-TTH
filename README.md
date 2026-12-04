@@ -219,7 +219,10 @@ Kolik to dá pro váš uzel (deska, firmware, nastavení, provoz, baterie, panel
   a BMP280 0,42 mA navíc (nápad a první patch pro INA219: Alkel Brostl;
   upstream PR meshcore-dev/MeshCore#4017). Čipy INA se rozlišují podle ID, takže
   INA226 už se nedetekuje jako INA219. Odpor bočníku (INA219, INA226, INA3221; INA260 ho má uvnitř) se
-  nastavuje za běhu a ukládá se: `sensor set ina.shunt <mOhm>`.
+  nastavuje za běhu a ukládá se: `sensor set ina.shunt <mOhm>`. INA226 zapojený
+  do přívodu baterie umí počítat náboj: `sensor set ina.coulomb 1` sčítá mAh
+  z baterie a do ní od startu (ve stats bundlu, v exportéru
+  `meshcore_battery_charge_{out,in}_mah_total`); stojí vlastní odběr čipu ~0,33 mA.
 * Nové čidlo **BMP388 / BMP390** (tlak, teplota, výška; adresa 0x77, se SDO na GND
   0x76; `ENV_INCLUDE_BMP3XX`, výchozí adresa `TELEM_BMP3XX_ADDRESS`). Měří jen na
   vyžádání a mezi čteními spí; první měření po startu, které je u tohoto čipu
@@ -599,7 +602,10 @@ panel): [power calculator](docs/power-calculator.md).
   INA219 patch: Alkel Brostl; upstream PR meshcore-dev/MeshCore#4017). INA chips are told apart by their ID,
   so an INA226 is no longer taken for an INA219. The shunt (INA219, INA226,
   INA3221; the INA260 has it inside) is set at runtime and saved:
-  `sensor set ina.shunt <mOhm>`.
+  `sensor set ina.shunt <mOhm>`. An INA226 in the battery line counts charge:
+  `sensor set ina.coulomb 1` sums mAh drawn from and charged into the battery
+  since boot (stats bundle; exporter `meshcore_battery_charge_{out,in}_mah_total`);
+  it costs the chip's own ~0.33 mA.
 * New sensor **BMP388 / BMP390** (pressure, temperature, altitude; address 0x77,
   0x76 with SDO to GND; `ENV_INCLUDE_BMP3XX`, default address
   `TELEM_BMP3XX_ADDRESS`). It measures on demand and sleeps between reads; the

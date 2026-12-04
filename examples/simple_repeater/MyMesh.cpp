@@ -606,6 +606,10 @@ int MyMesh::handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t
     in.v[SB_DIRECT_DUPS] = ((SimpleMeshTables *)getTables())->getNumDirectDups();
     in.v[SB_FLOOD_DUPS] = ((SimpleMeshTables *)getTables())->getNumFloodDups();
     in.v[SB_RECV_ERRORS] = radio_driver.getPacketsRecvErrors();
+    {   // CUSTOM (TeTeHacko): INA226 charge counter in the battery line, when on
+      uint32_t co = 0, ci = 0; int32_t ua = 0;
+      if (sensors.getCharge(&co, &ci, &ua)) { in.v[SB_CHARGE_OUT] = co; in.v[SB_CHARGE_IN] = ci; }
+    }
     in.v[SB_TX_START_FAIL] = getNumTxStartFail();
     in.v[SB_TX_TIMEOUT] = getNumTxTimeout();
     // The node's sensors as a telemetry request would add them, without channel 1
@@ -1776,6 +1780,7 @@ void MyMesh::begin(FILESYSTEM *fs) {
   applyGpsPrefs();
 #endif
   sensors.applyInaShunt(_prefs.ina_shunt_mohm);   // CUSTOM (TeTeHacko)
+  sensors.applyInaCoulomb(_prefs.ina_coulomb);   // CUSTOM (TeTeHacko)
 }
 
 void MyMesh::sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint32_t delay_millis, uint8_t path_hash_size) {

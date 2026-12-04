@@ -86,7 +86,8 @@ reads past the data and fails the page.
 | 17 / 18 | `direct_dups` / `flood_dups` | |
 | 19 | `recv_errors` | |
 | 20 / 21 | `tx_start_fail` / `tx_timeout` | |
-| | *the fields of `RepeaterStats` plus telemetry; ids 1..21 are all a guest sees* | |
+| 22 / 23 | `charge_out` / `charge_in` | uAh drawn from / charged into the battery since boot; only with `sensor set ina.coulomb 1` (an INA226 in the battery line) |
+| | *the fields of `RepeaterStats` plus telemetry; ids 1..23 are all a guest sees* | |
 | 24 | `fair_group` | FairnessLimiter drops, channel (group) bucket |
 | 25 | `fair_sender` | sender bucket |
 | 26 | `fair_advert` | advert bucket |

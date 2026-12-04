@@ -25,13 +25,15 @@
 #define SB_PAGE_MAX           150   // reply budget after the 4 B tag (see MyMesh::handleRequest)
 #define SB_MAX_PAGES          15
 
-// Scalar ids (wt 0). 1..21 = status + telemetry (a guest may read these).
+// Scalar ids (wt 0). 1..23 = status + telemetry (a guest may read these).
 enum {
   SB_BATT_MV = 1, SB_TEMP_DC = 2 /* zigzag, 0.1 C */, SB_UPTIME = 3, SB_AIR_TX = 4, SB_AIR_RX = 5,
   SB_NOISE = 6 /* zigzag dBm */, SB_RSSI = 7 /* zigzag */, SB_SNR4 = 8 /* zigzag, x4 */, SB_TX_QUEUE = 9,
   SB_RECV = 10, SB_SENT = 11, SB_SENT_FLOOD = 12, SB_SENT_DIRECT = 13, SB_RECV_FLOOD = 14,
   SB_RECV_DIRECT = 15, SB_ERR_EVENTS = 16, SB_DIRECT_DUPS = 17, SB_FLOOD_DUPS = 18,
   SB_RECV_ERRORS = 19, SB_TX_START_FAIL = 20, SB_TX_TIMEOUT = 21,
+  SB_CHARGE_OUT = 22 /* uAh drawn from the battery since boot (`sensor set ina.coulomb 1`) */,
+  SB_CHARGE_IN = 23 /* uAh charged into it since boot */,
   // admin only
   SB_FAIR_GROUP = 24, SB_FAIR_SENDER = 25, SB_FAIR_ADVERT = 26, SB_FAIR_WINDOW = 27,
   SB_RULES_AUTO = 32 /* count << 16 | crc16 */, SB_RULES_STATIC = 33, SB_PREFS_CRC = 34,
@@ -40,7 +42,7 @@ enum {
   SB_COUNTERS = 40 /* run of (slot, dropped, passed) varints */, SB_RULE = 41,
   SB_ENV_LPP = 42 /* CayenneLPP bytes of the node's sensors, channel 1 (the node itself) left out */,
 };
-#define SB_LAST_STATUS_ID 21
+#define SB_LAST_STATUS_ID 23
 
 #define SB_PWR_RXGAIN_ACTIVE 0x01
 #define SB_PWR_RXPS_ACTIVE   0x02

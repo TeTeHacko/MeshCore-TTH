@@ -76,6 +76,21 @@ TEST(StatsBundle, AdminEmptyBytesMatchVector) {
   EXPECT_EQ(-1, enc(in, 1, o));
 }
 
+// CUSTOM (TeTeHacko): vector guest_charge -- an INA226 charge counter (ids 22/23)
+TEST(StatsBundle, GuestGetsChargeCounters) {
+  StatsBundleIn in;
+  fillStatus(in);
+  in.v[SB_CHARGE_OUT] = 123456; in.v[SB_CHARGE_IN] = 7890;
+  FlowTable t; twoRules(t);
+  in.admin = false; in.flow = &t; in.prefs_crc = 1;
+  uint8_t o[200];
+  int n = enc(in, 0, o);
+  EXPECT_EQ("010104931f08ae030c87ad4b10ca0614a2900318e1011cc101202b288986092ca04730cb3e34d50838dbf7073cae8e01449c0348ffa3014cff17540258c0c4075cd23d",
+            hex(o, n));
+  StatsBundleOut d; ASSERT_TRUE(sbDecode(o, n, &d));
+  EXPECT_EQ(123456u, d.get(SB_CHARGE_OUT)); EXPECT_EQ(7890u, d.get(SB_CHARGE_IN));
+}
+
 TEST(StatsBundle, GuestGetsStatusOnly) {
   StatsBundleIn in;
   fillStatus(in);
