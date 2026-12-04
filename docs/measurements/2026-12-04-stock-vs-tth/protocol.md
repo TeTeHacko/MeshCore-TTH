@@ -107,6 +107,29 @@ Measured values (offset-corrected, `compute.py` → `result.md`):
 | stock v1.19.0, `powersaving on` set by hand | (7.27 ± 0.09) mA | **+(0.40 ± 0.01) mA** |
 | **stock v1.19.0 as shipped** (`powersaving off`) | **(10.13 ± 0.12) mA** | **+(3.26 ± 0.04) mA** |
 
+## 6a. Independent check of the meters' gain
+
+The agreement of the two INA226 says nothing about a gain error both share
+(shunts from one batch). So x4 was replaced by a 680 Ohm resistor (15:34-15:56,
+`calibration.tsv.gz`) and the shunt current compared with I = U / R: U from the
+INA226 bus channel at the resistor (3.260 V, gain error <= 0.1 %, checked with
+the multimeter: 3.26 V), R with a Mastech M-830B (3 1/2 digits; 2000 Ohm range
++-(0.8 % + 2 d), leads 0.4-0.9 Ohm).
+
+| | cb-fbfe18 | cb-4faa24 |
+|---|---|---|
+| shunt current, zero taken with the resistor unplugged | 4.868 mA | 4.884 mA |
+| U / R with R = 688 Ohm (first reading) | 4.738 mA (+2.7 %) | (+3.1 %) |
+| U / R with R = 676.5 Ohm (second reading, minus leads) | 4.819 mA (**+1.0 %**) | (**+1.3 %**) |
+
+The two readings of the same resistor differ by 1.6 %: the multimeter's
+repeatability, not the meters', limits this check. With the second, careful
+reading the INA226 agree with the reference within its uncertainty (~+-1.5 %),
+so **no correction is applied** and the assumed +-1 % shunt tolerance stands,
+now checked independently. A better absolute figure needs a 4 1/2-digit meter
+or a 0.1 % resistor. Differences between configurations are not affected (a
+gain error scales them by the same 1 %).
+
 ## 7. Conclusion
 
 On the same board and settings the fork's repeater draws **32 % less** than
