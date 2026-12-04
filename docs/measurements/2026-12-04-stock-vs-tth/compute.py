@@ -29,6 +29,10 @@ CELLS = {  # power-on (first window with current) of each cell
 	"S2": 1796390528,  # stock v1.19.0, powersaving on
 	"S1": 1796391376,  # stock v1.19.0, powersaving off (upstream default)
 	"A2": 1796392588,  # tth again
+	"C": 1796397122,  # MeshCore Czech v1.19.0.01, powersaving on, rxps off (same settings as A)
+	# MeshCore Czech with its fresh-install default rxps balanced, powersaving on: running since
+	# 16:29:41, the capture was restarted at 16:42:55 -> measured window starts there
+	"C2": 1796398975 - 120,
 }
 METERS = ("cb-fbfe18", "cb-4faa24")
 
@@ -104,10 +108,12 @@ for c in CELLS:
 	comb[c] = (statistics.mean(x["I"] for x in xs), max(x["U"] for x in xs), xs)
 A = (comb["A1"][0] + comb["A2"][0]) / 2
 for c, label in (("A1", "tth release, powersaving on"), ("A2", "tth release, again"),
-                 ("S2", "stock v1.19.0 + powersaving on"), ("S1", "stock v1.19.0 as shipped (powersaving off)")):
+                 ("S2", "stock v1.19.0 + powersaving on"), ("S1", "stock v1.19.0 as shipped (powersaving off)"),
+                 ("C", "MeshCore Czech v1.19.0.01, powersaving on, rxps off"),
+                 ("C2", "MeshCore Czech, its default rxps balanced, powersaving on")):
 	i, U, xs = comb[c]
 	d = i - A
 	# a difference: offsets cancel, the gain errors act on |d| only; deviations from repeatability stay
 	u_d = math.sqrt(sum(x["u_rel_dev"] ** 2 for x in xs) / len(xs) * 2 + (abs(d) * math.hypot(SHUNT_TOL, GAIN_ERR) / math.sqrt(3)) ** 2)
-	rel = f"{100 * d / i:+.1f} % of this" if c.startswith("S") else ""
+	rel = f"{100 * d / i:+.1f} % of this" if c[0] in "SC" else ""
 	print(f"| {label} | {i:.3f} mA | ±{U:.3f} | {d:+.3f} ± {2 * u_d:.3f} mA | {rel} |")

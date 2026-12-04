@@ -35,6 +35,7 @@ budka 3V3 ─► INA226 #1 (cb-fbfe18) ─► INA226 #2 (cb-4faa24) ─► 3V3 p
 | | build | `firmware.bin` sha256 (prefix) |
 |---|---|---|
 | **tth** | this fork, `rfa/main` 387184de (= release v1.19.0+tth.20261204.2 content), env `Xiao_nrf52_repeater`, `.github/fw-flags.sh` PUB_FLAGS + `-D LORA_FREQ=866.5 -D LORA_TX_POWER=-9` | `3e7b3fa80eacaa75` |
+| **MeshCore Czech** | release `v1.19.0.01` of mesh-cz/MeshCore-Czech (binary only), `Xiao_nrf52_repeater-meshcz-v1.19.0.01-85ed.zip` | `3c1fb0bc08b8cb1b` |
 | **stock** | upstream tag `repeater-v1.19.0` (a2921870), env `Xiao_nrf52_repeater`, only `-D LORA_FREQ=866.5 -D LORA_BW=62.5 -D LORA_SF=7 -D LORA_CR=5 -D LORA_TX_POWER=-9` | `85cf850ccfd369dc` |
 
 The frequency flags only change the defaults of a node without prefs; x4 kept
@@ -55,6 +56,8 @@ boot. A cell = 120 s dropped after power-on + 600 s measured. Order:
 | S2 | stock | on |
 | S1 | stock | **off** (upstream's default) |
 | A2 | tth | on |
+| C | MeshCore Czech | on (rxps off, the same settings as A) |
+| C2 | MeshCore Czech | on, rxps `balanced` (its fresh-install default, per its CLI manual) |
 | Z2 | -- (DUT disconnected) | |
 
 A1 and A2 bracket the stock cells, so a drift of the rig shows as A1 ≠ A2.
@@ -90,6 +93,8 @@ Measured values (offset-corrected, `compute.py` → `result.md`):
 | S2 stock + powersaving | 7.273 mA | 7.259 mA | 0.11 |
 | S1 stock as shipped | 10.121 mA | 10.131 mA | 0.06 |
 | A2 tth | 6.867 mA | 6.878 mA | 0.09 |
+| C MeshCore Czech | 7.353 mA | 7.349 mA | 0.04 |
+| C2 MeshCore Czech, rxps balanced | 5.452 mA | 5.451 mA | 0.01 |
 
 - zero: −0.119 / −0.116 mA (#1), +0.114 / +0.117 mA (#2) at the start / end;
   drift 3–4 µA over 80 min;
@@ -106,6 +111,8 @@ Measured values (offset-corrected, `compute.py` → `result.md`):
 | **tth release** (`powersaving on`, as provisioned) | **(6.87 ± 0.08) mA** | -- |
 | stock v1.19.0, `powersaving on` set by hand | (7.27 ± 0.09) mA | **+(0.40 ± 0.01) mA** |
 | **stock v1.19.0 as shipped** (`powersaving off`) | **(10.13 ± 0.12) mA** | **+(3.26 ± 0.04) mA** |
+| MeshCore Czech v1.19.0.01, `powersaving on`, rxps off | (7.35 ± 0.09) mA | +(0.48 ± 0.01) mA |
+| MeshCore Czech with its default rxps `balanced` | (5.45 ± 0.17) mA | −(1.42 ± 0.23) mA |
 
 ## 6a. Independent check of the meters' gain
 
@@ -141,6 +148,13 @@ The CC310 sleep insomnia (+3.3 mA, `docs/power.md`) does **not** show in the
 stock image: stock with `powersaving on` sits at 7.27 mA, not ~10.5. That
 insomnia was measured on our own builds with BLE; it is not an upstream
 regression that the fork fixes for this board.
+
+MeshCore Czech with the same settings draws about what stock does (+0.08 mA); its
+lower figure with its own defaults is the RX duty cycle, which on a weak link
+loses 13-28 % of the packets (bench, same day, #46). C and C2 came an hour after
+A2 and are not bracketed by an A cell; at a repeatability of 3 µA that does not
+matter against the 0.5-1.4 mA differences. C2's capture was restarted mid-cell
+(16:42:55), its window starts there, the image had run since 16:29:41.
 
 Not covered: other boards (absolute numbers are this XIAO's), BLE builds
 (`*-observer`), GPS, the radio's TX share (no traffic in the cells).

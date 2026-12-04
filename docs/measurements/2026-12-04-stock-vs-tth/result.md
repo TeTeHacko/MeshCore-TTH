@@ -17,6 +17,10 @@
 | S1 | cb-4faa24 | 3.244 | 452826 | 10 | 10.131 mA | 0.0004 | 0.059 | ±0.118 mA |
 | A2 | cb-fbfe18 | 3.259 | 467584 | 11 | 6.867 mA | 0.0002 | 0.040 | ±0.080 mA |
 | A2 | cb-4faa24 | 3.254 | 446689 | 11 | 6.878 mA | 0.0006 | 0.040 | ±0.080 mA |
+| C | cb-fbfe18 | 3.258 | 475598 | 10 | 7.353 mA | 0.0007 | 0.043 | ±0.085 mA |
+| C | cb-4faa24 | 3.252 | 453178 | 10 | 7.349 mA | 0.0008 | 0.043 | ±0.085 mA |
+| C2 | cb-fbfe18 | 3.264 | 475480 | 10 | 5.452 mA | 0.0807 | 0.087 | ±0.173 mA |
+| C2 | cb-4faa24 | 3.261 | 447372 | 10 | 5.451 mA | 0.0806 | 0.087 | ±0.173 mA |
 
 ## Repeatability A1 vs A2
 
@@ -31,6 +35,8 @@
 | S2 | 7.273 | 7.259 | 0.014 mA | 0.11 |
 | S1 | 10.121 | 10.131 | 0.009 mA | 0.06 |
 | A2 | 6.867 | 6.878 | 0.010 mA | 0.09 |
+| C | 7.353 | 7.349 | 0.005 mA | 0.04 |
+| C2 | 5.452 | 5.451 | 0.002 mA | 0.01 |
 
 ## Result (mean of both meters; differences against A = mean of A1 and A2)
 
@@ -40,3 +46,5 @@
 | tth release, again | 6.872 mA | ±0.080 | +0.001 ± 0.006 mA |  |
 | stock v1.19.0 + powersaving on | 7.266 mA | ±0.085 | +0.395 ± 0.010 mA | +5.4 % of this |
 | stock v1.19.0 as shipped (powersaving off) | 10.126 mA | ±0.118 | +3.255 ± 0.038 mA | +32.1 % of this |
+| MeshCore Czech v1.19.0.01, powersaving on, rxps off | 7.351 mA | ±0.085 | +0.480 ± 0.008 mA | +6.5 % of this |
+| MeshCore Czech, its default rxps balanced, powersaving on | 5.452 mA | ±0.173 | -1.419 ± 0.229 mA | -26.0 % of this |
