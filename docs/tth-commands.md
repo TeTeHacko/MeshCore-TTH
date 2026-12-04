@@ -312,6 +312,8 @@ console shows its state.
 | `set pwr.bootlock <mV>` | SenseCAP Solar repeater (`PWRMGT_RUNTIME`) | do not start below this voltage, 3000..4200 or `off`; saved on the node, see [power.md](power.md) |
 | `set pwr.cutoff <mV>` | same | switch a running node off below this voltage, 3000..4200 or `off`. Must stay under the bootlock; neither may be above the battery right now |
 | `bench batt [mV\|off\|poll]` | own build (`BENCH_BATT_OVERRIDE`), local only | override battery voltage for adaptive power-save testing (simulates battery without USB; `poll` triggers one sample immediately) |
+| `bench preamble <symbols>\|0` | own build (`BENCH_RF_CMD`), repeater, local only | transmit with this preamble length instead of the SF's default (0 = back), to stand in for senders on older firmware in RX-loss tests |
+| `bench tx <count> <len> <gap ms> [jitter ms]` / `bench tx` / `bench tx stop` | own build (`BENCH_RF_CMD`), repeater, local only | a train of zero-hop RAW_CUSTOM packets (4 B sequence + random), for RX-loss tests against another board's `recv`; plain `bench tx` shows progress |
 | `clkreboot` | all | reset the clock to the build epoch and reboot -- the only way to move a clock backwards (`time` and `clock sync` refuse to) |
 
 RX duty cycle: `max` saved ~2.3 mA on the bench, but a mast on the live mesh
@@ -349,6 +351,7 @@ The ones that change what a node does; set in `platformio.ini` /
 | `PWRMGT_BOOTLOCK_DEFAULT`, `PWRMGT_CUTOFF_DEFAULT` | `PWRMGT_VOLTAGE_BOOTLOCK` (SenseCAP 3300), `0` (mV) | thresholds for a node without `/pwr_guard` |
 | `NRF52_TICKLESS_MAX_MS` | `50` (ms) | nRF52 with `powersaving on`: the longest the main loop blocks between wake-ups (the DIO1 interrupt wakes it at once); `0` = the old `sd_app_evt_wait()` loop that wakes with every 1024 Hz tick. See [power.md](power.md) |
 | `BENCH_BATT_OVERRIDE` | unset | bench only: `bench batt <mV|off|poll>` overrides the battery reading of the adaptive power saving (`pwr.rxgain` / `pwr.rxps`; not `pwr.cutoff`) |
+| `BENCH_RF_CMD` | unset | bench only: `bench preamble` and `bench tx` on the repeater console (rxps RX-loss bench of 4. 12. 2026, #46) |
 | `PWR_DUTY_INSTRUMENT` | unset | bench only, nRF52: every ~10 s a `PWRDUTY` line on the USB console with the time the MCU was awake and asleep, its wakes, and the CPU time spent on received packets. See [power.md](power.md#cpu-time-per-received-packet-pwr_duty_instrument) |
 
 Prefs saved on the node override the build defaults: a reflash keeps what a

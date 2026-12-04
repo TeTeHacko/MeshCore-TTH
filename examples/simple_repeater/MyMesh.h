@@ -219,6 +219,13 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   uint32_t pending_discover_tag;
   unsigned long pending_discover_until;
   bool region_load_active;
+#ifdef BENCH_RF_CMD
+  // `bench tx`: a train of zero-hop RAW_CUSTOM packets for RX-loss tests (rxps, #46)
+  uint32_t bench_tx_left, bench_tx_seq, bench_tx_gap, bench_tx_jitter;
+  unsigned long bench_tx_next;
+  uint8_t bench_tx_len;
+  void benchTxLoop();
+#endif
   unsigned long dirty_contacts_expiry;
 #if MAX_NEIGHBOURS
   NeighbourInfo neighbours[MAX_NEIGHBOURS];
