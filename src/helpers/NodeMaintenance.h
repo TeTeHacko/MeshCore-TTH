@@ -127,6 +127,7 @@ private:
   LowVoltageGuard _pwr;
 #endif
   BatteryPowerSave _pwr_save;
+  uint8_t _pwr_reassert = 0;   // CHANGED_* stages a manual radio command may have undone
 #ifdef BENCH_BATT_OVERRIDE
   bool _bench_batt_on = false;
   uint16_t _bench_batt_mv = 0;

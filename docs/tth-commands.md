@@ -307,8 +307,8 @@ console shows its state.
 | `set batt.icon.hi <mV>` | all | the full end, 2500..4500; `0` = build default (4200) |
 | `gps duty` | GPS boards | the receiver runs only around a clock sync; `gps on` / `gps off` leave it. See cli_commands.md |
 | `get pwr` | all | battery now, adaptive power-save thresholds/state; on `PWRMGT_RUNTIME` boards also bootlock, cutoff, boot voltage and last shutdown reason |
-| `set pwr.rxgain <lo> [hi]\|off` | all | disable SX126x RX boosted gain below `lo` mV (3 readings, 1/min), restore at `hi` mV (default `lo + 150`, min hysteresis 50 mV); does not overwrite `radio.rxgain` pref. Saved in `/pwr_save`. Default: off |
-| `set pwr.rxps <lo> [hi]\|off` | all (`WITH_RX_POWERSAVING`) | enable RXPS `balanced` below `lo` mV, restore continuous RX at `hi` mV (skipped if `radio.rxps` was enabled manually). Saved in `/pwr_save`. Default: off |
+| `set pwr.rxgain <lo> [hi]\|off` | all | disable SX126x RX boosted gain below `lo` mV (3 readings, 1/min), restore at `hi` mV (default `lo + 150`, min hysteresis 50 mV); does not overwrite `radio.rxgain` pref; a manual `set radio.rxgain` while the stage is active saves the pref but the gain stays off until the battery recovers. Saved in `/pwr_save`. Default: off |
+| `set pwr.rxps <lo> [hi]\|off` | all (`WITH_RX_POWERSAVING`) | enable RXPS `balanced` below `lo` mV, restore continuous RX at `hi` mV (skipped if `radio.rxps` was enabled manually; `set radio.rxps off` while the stage is active is overridden until the battery recovers). Saved in `/pwr_save`. Default: off |
 | `set pwr.bootlock <mV>` | SenseCAP Solar repeater (`PWRMGT_RUNTIME`) | do not start below this voltage, 3000..4200 or `off`; saved on the node, see [power.md](power.md) |
 | `set pwr.cutoff <mV>` | same | switch a running node off below this voltage, 3000..4200 or `off`. Must stay under the bootlock; neither may be above the battery right now |
 | `bench batt [mV\|off\|poll]` | own build (`BENCH_BATT_OVERRIDE`), local only | override battery voltage for adaptive power-save testing (simulates battery without USB; `poll` triggers one sample immediately) |

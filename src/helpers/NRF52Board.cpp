@@ -358,7 +358,7 @@ extern uint32_t g_pkt_proc_count;
 #ifndef NRF52_TICKLESS_MAX_MS
   #define NRF52_TICKLESS_MAX_MS 50
 #endif
-static TaskHandle_t s_sleep_task = NULL;
+static TaskHandle_t volatile s_sleep_task = NULL;   // read from nrf52WakeFromISR()
 
 extern "C" void nrf52WakeFromISR(void) {
   TaskHandle_t t = s_sleep_task;

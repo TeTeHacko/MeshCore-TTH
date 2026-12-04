@@ -83,7 +83,7 @@ class SbWriter {
 public:
   uint8_t* out;
   int max, target, cur, used, tlen;   // tlen = length of the target page
-  uint8_t pre[10];                    // opens every page after the first (the rule CRCs)
+  uint8_t pre[12];                    // opens every page after the first (the rule CRCs): 2x (key + varint32)
   int pre_len;
   SbWriter(uint8_t* o, int m, int t) : out(o), max(m), target(t), cur(0), used(2), tlen(-1), pre_len(0) {}
   void brk() {
