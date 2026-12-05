@@ -52,6 +52,7 @@ nav:
       - Firmware update by the admin (OTA): ota.md
       - Power saving: power.md
       - Power calculator: power-calculator.md
+      - "SenseCAP Solar: charging below 0 °C": sensecap-solar-cold-charging.md
       - Budka as a sensor: budka-sensor.md
       - BLE/LoRa coexistence: ble-lora-coexistence.md
   - MeshCore (upstream):

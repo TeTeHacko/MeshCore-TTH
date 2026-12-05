@@ -255,6 +255,10 @@ SoftDevice dominate.
 
 ## A mast that runs flat: bootlock and cutoff
 
+On the SenseCAP Solar a cold mast also simply stops charging below 0 °C (the
+charger's NTC); one resistor moves that to about −7.5 °C:
+[SenseCAP Solar: charging below 0 °C](sensecap-solar-cold-charging.md).
+
 A panel that gets no direct sun in winter (remote-mast faces east, 11/2026:
 -50 mV a day from mid-November with consumption unchanged) eventually drains
 the cell. Without protection the node runs until the brown-out, and every bit
