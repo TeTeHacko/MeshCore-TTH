@@ -18,7 +18,7 @@
 #
 # Sends `dfu serial` on the console; a build without one (companion) gets a
 # 1200-baud touch instead when no bootloader shows up within 5 s. Then it WAITS
-# for the bootloader port (XIAO_nRF52840_Sense_<sn>, a new name) and only then
+# for the bootloader port (any name with the serial but the app's) and only then
 # runs adafruit-nrfutil on it -- nrfutil started on the app port, or right after
 # the touch, fails with "Target is not in DFU mode". A board already in the
 # bootloader is flashed as it is. Signed packages (<env>.blsigned.zip) for a
@@ -53,10 +53,14 @@ NRF=${NRF:-$HOME/.platformio/packages}
 PY=${PY:-python3}
 CLI=${CLI:-$(dirname "$(readlink -f "$0")")/serial_cli.py}
 port() { compgen -G "/dev/serial/by-id/*$1$SN*" | head -1; }
+# The bootloader port is whatever carries the serial number but is not the app's
+# name: upstream xiao_nrf52840_ble_sense says XIAO_nRF52840_Sense_<sn> (x1),
+# xiao_nrf52840_ble Seeed_XIAO_nRF52840_<sn> (x5) -- match by exclusion.
+bl_port() { compgen -G "/dev/serial/by-id/*$SN*" | grep -v "Seeed_Studio_XIAO_nRF52840_" | head -1; }
 
 wait_bl() { # $1 = seconds
 	for _ in $(seq 1 "$1"); do
-		B=$(port XIAO_nRF52840_Sense_ || true)
+		B=$(bl_port || true)
 		[ -n "$B" ] && return 0
 		sleep 1
 	done
@@ -73,7 +77,7 @@ if [ -n "$A" ]; then
 	fi
 fi
 for _ in $(seq 1 25); do
-	B=$(port XIAO_nRF52840_Sense_ || true)
+	B=$(bl_port || true)
 	[ -n "$B" ] && break
 	sleep 1
 done
