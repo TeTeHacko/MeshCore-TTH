@@ -18,7 +18,7 @@
 #
 # Sends `dfu serial` on the console; a build without one (companion) gets a
 # 1200-baud touch instead when no bootloader shows up within 5 s. Then it WAITS
-# for the bootloader port (any name with the serial but the app's) and only then
+# for the bootloader port (idProduct 0044/0045, any name) and only then
 # runs adafruit-nrfutil on it -- nrfutil started on the app port, or right after
 # the touch, fails with "Target is not in DFU mode". A board already in the
 # bootloader is flashed as it is. Signed packages (<env>.blsigned.zip) for a
@@ -52,11 +52,44 @@ WHY="$(python3 "$(dirname "$0")/mctools_config.py" get "$SN" refuse 2>/dev/null 
 NRF=${NRF:-$HOME/.platformio/packages}
 PY=${PY:-python3}
 CLI=${CLI:-$(dirname "$(readlink -f "$0")")/serial_cli.py}
-port() { compgen -G "/dev/serial/by-id/*$1$SN*" | head -1; }
-# The bootloader port is whatever carries the serial number but is not the app's
-# name: upstream xiao_nrf52840_ble_sense says XIAO_nRF52840_Sense_<sn> (x1),
-# xiao_nrf52840_ble Seeed_XIAO_nRF52840_<sn> (x5) -- match by exclusion.
-bl_port() { compgen -G "/dev/serial/by-id/*$SN*" | grep -v "Seeed_Studio_XIAO_nRF52840_" | head -1; }
+# Mode by USB idProduct, not by port name: the names differ per bootloader build
+# (XIAO_nRF52840_Sense_<sn> on x1, Seeed_XIAO_nRF52840_<sn> on x5) and per app
+# (MeshCore Seeed_Studio_XIAO_nRF52840_<sn>, Seeed's factory Arduino sketch
+# Arduino_Seeed_XIAO_nRF52840_Sense_<sn>). Seeed's bootloaders are 0x0044 (XIAO)
+# and 0x0045 (Sense); anything else carrying the serial is an app.
+# The factory Arduino sketch reports a DIFFERENT USB serial than the bootloader
+# (x7, 5. 12. 2026: app 74F52F6E..., bootloader and MeshCore C1620B17...), so when
+# no bootloader port carries the serial, the single 0044/0045 port present is it.
+pid() { udevadm info -q property -n "$1" 2>/dev/null | sed -n 's/^ID_MODEL_ID=//p'; }
+ports() { compgen -G "/dev/serial/by-id/*$1*" || true; }
+is_bl() {
+	case "$1" in *Wio-SX1262*) return 1 ;; esac
+	case "$(pid "$1")" in 0044 | 0045) return 0 ;; esac
+	return 1
+}
+# ...the openhop_modem firmware keeps 0044 and is NOT a bootloader
+# (port Seeed_XIAO-Wio-SX1262_<sn>, .tth/tools/openhop_observer_config.py).
+bl_port() {
+	for p in $(ports "$SN"); do is_bl "$p" && {
+		echo "$p"
+		return 0
+	}; done
+	local all=() p
+	for p in $(ports ""); do is_bl "$p" && all+=("$p"); done
+	[ ${#all[@]} -eq 1 ] && {
+		echo "${all[0]}"
+		return 0
+	}
+	return 1
+}
+app_port() {
+	for p in $(ports "$SN"); do case "$(pid "$p")" in 0044 | 0045 | "") ;; *)
+		echo "$p"
+		return 0
+		;;
+	esac done
+	return 1
+}
 
 wait_bl() { # $1 = seconds
 	for _ in $(seq 1 "$1"); do
@@ -67,7 +100,7 @@ wait_bl() { # $1 = seconds
 	return 1
 }
 B=""
-A=$(port Seeed_Studio_XIAO_nRF52840_ || true)
+A=$(app_port || true)
 if [ -n "$A" ]; then
 	timeout 20 "$PY" "$CLI" "$BOARD" "dfu serial" >/dev/null 2>&1 || true
 	if ! wait_bl 5 && [ -e "$A" ]; then
@@ -89,7 +122,7 @@ PYTHONPATH="$NRF/tool-adafruit-nrfutil/site-packages" timeout 120 "$PY" \
 	"$NRF/tool-adafruit-nrfutil/adafruit-nrfutil.py" dfu serial -pkg "$ZIP" \
 	-p "$B" -b 115200 --singlebank 2>&1 | tail -1
 for _ in $(seq 1 30); do
-	if [ -n "$(port Seeed_Studio_XIAO_nRF52840_)" ]; then
+	if [ -n "$(app_port)" ]; then
 		echo "$BOARD: app back on USB"
 		exit 0
 	fi
