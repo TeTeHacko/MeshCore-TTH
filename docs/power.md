@@ -31,8 +31,10 @@ this table.
 | SX1262 SPI on `NRF_SPIM2` (Errata 195) | `NRF_SPIM3` | always | **−0.47 mA** | none | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
 | `set radio.rxgain off` | on (boosted RX gain) | on | **−0.45 to −0.51 mA** | costs sensitivity (datasheet: ~1-3 dB); bench witness saw no gross loss, a strong bench signal cannot show the sensitivity | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
 | adaptive `set pwr.rxgain <mV>` / `set pwr.rxps <mV>` | not in upstream | built in, **off** | the two rows above, only while the battery is below the threshold | as the rows above, only then | [bootlock and cutoff](#a-mast-that-runs-flat-bootlock-and-cutoff) |
-| BLE: LED off while connected/advertising, slow advertising 1 s | LED on, 152.5 ms | on mast builds | not measured separately | none (BLE only) | [BLE](#ble-two-defaults-that-were-quietly-expensive) |
-| DC/DC regulator | on | on (re-enabled after SoftDevice, harmless) | switching it **off costs +0.6 mA** at 3.3 V | none | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
+| BLE LED off (`RPT_BLE_CONN_LED=0`) | blinks while advertising, on while connected | off on mast builds | **−0.16 mA** (blinking LED costs +0.15 to +0.18 mA, XIAO Plus at 3.3 V, 5. 12. 2026) | none (BLE only) | [BLE](#ble-two-defaults-that-were-quietly-expensive) |
+| BLE slow advertising 1 s (`RPT_BLE_ADV_SLOW=1600`) | 152.5 ms | 1 s on mast builds | **−0.12 mA** (152.5 ms costs +0.116 to +0.123 mA, 5. 12. 2026) | none (discovery stays fast 30 s after boot/disconnect) | [BLE](#ble-two-defaults-that-were-quietly-expensive) |
+| DC/DC regulator | on | on (re-enabled after SoftDevice, harmless) | switching it off: **+0.6 mA** at runtime (11/2026) but only **+0.02 mA** as a boot-time build flag (5. 12. 2026) -- see the note in nRF52 fixes | none | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
+| AGC reset `set agc.reset.interval 60` | 0 (off) | 0; 60 on remote-mast | ±0.00 mA (−7 to 0 µA, 5. 12. 2026) | not measured (the knob exists for a noisy site) | -- |
 | noise-floor calibration every 10 s instead of 2 s | 2 s | 2 s | ±0.08 mA (noise) | -- | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
 | idle I2C (`Wire.end()`), GPIOTE channel for DIO1 | -- | -- | ±0.00 mA | -- | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
 | `ble off` | on | on (a mast needs the way in) | ~1 mA of ~24 on the P1-Pro | -- | [BLE](#ble-two-defaults-that-were-quietly-expensive) |
@@ -124,6 +126,12 @@ carries `voltage/temperature/humidity` and no `gps` field.
   `RPT_BLE_ADV_SLOW` now defaults to 1600 = 1 s; the first
   `RPT_BLE_ADV_FAST_SECS` (30) after boot or disconnect stay fast so discovery
   is still immediate when someone is looking.
+
+Measured 5. 12. 2026 (XIAO on its 3V3 pin, two INA226 meters, A/B/A/B/A cells of
+10 min, repeatability ±3 µA): the **blinking LED costs +0.15 to +0.18 mA** while
+the node advertises (x5, XIAO nRF52840 Plus; x4 has no RGB LED fitted and read
+0), **152.5 ms advertising costs +0.12 mA** against 1 s (x4, two rounds, both
+meters within 7 µA).
 
 Bench boards keep both upstream behaviours (`-D RPT_BLE_CONN_LED=1`,
 `-D RPT_BLE_ADV_SLOW=244` in `xiao_analyzer`): on a desk the blinking LED is the
@@ -447,6 +455,14 @@ BLE DFU, which brought x4 back without touching it.
   hold on this board. `DCDCEN` read 1 after every boot, with or without the
   late enable. The late enable is kept as a harmless safeguard. DC/DC itself
   does matter at 3.3 V (see above).
+- **Open question, DC/DC off as a build flag (5. 12. 2026):** an image that
+  switches DC/DC off in `onBootComplete()` (`sd_power_dcdc_mode_set(DISABLE)`,
+  bench patch `BENCH_DCDC_OFF`) cost only **+21 to +24 µA**, two rounds, both
+  meters; the night before, skipping our late enable gave +25 µA. That is 25×
+  less than the +0.6 mA of the runtime `bench dcdc off` above. `DCDCEN` was not
+  read back in the 5. 12. images, so it is not proven that the regulator was
+  really off there. Until a run reads `DCDCEN`/`DCDCEN0` in both paths, keep
+  DC/DC on and treat 0.6 mA as the upper bound.
 - **Noise-floor calibration every 10 s instead of 2 s**
   (`NOISE_FLOOR_CALIB_INTERVAL`): +0.08 mA at 5 V and −0.04 mA at 3.3 V, one
   pair each. That is at the edge of resolution and of no practical weight.
