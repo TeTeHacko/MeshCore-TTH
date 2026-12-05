@@ -25,6 +25,7 @@ from bleak import BleakClient, BleakScanner
 DFU_SVC = "00001530-1212-efde-1523-785feabcd123"
 CP_UUID = "00001531-1212-efde-1523-785feabcd123"   # control point (write+notify)
 PKT_UUID = "00001532-1212-efde-1523-785feabcd123"  # packet (write-no-resp)
+DIS_FW_REV_UUID = "00002a26-0000-1000-8000-00805f9b34fb"  # Device Information: firmware revision
 
 # opcody
 START_DFU, INIT_DFU, RECEIVE_FW, VALIDATE, ACTIVATE_RESET, RESET, REPORT, PKT_RCPT_REQ = 1,2,3,4,5,6,7,8
@@ -211,11 +212,25 @@ async def phase2_dfu(mac, fw_bin, fw_dat, chunk=None):
     # app gone the bootloader comes back as USB DFU only -- no BLE, node stuck
     # until someone plugs a cable in (x4, 3. 12. 2026). The SenseCap Solar
     # keeps MTU 23 anyway, so 20 B is what it always got.
-    if chunk is None and (dev.name or "") == "AdaDFU":
-        chunk = 20
-        log("   AdaDFU: posílám po 20 B od začátku (velké pakety XIAO nebere)")
+    # Adafruit bootloader 0.10+ (upstream d28c2e0) takes mtu-3 packets (244 B at
+    # MTU 247), ~10x faster; it says its version in the Device Information
+    # firmware revision ("0.11.0-10-g307cfeb s140 7.3.0"). Older ones (Seeed
+    # 0.6.1 on the XIAO) negotiate MTU 247 too but take only 20 B.
+    adadfu = chunk is None and (dev.name or "") == "AdaDFU"
     async with BleakClient(dev, timeout=30) as c:
         log("   připojen k bootloaderu:", dev.address, "mtu:", getattr(c, "mtu_size", "?"))
+        if adadfu:
+            rev = ""
+            try:
+                rev = (await c.read_gatt_char(DIS_FW_REV_UUID)).decode(errors="replace").strip("\0 ")
+            except Exception as e:
+                log("   (DIS firmware revision:", type(e).__name__, e, ")")
+            m = re.match(r"v?(\d+)\.(\d+)", rev)
+            big = bool(m) and (int(m.group(1)), int(m.group(2))) >= (0, 10)
+            if not big:
+                chunk = 20
+            log(f"   bootloader '{rev or '?'}': "
+                + ("velké pakety (mtu-3)" if big else "po 20 B (starý bootloader velké pakety nebere)"))
         try:
             await c._backend._acquire_mtu()   # BlueZ: vyjednej větší MTU
             log("   MTU po acquire:", getattr(c, "mtu_size", "?"))
