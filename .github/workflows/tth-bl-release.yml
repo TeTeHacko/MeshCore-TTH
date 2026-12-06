@@ -15,11 +15,14 @@
 #   <b>.hex      bootloader + SoftDevice hex (SWD)
 #   <b>.bl.bin   the bootloader alone, from 0xF4000 (SWD; the .zip's sd_bl.bin
 #                is SoftDevice FIRST, never write it to 0xF4000)
+#   <b>.blsigned.zip  the same DFU package signed with BL_SIGNING_KEY: the only
+#                way a LOCKED board takes a new bootloader (back to this one too)
+# and the same set as <b>.locked.* -- the locked variant (SIGNED_FW with the
+# key of tools/bl_allowed_key: no UF2, takes only packages signed with
+# BL_SIGNING_KEY) -- plus <b>.locked.update.uf2, the self-update that moves an
+# unlocked board to it.
 # SHA256SUMS is signed with FW_SIGNING_KEY (namespace meshcore-fw), checked
 # with tools/fw_allowed_signers like the firmware releases.
-#
-# Not yet: the SIGNED_FW (locked) variant for x1. Before that, a locked bench
-# board must show that it accepts a signed bootloader update at all.
 #
 # A release is immutable: building a commit that already has one fails unless
 # `replace` is set.
@@ -125,10 +128,30 @@ jobs:
           BOARDS: ${{ github.event.inputs.boards }}
         run: |
           set -euo pipefail
+          # the locked variant takes the public half of BL_SIGNING_KEY (X||Y hex)
+          pub=$(grep -v '^#' "$GITHUB_WORKSPACE/ctl/tools/bl_allowed_key" | tr -d ' \n')
+          [ ${#pub} -eq 128 ] || { echo "::error::tools/bl_allowed_key: expected 64 bytes"; exit 1; }
+          qx=$(echo "${pub:0:64}" | sed 's/../0x&,/g; s/,$//')
+          qy=$(echo "${pub:64:64}" | sed 's/../0x&,/g; s/,$//')
+          # both variants build into _build/build-<b>: copy each out before the next
+          out="$RUNNER_TEMP/out"
           for b in $BOARDS; do
-            echo "::group::$b"
-            make BOARD="$b" APP_WRITES_SETTINGS=1 -j"$(nproc)" all
-            echo "::endgroup::"
+            for v in plain locked; do
+              echo "::group::$b ($v)"
+              rm -rf "_build/build-$b"
+              if [ "$v" = locked ]; then
+                make BOARD="$b" APP_WRITES_SETTINGS=1 SIGNED_FW=1 SIGNED_FW_QX="$qx" SIGNED_FW_QY="$qy" \
+                  -j"$(nproc)" all
+              else
+                make BOARD="$b" APP_WRITES_SETTINGS=1 -j"$(nproc)" all
+              fi
+              d="$out/$b/$v"
+              mkdir -p "$d"
+              cp "_build/build-$b"/bootloader.elf "_build/build-$b"/bootloader.hex "$d/"
+              cp "_build/build-$b"/*_s140_7.3.0.zip "_build/build-$b"/*_s140_7.3.0.hex "$d/"
+              cp "_build/build-$b"/update-*_nosd.uf2 "$d/"
+              echo "::endgroup::"
+            done
           done
 
       - name: Package and sign
@@ -137,39 +160,65 @@ jobs:
           SHA: ${{ steps.src.outputs.sha }}
           VERSION: ${{ steps.src.outputs.version }}
           FW_SIGNING_KEY: ${{ secrets.FW_SIGNING_KEY }}
+          BL_SIGNING_KEY: ${{ secrets.BL_SIGNING_KEY }}
         run: |
           set -euo pipefail
           case "$VERSION" in *-dirty) echo "::error::dirty tree ($VERSION)"; exit 1 ;; esac
+          [ -n "$BL_SIGNING_KEY" ] || { echo "::error::BL_SIGNING_KEY missing: locked boards could not take this release"; exit 1; }
           dist="$GITHUB_WORKSPACE/dist"
           mkdir -p "$dist"
           echo '{}' >"$dist/manifest.json"
           key="$RUNNER_TEMP/fw_signing_key"
-          (umask 077 && printf '%s\n' "$FW_SIGNING_KEY" >"$key")
-          trap 'rm -f "$key"' EXIT
+          blkey="$RUNNER_TEMP/bl_signing_key"
+          (umask 077 && printf '%s\n' "$FW_SIGNING_KEY" >"$key" && printf '%s\n' "$BL_SIGNING_KEY" >"$blkey")
+          trap 'rm -f "$key" "$blkey"' EXIT
+          sdhex=$(find bl/lib/softdevice -name 's140_nrf52_7.3.0_softdevice.hex' | head -1)
           for b in $BOARDS; do
-            o="bl/_build/build-$b"
-            zip=$(find "$o" -maxdepth 1 -name '*_s140_7.3.0.zip' | head -1)
-            hex=$(find "$o" -maxdepth 1 -name '*_s140_7.3.0.hex' | head -1)
-            cp "$zip" "$dist/$b.zip"
-            cp "$hex" "$dist/$b.hex"
-            # the bootloader alone (code, data init, config page), as it sits at 0xF4000
-            arm-none-eabi-objcopy -O binary --gap-fill 0xff -j .text -j .ARM.exidx -j .data -j .bootloaderConfig \
-              "$o/bootloader.elf" "$dist/$b.bl.bin"
-            # the DFU package must carry exactly this bootloader after the SoftDevice
-            sd=$(unzip -p "$dist/$b.zip" manifest.json | jq -r '.manifest.softdevice_bootloader.sd_size')
-            unzip -p "$dist/$b.zip" sd_bl.bin | tail -c +"$((sd + 1))" | cmp - "$dist/$b.bl.bin"
-            strings -n 8 "$dist/$b.bl.bin" | grep -qF "UF2 Bootloader $VERSION" \
-              || { echo "::error::$b: version $VERSION not in the image"; exit 1; }
-            jq --arg b "$b" --arg v "$VERSION" --arg s "$(sha256sum "$dist/$b.zip" | cut -d' ' -f1)" \
-              '.boards[$b] = {version: $v, zip: ($b + ".zip"), hex: ($b + ".hex"), bl_bin: ($b + ".bl.bin"), sha256: $s}' \
-              "$dist/manifest.json" >"$dist/m.tmp" && mv "$dist/m.tmp" "$dist/manifest.json"
-            echo "$b = $VERSION"
+            for v in plain locked; do
+              o="$RUNNER_TEMP/out/$b/$v"
+              n="$b$([ "$v" = locked ] && echo .locked || true)"
+              cp "$(find "$o" -maxdepth 1 -name '*_s140_7.3.0.zip' | head -1)" "$dist/$n.zip"
+              cp "$(find "$o" -maxdepth 1 -name '*_s140_7.3.0.hex' | head -1)" "$dist/$n.hex"
+              # the bootloader alone (code, data init, config page), as it sits at 0xF4000
+              arm-none-eabi-objcopy -O binary --gap-fill 0xff -j .text -j .ARM.exidx -j .data -j .bootloaderConfig \
+                "$o/bootloader.elf" "$dist/$n.bl.bin"
+              # the DFU package must carry exactly this bootloader after the SoftDevice
+              sd=$(unzip -p "$dist/$n.zip" manifest.json | jq -r '.manifest.softdevice_bootloader.sd_size')
+              unzip -p "$dist/$n.zip" sd_bl.bin | tail -c +"$((sd + 1))" | cmp - "$dist/$n.bl.bin"
+              if [ "$v" = locked ]; then
+                # no UF2 in a locked bootloader (it would skip the signature check)
+                if strings -n 6 "$dist/$n.bl.bin" | grep -q 'INFO_UF2'; then
+                  echo "::error::$n: UF2 still in the locked image"
+                  exit 1
+                fi
+                strings -n 6 "$dist/$n.bl.bin" | grep -qF "$VERSION" \
+                  || { echo "::error::$n: version $VERSION not in the image"; exit 1; }
+                # unlocked board -> locked bootloader: the self-update UF2 (as x1 got its first one)
+                cp "$(find "$o" -maxdepth 1 -name 'update-*_nosd.uf2' | head -1)" "$dist/$n.update.uf2"
+              else
+                strings -n 8 "$dist/$n.bl.bin" | grep -qF "UF2 Bootloader $VERSION" \
+                  || { echo "::error::$n: version $VERSION not in the image"; exit 1; }
+              fi
+              # the same SD+BL package signed with BL_SIGNING_KEY: the only way a LOCKED
+              # board takes a new bootloader (either variant); checked like dfu_init.c does
+              python3 "$GITHUB_WORKSPACE/ctl/tools/bl_sign_pkg.py" --sd-bl "$o/bootloader.hex" "$sdhex" "$blkey" \
+                "$dist/$n.blsigned.zip" >/dev/null
+              python3 "$GITHUB_WORKSPACE/ctl/tools/bl_verify_pkg.py" "$dist/$n.blsigned.zip" \
+                "$GITHUB_WORKSPACE/ctl/tools/bl_allowed_key"
+              unzip -p "$dist/$n.blsigned.zip" sd_bl.bin | cmp - <(unzip -p "$dist/$n.zip" sd_bl.bin)
+              jq --arg n "$n" --arg b "$b" --arg l "$v" --arg ver "$VERSION" \
+                --arg s "$(sha256sum "$dist/$n.zip" | cut -d' ' -f1)" \
+                '.boards[$n] = {board: $b, locked: ($l == "locked"), version: $ver, zip: ($n + ".zip"),
+                  blsigned: ($n + ".blsigned.zip"), hex: ($n + ".hex"), bl_bin: ($n + ".bl.bin"), sha256: $s}' \
+                "$dist/manifest.json" >"$dist/m.tmp" && mv "$dist/m.tmp" "$dist/manifest.json"
+              echo "$n = $VERSION"
+            done
           done
           jq --arg c "$SHA" --arg r "$GITHUB_RUN_NUMBER" --arg t "$(date -u +%FT%TZ)" \
-            '.commit = $c | .run = $r | .built = $t | .flags = "APP_WRITES_SETTINGS=1"' \
+            '.commit = $c | .run = $r | .built = $t | .flags = "APP_WRITES_SETTINGS=1; .locked: SIGNED_FW (tools/bl_allowed_key)"' \
             "$dist/manifest.json" >"$dist/m.tmp" && mv "$dist/m.tmp" "$dist/manifest.json"
           cd "$dist"
-          sha256sum -- *.zip *.hex *.bin manifest.json >SHA256SUMS
+          sha256sum -- *.zip *.hex *.bin *.uf2 manifest.json >SHA256SUMS
           ssh-keygen -q -Y sign -f "$key" -n meshcore-fw SHA256SUMS
           ssh-keygen -Y verify -f "$GITHUB_WORKSPACE/ctl/tools/fw_allowed_signers" -I meshcore-fw@tth \
             -n meshcore-fw -s SHA256SUMS.sig <SHA256SUMS

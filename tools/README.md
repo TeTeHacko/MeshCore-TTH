@@ -46,8 +46,8 @@ a different board.
 | `build_version.py` | PlatformIO pre-script: real version and UTC build timestamp (`SOURCE_DATE_EPOCH` / HEAD commit time on clean trees, current time when dirty) scoped to project sources so library/framework builds stay cacheable |
 | `ccache_wrap.py` | PlatformIO pre-script: wraps all C/C++ compiler invocations (framework, libraries, project) with `ccache` via `AddBuildMiddleware` (no-op if `ccache` is absent) |
 | `pio_lock.py` | library lock for PlatformIO (`platformio.lock`): `install` the locked versions before a build, `check` that nothing else resolved, `freeze` a resolution, `moved` against git |
-| `bl_sign_pkg.py` | DFU zip for a board with the signed (`SIGNED_FW`) Adafruit bootloader: `adafruit-nrfutil dfu genpkg --key-file` with its two Python 3 bugs on that path fixed |
-| `bl_verify_pkg.py` | checks a DFU zip the way the signed bootloader will (device type, ECDSA P-256 over the init packet, image length and hash) |
+| `bl_sign_pkg.py` | DFU zip for a board with the signed (`SIGNED_FW`) Adafruit bootloader: `adafruit-nrfutil dfu genpkg --key-file` with its two Python 3 bugs on that path fixed; `--sd-bl` signs a SoftDevice + bootloader package (device revision 52840), the only way a locked board takes a new bootloader |
+| `bl_verify_pkg.py` | checks a DFU zip the way the signed bootloader will (device type, ECDSA P-256 over the init packet, image length and hash; device revision 52840 for SD/BL packages) |
 | `bl_allowed_key` | the public key the signed bootloader carries (`SIGNED_FW_QX`/`QY`) |
 
 ## Admin-pushed firmware update (experimental `-ota` images)
