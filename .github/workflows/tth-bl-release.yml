@@ -1,8 +1,8 @@
 # TTH fork only (git.rfa.cz/tth/meshcore-tth); the job is skipped anywhere else.
 #
 # The nRF52 bootloader for the fleet, built in ONE place: check out the
-# requested commit of git.rfa.cz/tth/nrf52-bootloader (our fork of
-# adafruit/Adafruit_nRF52_Bootloader, docs/locked-bootloader.md), build it per
+# requested commit of our public fork github.com/TeTeHacko/Adafruit_nRF52_Bootloader
+# (mirror of git.rfa.cz/tth/nrf52-bootloader, docs/locked-bootloader.md), build it per
 # board with APP_WRITES_SETTINGS (the app's OTA writes the settings page) and
 # the toolchain upstream CI uses (arm-gcc 12.3), sign the result and publish it
 # as the private release bl-<sha8>. It lives here and not in the bootloader
@@ -29,7 +29,7 @@ name: tth-bl-release
   workflow_dispatch:
     inputs:
       ref:
-        description: "bootloader fork commit (sha or ref of tth/nrf52-bootloader)"
+        description: "bootloader commit (sha, tag 0.11.0-tthN or branch of the fork)"
         required: true
         default: "tth/app-writable-settings"
       boards:
@@ -47,7 +47,7 @@ concurrency:
 
 env:
   GITEA: https://git.rfa.cz
-  BL_REPO: tth/nrf52-bootloader
+  BL_URL: https://github.com/TeTeHacko/Adafruit_nRF52_Bootloader.git
   UPSTREAM_URL: https://github.com/adafruit/Adafruit_nRF52_Bootloader.git
   ARM_GCC: platformio/toolchain-gccarmnoneeabi@1.120301.0
 
@@ -64,14 +64,12 @@ jobs:
         id: src
         env:
           REF: ${{ github.event.inputs.ref }}
-          TOKEN: ${{ secrets.GITEA_TOKEN || github.token }}
         run: |
           set -euo pipefail
           git init -q bl
-          git -C bl remote add origin "$GITEA/$BL_REPO.git"
-          git -C bl -c "http.extraHeader=Authorization: token $TOKEN" fetch -q origin \
-            '+refs/heads/*:refs/remotes/origin/*'
-          # version string = git describe: upstream's release tags
+          git -C bl remote add origin "$BL_URL"
+          git -C bl fetch -q --tags origin '+refs/heads/*:refs/remotes/origin/*'
+          # version string = git describe: our 0.11.0-tthN tags, upstream's as the fallback
           git -C bl fetch -q --no-tags "$UPSTREAM_URL" 'refs/tags/*:refs/tags/*'
           sha=$(git -C bl rev-parse --verify "$REF^{commit}" 2>/dev/null \
             || git -C bl rev-parse --verify "origin/$REF^{commit}")
@@ -186,7 +184,7 @@ jobs:
           set -euo pipefail
           api="$GITEA/api/v1/repos/$GITHUB_REPOSITORY"
           auth="header = \"Authorization: token $TOKEN\""
-          body=$(printf 'bootloader commit: %s (%s)\nrun: %s\n\n%s\n' "$SHA" "$BL_REPO" "$GITHUB_RUN_NUMBER" \
+          body=$(printf 'bootloader commit: %s (%s)\nrun: %s\n\n%s\n' "$SHA" "$BL_URL" "$GITHUB_RUN_NUMBER" \
             "$(jq -r '.boards | to_entries[] | "\(.key) = \(.value.version)"' dist/manifest.json)")
           jq -n --arg t "$TAG" --arg b "$body" \
             '{tag_name: $t, target_commitish: "main", name: $t, body: $b, prerelease: true}' >"$RUNNER_TEMP/rel.json"
