@@ -153,7 +153,7 @@ jobs:
             cp "$zip" "$dist/$b.zip"
             cp "$hex" "$dist/$b.hex"
             # the bootloader alone (code, data init, config page), as it sits at 0xF4000
-            arm-none-eabi-objcopy -O binary -j .text -j .ARM.exidx -j .data -j .bootloaderConfig \
+            arm-none-eabi-objcopy -O binary --gap-fill 0xff -j .text -j .ARM.exidx -j .data -j .bootloaderConfig \
               "$o/bootloader.elf" "$dist/$b.bl.bin"
             # the DFU package must carry exactly this bootloader after the SoftDevice
             sd=$(unzip -p "$dist/$b.zip" manifest.json | jq -r '.manifest.softdevice_bootloader.sd_size')
