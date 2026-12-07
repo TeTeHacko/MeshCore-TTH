@@ -212,7 +212,9 @@ def ota_image(env: str, dirty_ok: bool, elf_path: str | None = None) -> Image:
     return Image(raw, version, target, epoch)
 
 
-def manifest(fmt: int, img: Image, blob: bytes, base_sha: bytes, key: str) -> bytes:
+def manifest(
+    fmt: int, img: Image, blob: bytes, base_sha: bytes, key: str | None
+) -> bytes:
     if len(img.target) > 47 or len(img.version) > 27:
         sys.exit(
             f"target {img.target!r} / version {img.version!r} too long for the manifest"
@@ -232,7 +234,9 @@ def manifest(fmt: int, img: Image, blob: bytes, base_sha: bytes, key: str) -> by
         base_sha,
     )
     assert len(head) == 192
-    return head + load_key(Path(key)).sign(head)
+    # unsigned (key None): 64 zero bytes, signed later by tth-pub/fw-signing's
+    # tools/ota_sign.py in a job that runs no build code (pub-release `sign`)
+    return head + (bytes(64) if key is None else load_key(Path(key)).sign(head))
 
 
 def cmd_pack(args: argparse.Namespace) -> None:
@@ -241,7 +245,9 @@ def cmd_pack(args: argparse.Namespace) -> None:
     co = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
     comp = co.compress(img.raw) + co.flush()
     out = Path(args.out or f"{img.target}.mcfw")
-    out.write_bytes(manifest(1, img, comp, bytes(32), args.key) + comp)
+    out.write_bytes(
+        manifest(1, img, comp, bytes(32), None if args.unsigned else args.key) + comp
+    )
     print(
         f"{out}: {img.target} {img.version} epoch {img.epoch}, image {len(img.raw)} B, "
         f"package {MANIFEST + len(comp)} B"
@@ -289,7 +295,9 @@ def cmd_diff(args: argparse.Namespace) -> None:
         )
     base_sha = hashlib.sha256(base).digest()
     out = Path(args.out or f"{img.target}.delta.mcfw")
-    out.write_bytes(manifest(2, img, patch, base_sha, args.key) + patch)
+    out.write_bytes(
+        manifest(2, img, patch, base_sha, None if args.unsigned else args.key) + patch
+    )
     print(
         f"{out}: {img.target} {version} epoch {img.epoch}, image {len(raw)} B, "
         f"base {len(base)} B {base_sha.hex()[:8]}, "
@@ -501,12 +509,22 @@ def main() -> None:
         p = sub.add_parser(name)
         p.add_argument("--key", default=str(DEFAULT_KEY))
     p = sub.add_parser("pack")
+    p.add_argument(
+        "--unsigned",
+        action="store_true",
+        help="zero signature; signed later by fw-signing (CI sign job)",
+    )
     p.add_argument("env")
     p.add_argument("--elf")
     p.add_argument("--key", default=str(DEFAULT_KEY))
     p.add_argument("--out")
     p.add_argument("--dirty", action="store_true")
     p = sub.add_parser("diff")
+    p.add_argument(
+        "--unsigned",
+        action="store_true",
+        help="zero signature; signed later by fw-signing (CI sign job)",
+    )
     p.add_argument("env")
     p.add_argument("--base", required=True)
     p.add_argument("--elf")

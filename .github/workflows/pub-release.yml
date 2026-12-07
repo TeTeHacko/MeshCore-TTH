@@ -38,6 +38,20 @@
 # Packages and SHA256SUMS are signed with OTA_SIGNING_KEY (meshcore-ota@tth-pub,
 # tools/ota_allowed_signers); manifest.json lists what is there.
 #
+# Three jobs, so the OTA key never sits next to build code (7. 12. 2026). This
+# repository gets upstream code automatically, and `pio run` executes it
+# (extra scripts, upstream's setup action): such code could put its own
+# python3 / ssh-keygen on PATH for a later step that holds the key.
+#   build   no secret, no persisted token: builds and packs the .mcfw UNSIGNED
+#           (tools/ota_pack.py --unsigned), artifact pub-release-unsigned;
+#   sign    a fresh container that runs NO code of this repository: the tools
+#           come from tth-pub/fw-signing at a pinned commit (SIGNER_REF);
+#           signs the manifests and SHA256SUMS, artifact pub-release-signed;
+#   release no key: release notes (.github/release-notes.sh), the release,
+#           pruning, the GitHub mirror.
+# upstream-sync refuses upstream changes to .github and .gitea, so the
+# workflow that is allowed to read the key stays ours.
+#
 # dry_run: the same build anywhere (the private repo too), no release -- the
 # result goes up as a workflow artifact. Delta bases always come from the
 # public repo's releases. A pull request that changes a dependency pin
@@ -121,6 +135,10 @@ env:
     Xiao_nrf52_repeater Xiao_nrf52_room_server Xiao_nrf52_sensor SenseCap_Solar_repeater
     RAK_4631_repeater RAK_4631_room_server t1000e_repeater Heltec_t114_repeater
   PUB_REPO: tth-pub/meshcore-tth   # where delta bases come from, dry run or not
+  # the signing tools (tth-pub/fw-signing), pinned: a new commit there is a
+  # reviewed change here
+  SIGNER_REPO: tth-pub/fw-signing
+  SIGNER_REF: beb7079a72817ec188373c253704141b3221bac3
   # grg-runner: 24 cores, up to 8 jobs of its own; 6 builds x 6 compilers
   PARALLEL: 6
   PIO_JOBS: 6
@@ -133,18 +151,25 @@ env:
     Heltec_v3_repeater Heltec_v3_companion_radio_ble
 
 jobs:
-  release:
+  build:
     if: >-
       github.repository == 'tth-pub/meshcore-tth' || github.event.inputs.dry_run == 'true'
       || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     env:
       DRY: ${{ github.event.inputs.dry_run == 'true' || github.event_name == 'pull_request' }}
+    outputs:
+      sha: ${{ steps.src.outputs.sha }}
+      tag: ${{ steps.src.outputs.tag }}
+      title: ${{ steps.src.outputs.title }}
+      version: ${{ steps.build.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ github.event.inputs.ref || github.sha }}
+          # build code runs in this job: no token left in .git/config
+          persist-credentials: false
 
       - name: Commit and tag
         id: src
@@ -244,8 +269,6 @@ jobs:
         id: build
         env:
           TAG: ${{ steps.src.outputs.tag }}
-          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
-          TOKEN: ${{ secrets.GITEA_TOKEN || github.token }}
           BASES_REPO: ${{ github.event.inputs.bases_repo }}
           ONLY: ${{ github.event.inputs.only }}
         run: |
@@ -255,17 +278,14 @@ jobs:
           dist="$GITHUB_WORKSPACE/dist"
           mkdir -p "$dist"
           version=""
-          [ -n "$OTA_SIGNING_KEY" ] || { echo "::error::OTA_SIGNING_KEY secret missing"; exit 1; }
-          okey="$RUNNER_TEMP/ota_signing_key"
-          (umask 077 && printf '%s\n' "$OTA_SIGNING_KEY" >"$okey")
-          trap 'rm -f "$okey"' EXIT
           pip install -q detools==0.53.0 cryptography
           echo '{}' >"$dist/manifest.json"
           # earlier public releases (newest first): delta bases for the -ota images
           [ "$DRY" = "true" ] && [ -n "$BASES_REPO" ] && PUB_REPO=$BASES_REPO
           [ "$DRY" = "true" ] || ONLY=""   # a real release always builds everything
           api="$GITEA/api/v1/repos/$PUB_REPO"
-          auth="header = \"Authorization: token $TOKEN\""
+          # the bases are public: no token in a step that runs build code
+          auth='header = "Accept: application/json"'
           bases="$RUNNER_TEMP/bases"
           mkdir -p "$bases"
           # every page (Gitea gives 50 at most), then the delta bases: the newest
@@ -283,7 +303,7 @@ jobs:
             tools/ota_check_ramfunc.sh "$env"
             tags=$(grep -aoE 'MCFW-TAGS target=[!-~]+ epoch=[0-9]+' "$b/firmware.elf" | head -1)
             img=$(sha256sum <"$b/firmware.bin" | cut -d' ' -f1)
-            python3 tools/ota_pack.py pack "$env" --key "$okey" --out "$dist/$art-$TAG.mcfw"
+            python3 tools/ota_pack.py pack "$env" --unsigned --out "$dist/$art-$TAG.mcfw"
             jq --arg a "$art" --arg z "$art-$TAG.zip" --arg f "$art-$TAG.mcfw" --arg i "$img" --arg t "${tags#MCFW-TAGS }" \
               '.envs[$a] = {zip: $z, ota: {image_sha256: $i, tags: $t, full: $f, deltas: {}}}' \
               "$dist/manifest.json" >"$dist/m.tmp" && mv "$dist/m.tmp" "$dist/manifest.json"
@@ -298,7 +318,7 @@ jobs:
               (cd "$dir" && grep " $art-$ptag.zip\$" SHA256SUMS | sha256sum -c --quiet -)
               unzip -p "$dir/$art-$ptag.zip" firmware.bin >"$dir/$art.bin"
               out="$art-$TAG.from-$ptag.mcfw"
-              if python3 tools/ota_pack.py diff "$env" --base "$dir/$art.bin" --key "$okey" --out "$dist/$out"; then
+              if python3 tools/ota_pack.py diff "$env" --base "$dir/$art.bin" --unsigned --out "$dist/$out"; then
                 jq --arg a "$art" --arg p "$ptag" --arg f "$out" --arg s "$(sha256sum <"$dir/$art.bin" | cut -d' ' -f1)" \
                   '.envs[$a].ota.deltas[$p] = {file: $f, base_sha256: $s}' \
                   "$dist/manifest.json" >"$dist/m.tmp" && mv "$dist/m.tmp" "$dist/manifest.json"
@@ -446,27 +466,101 @@ jobs:
             "$dist/manifest.json" >"$dist/m.tmp" && mv "$dist/m.tmp" "$dist/manifest.json"
           cd "$dist"
           sha256sum -- * >SHA256SUMS
-          ssh-keygen -q -Y sign -f "$okey" -n meshcore-ota SHA256SUMS
-          ssh-keygen -Y verify -f "$GITHUB_WORKSPACE/tools/ota_allowed_signers" -I meshcore-ota@tth-pub \
-            -n meshcore-ota -s SHA256SUMS.sig <SHA256SUMS
           cat SHA256SUMS
           echo "version=${version:-tth-$sha}" >>"$GITHUB_OUTPUT"
 
-      - name: Dry run artifact
-        if: env.DRY == 'true'
+      - name: Unsigned artifact
         uses: actions/upload-artifact@v4
         with:
-          name: pub-release-dry-run
+          name: pub-release-unsigned
           path: dist/
+          retention-days: 3
+
+  # Signs what `build` made. Runs no code of this repository (no checkout of
+  # it): the tools are tth-pub/fw-signing at SIGNER_REF, the inputs only data.
+  # Not for pull requests (Renovate's dry runs need no signature).
+  sign:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Signing tools (tth-pub/fw-signing, pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SIGNER_REPO }}
+          ref: ${{ env.SIGNER_REF }}
+          path: signer
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pub-release-unsigned
+          path: dist
+
+      - name: Sign
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$OTA_SIGNING_KEY" ] || { echo "::error::OTA_SIGNING_KEY secret missing"; exit 1; }
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q cryptography
+          py="$RUNNER_TEMP/venv/bin/python"
+          key="$RUNNER_TEMP/ota"
+          (umask 077 && printf '%s\n' "$OTA_SIGNING_KEY" >"$key")
+          trap 'rm -f "$key"' EXIT
+          cd dist
+          # the artifact as build left it, every file
+          sha256sum -c --strict --quiet SHA256SUMS
+          mapfile -t pkgs < <(find . -maxdepth 1 -name '*.mcfw' | sort)
+          if [ ${#pkgs[@]} -gt 0 ]; then
+            # refuses a key that is not the nodes' key (signer/keys/ota_pubkey)
+            "$py" ../signer/tools/ota_sign.py sign "$key" ../signer/keys/ota_pubkey "${pkgs[@]}" | tail -n 2
+            "$py" ../signer/tools/ota_sign.py check ../signer/keys/ota_pubkey "${pkgs[@]}" >/dev/null
+          fi
+          echo "${#pkgs[@]} OTA packages signed"
+          rm -f SHA256SUMS SHA256SUMS.sig
+          sha256sum -- * >SHA256SUMS
+          ssh-keygen -q -Y sign -f "$key" -n meshcore-ota SHA256SUMS
+          ssh-keygen -Y verify -f ../signer/keys/ota_allowed_signers -I meshcore-ota@tth-pub \
+            -n meshcore-ota -s SHA256SUMS.sig <SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pub-release-signed
+          path: dist/
+          retention-days: 14
+
+  release:
+    needs: [build, sign]
+    if: github.event_name != 'pull_request' && github.event.inputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.build.outputs.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pub-release-signed
+          path: dist
+
+      - name: Check the signed artifact
+        run: |
+          set -euo pipefail
+          cd dist
+          ssh-keygen -Y verify -f "$GITHUB_WORKSPACE/tools/ota_allowed_signers" -I meshcore-ota@tth-pub \
+            -n meshcore-ota -s SHA256SUMS.sig <SHA256SUMS
+          sha256sum -c --strict --quiet SHA256SUMS
 
       - name: Release
-        if: env.DRY != 'true'
         env:
           TOKEN: ${{ secrets.GITEA_TOKEN || github.token }}
-          SHA: ${{ steps.src.outputs.sha }}
-          TAG: ${{ steps.src.outputs.tag }}
-          TITLE: ${{ steps.src.outputs.title }}
-          VERSION: ${{ steps.build.outputs.version }}
+          SHA: ${{ needs.build.outputs.sha }}
+          TAG: ${{ needs.build.outputs.tag }}
+          TITLE: ${{ needs.build.outputs.title }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           api="$GITEA/api/v1/repos/$GITHUB_REPOSITORY"
@@ -575,7 +669,6 @@ jobs:
       # the source). Converging, so a run that failed here is mended by the next
       # release. GH_MIRROR_TOKEN = fine-grained PAT, Contents: write on that repo.
       - name: Mirror releases to GitHub
-        if: env.DRY != 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_MIRROR_TOKEN }}
           GH_REPO: TeTeHacko/MeshCore-TTH
