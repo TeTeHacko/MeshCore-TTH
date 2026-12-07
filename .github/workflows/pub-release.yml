@@ -178,7 +178,9 @@ jobs:
           REPLACE: ${{ github.event.inputs.replace }}
         run: |
           set -euo pipefail
-          git fetch -q --tags
+          # the checkout kept no token (build code runs later in this job): hand it
+          # to this one fetch only, nothing is written to .git/config
+          git -c http.extraHeader="Authorization: token $TOKEN" fetch -q --tags
           # the private repo carries no upstream release tags (the export brings
           # them along): a dry run there fetches them, or the version base is "nover"
           if [ "$DRY" = "true" ]; then

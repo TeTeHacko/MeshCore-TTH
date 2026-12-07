@@ -26,11 +26,11 @@ if len(sys.argv) != (6 if SDBL else 4) or sys.argv[1] in ("-h", "--help"):
     print(__doc__.strip())
     sys.exit(0 if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help") else 2)
 
-import json
+import json  # noqa: E402 (--help before the imports)
 
-from ecdsa import SigningKey
-from nordicsemi import __main__ as nrfutil
-from nordicsemi.dfu import manifest, signing
+from ecdsa import SigningKey  # noqa: E402 (--help before the imports)
+from nordicsemi import __main__ as nrfutil  # noqa: E402 (--help before the imports)
+from nordicsemi.dfu import manifest, signing  # noqa: E402 (--help before the imports)
 
 
 def _load_key(self, filename):
