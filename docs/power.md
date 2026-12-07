@@ -219,6 +219,14 @@ is already scheduled: the mast-three signature above. Fixed twice:
 MeshCore only runs LoRa), and `RadioLibWrapper::getEstAirtimeFor()` turns any
 error code into a 5 s estimate on every radio (LR1110 of the T1000-E too).
 
+**Noise floor with rxps off (EasySkyMesh#133).** RSSI read right after an RX
+restart (end of a TX, a CAD scan) is not valid yet and can ratchet the floor
+down to the -120 dBm clamp, where it stays for hours (only samples below
+floor + 14 dB count). The 20 ms settle time used to apply only inside an rxps
+calibration window; now every continuous RX start sets it (fix by Kernel-Error).
+Builds without `WITH_RX_POWERSAVING` keep upstream's loop (upstream PR
+meshcore-dev/MeshCore#2933 is the root fix there).
+
 ## MCU sleep
 
 `powersaving on` makes the nRF52 wait in WFE between events (it wakes on any

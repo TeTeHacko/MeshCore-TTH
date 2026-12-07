@@ -98,7 +98,8 @@ public:
 
   bool supportsRxPowerSaving() const override { return true; }
   void setParams(float, float, uint8_t, uint8_t) override {}
-  float getCurrentRSSI() override { return -110.0f; }
+  int rssi_reads = 0;
+  float getCurrentRSSI() override { rssi_reads++; return -110.0f; }
   bool isReceivingPacket() override { return receiving_latch; }
   void resetReceivingState() override {
     reset_receiving_calls++;
@@ -266,6 +267,38 @@ TEST_F(RxpsFixture, RxDoneInsideStartReceiveIsNotLost) {
   // Next recvRaw() must see STATE_INT_READY and read the packet.
   EXPECT_EQ(wrap.recvRaw(buf, sizeof(buf)), 6);
   EXPECT_EQ(wrap.getPacketsRecv(), 1u);
+}
+
+// EasySkyMesh#133: with rxps off, RSSI read right after an RX (re)start is not
+// valid yet and ratcheted the noise floor to -120 dBm. No sample may be taken
+// within NF_CALIB_SETTLE_MS of a continuous RX start.
+TEST_F(RxpsFixture, NoiseFloorNotSampledRightAfterContinuousRxStart) {
+  ASSERT_TRUE(wrap.setRxPowerSaving(false, 20000, 60000));
+  uint8_t buf[16];
+  EXPECT_EQ(wrap.recvRaw(buf, sizeof(buf)), 0);   // continuous RX restarted
+  ASSERT_FALSE(wrap.getRxPowerSavingStatus().armed);
+  ASSERT_TRUE(wrap.isInRecvMode());
+
+  wrap.rssi_reads = 0;
+  wrap.loop();
+  g_mock_millis += NF_CALIB_SETTLE_MS - 1;
+  wrap.loop();
+  EXPECT_EQ(wrap.rssi_reads, 0);
+
+  g_mock_millis += 2;
+  wrap.loop();
+  EXPECT_EQ(wrap.rssi_reads, 1);
+}
+
+// A stale stamp (e.g. after a millis() wrap) must not pause sampling.
+TEST_F(RxpsFixture, NoiseFloorSettleIsBounded) {
+  ASSERT_TRUE(wrap.setRxPowerSaving(false, 20000, 60000));
+  uint8_t buf[16];
+  EXPECT_EQ(wrap.recvRaw(buf, sizeof(buf)), 0);
+  g_mock_millis += 100000;
+  wrap.rssi_reads = 0;
+  wrap.loop();
+  EXPECT_EQ(wrap.rssi_reads, 1);
 }
 
 // EasySkyMesh#141: an error code returned through getTimeOnAir() must not
