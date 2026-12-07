@@ -22,9 +22,9 @@ public:
 #endif
 
   void setParams(float freq, float bw, uint8_t sf, uint8_t cr) override {
-#ifdef WITH_RX_POWERSAVING
-    prepareForRadioConfig();
-#endif
+    // idle() also stops the rx power-saving duty cycle (our prepareForRadioConfig()
+    // before upstream fd138227); the next recvRaw() restarts Rx and re-arms it.
+    idle();  // standby while reconfiguring; the next recvRaw() restarts Rx
     ((CustomSX1262 *)_radio)->setFrequency(freq);
     ((CustomSX1262 *)_radio)->setSpreadingFactor(sf);
     ((CustomSX1262 *)_radio)->setBandwidth(bw);

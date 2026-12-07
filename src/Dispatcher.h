@@ -110,8 +110,9 @@ typedef uint32_t  DispatcherAction;
 #define ERR_EVENT_FULL              (1 << 0)
 #define ERR_EVENT_CAD_TIMEOUT       (1 << 1)
 #define ERR_EVENT_STARTRX_TIMEOUT   (1 << 2)
-#define ERR_EVENT_TX_START_FAIL     (1 << 3)   // CUSTOM (TeTeHacko): startSendRaw() returned error (radio busy/SPI hiccup)
-#define ERR_EVENT_TX_TIMEOUT        (1 << 4)   // CUSTOM (TeTeHacko): send-complete IRQ never came before outbound_expiry
+#define ERR_EVENT_WATCHDOG_RESET    (1 << 3)
+#define ERR_EVENT_TX_START_FAIL     (1 << 4)   // CUSTOM (TeTeHacko): startSendRaw() returned error (radio busy/SPI hiccup)
+#define ERR_EVENT_TX_TIMEOUT        (1 << 5)   // CUSTOM (TeTeHacko): send-complete IRQ never came before outbound_expiry
 
 // CUSTOM (TeTeHacko): how many times a failed TX (start fail or send timeout) is
 // requeued before the packet is finally dropped. Transient failures are common

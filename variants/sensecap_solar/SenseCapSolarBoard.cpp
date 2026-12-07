@@ -126,7 +126,7 @@ void SenseCapSolarBoard::updateWhiteStatusLed() {
 }
 
 void SenseCapSolarBoard::loop() {
-  mesh::MainBoard::loop();   // keep base housekeeping (watchdog etc.) if it ever gains any
+  NRF52BoardDCDC::loop();   // feeds the watchdog (upstream WATCHDOG_TIMER_SECONDS)
   updateWhiteStatusLed();
 }
 
