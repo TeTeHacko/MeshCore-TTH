@@ -206,6 +206,19 @@ The TX stall watchdog log also records `err_flags`, `tx_budget_ms` and
 confirms stability (prefer `balanced` over `max` for SNR margin), keep rxps off
 on nodes that must answer.
 
+**The likely cause of that TX stall (EasySkyMesh#141, 7. 12. 2026).** The
+dispatcher asks for the airtime of a full packet on every loop while something
+waits to be sent, and RadioLib's `SX126x::getTimeOnAir()` reads the packet type
+from the chip over SPI first. With rxps armed the chip sleeps most of the time:
+the read waits on BUSY, and a read that fails comes back as
+`RADIOLIB_ERR_WRONG_MODEM` (-20) cast to microseconds, i.e. ~49 days. The TX
+budget then schedules the next send hours ahead -- TX stops, RX keeps counting,
+no `tx_start_fail`/`tx_timeout`, and `rxps off` does not help because the wait
+is already scheduled: the mast-three signature above. Fixed twice:
+`CustomSX1262::getTimeOnAir()` computes from the LoRa settings in memory (no SPI,
+MeshCore only runs LoRa), and `RadioLibWrapper::getEstAirtimeFor()` turns any
+error code into a 5 s estimate on every radio (LR1110 of the T1000-E too).
+
 ## MCU sleep
 
 `powersaving on` makes the nRF52 wait in WFE between events (it wakes on any

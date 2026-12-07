@@ -74,6 +74,8 @@ public:
     }
     return RADIOLIB_ERR_NONE;
   }
+  uint32_t time_on_air_us = 100000;
+  RadioLibTime_t getTimeOnAir(size_t) override { return time_on_air_us; }
   size_t getPacketLength(bool) override { return next_pkt_len; }
   int16_t readData(uint8_t* data, size_t len) override {
     read_data_calls++;
@@ -264,6 +266,15 @@ TEST_F(RxpsFixture, RxDoneInsideStartReceiveIsNotLost) {
   // Next recvRaw() must see STATE_INT_READY and read the packet.
   EXPECT_EQ(wrap.recvRaw(buf, sizeof(buf)), 6);
   EXPECT_EQ(wrap.getPacketsRecv(), 1u);
+}
+
+// EasySkyMesh#141: an error code returned through getTimeOnAir() must not
+// become an airtime of ~49 days (and a TX budget wait that only a reboot clears).
+TEST_F(RxpsFixture, AirtimeErrorFallsBackToBoundedEstimate) {
+  radio.time_on_air_us = 123456;
+  EXPECT_EQ(wrap.getEstAirtimeFor(100), 123u);
+  radio.time_on_air_us = (uint32_t)(int32_t)RADIOLIB_ERR_WRONG_MODEM;
+  EXPECT_EQ(wrap.getEstAirtimeFor(100), AIRTIME_ERROR_FALLBACK_MS);
 }
 
 }  // namespace

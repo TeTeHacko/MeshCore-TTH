@@ -4,11 +4,13 @@
 #include <cstddef>
 
 using RadioLibIrqFlags_t = uint32_t;
+using RadioLibTime_t = unsigned long;   // as RadioLib TypeDef.h
 
 #define RADIOLIB_ERR_NONE                 0
 #define RADIOLIB_ERR_UNSUPPORTED         -2
 #define RADIOLIB_ERR_CRC_MISMATCH        -7
 #define RADIOLIB_ERR_LORA_HEADER_DAMAGED -16
+#define RADIOLIB_ERR_WRONG_MODEM         -20
 #define RADIOLIB_CHANNEL_FREE            0
 
 #define RADIOLIB_IRQ_RX_DONE             1
@@ -39,7 +41,7 @@ public:
   virtual int16_t readData(uint8_t* data, size_t len) { (void)data; (void)len; return RADIOLIB_ERR_NONE; }
   virtual float getSNR() { return 0.0f; }
   virtual float getRSSI() { return -100.0f; }
-  virtual uint32_t getTimeOnAir(size_t len) { (void)len; return 100000; }
+  virtual RadioLibTime_t getTimeOnAir(size_t len) { (void)len; return 100000; }
   virtual int16_t startTransmit(uint8_t* data, size_t len) { (void)data; (void)len; return RADIOLIB_ERR_NONE; }
   virtual int16_t finishTransmit() { return RADIOLIB_ERR_NONE; }
   virtual int16_t scanChannel() { return RADIOLIB_CHANNEL_FREE; }

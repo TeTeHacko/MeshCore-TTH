@@ -10,6 +10,7 @@
 
 #define NUM_NOISE_FLOOR_SAMPLES  64
 #define SAMPLING_THRESHOLD  14
+#define AIRTIME_ERROR_FALLBACK_MS  5000UL  // airtime when getTimeOnAir() fails: a long packet, never hours
 
 #ifdef WITH_RX_POWERSAVING
 #define NF_CALIB_INTERVAL_MS 60000UL   // continuous-RX window for the noise floor, this often
@@ -504,7 +505,15 @@ int RadioLibWrapper::recvRaw(uint8_t* bytes, int sz) {
 }
 
 uint32_t RadioLibWrapper::getEstAirtimeFor(int len_bytes) {
-  return _radio->getTimeOnAir(len_bytes) / 1000;
+  // CUSTOM (TeTeHacko): RadioLib returns its int16_t error codes through the
+  // unsigned RadioLibTime_t (e.g. RADIOLIB_ERR_WRONG_MODEM when the packet-type
+  // SPI read fails), and the dispatcher turned that into a TX budget wait of
+  // hours that only a reboot cleared (EasySkyMesh#141; the mast-three TX stall of
+  // 14. 11. 2026 had the same signature). An error falls back to a worst-case
+  // packet instead.
+  const RadioLibTime_t us = _radio->getTimeOnAir(len_bytes);
+  if ((int32_t)us < 0) return AIRTIME_ERROR_FALLBACK_MS;
+  return us / 1000;
 }
 
 bool RadioLibWrapper::startSendRaw(const uint8_t* bytes, int len) {

@@ -19,6 +19,34 @@ class CustomSX1262 : public SX1262 {
   public:
     CustomSX1262(Module *mod) : SX1262(mod) { }
 
+    // CUSTOM (TeTeHacko): time on air from the LoRa settings RadioLib keeps in
+    // memory, without SX126x::getTimeOnAir()'s GetPacketType SPI read. The
+    // dispatcher asks for it on every loop while a packet waits to be sent; with
+    // RX power saving the chip spends most of the time asleep, the read then
+    // blocks on BUSY for the rest of the sleep window, and a read that fails
+    // returns RADIOLIB_ERR_WRONG_MODEM, which as microseconds pushes the next TX
+    // hours out (EasySkyMesh#141). MeshCore only ever runs the radio in LoRa
+    // mode. Same computation as RadioLib's LoRa branch (7.7.1 / 7.8.1).
+    RadioLibTime_t getTimeOnAir(size_t len) override {
+      uint8_t cr = this->codingRate;
+      // short and long interleaving share one formula: CR 0-4 and 5-7 map alike
+      if (cr < 5) {
+        cr = cr + 4;
+      } else if (cr == 7) {
+        cr = cr + 1;
+      }
+      DataRate_t dataRate = {};
+      dataRate.lora.codingRate = cr;
+      dataRate.lora.spreadingFactor = this->spreadingFactor;
+      dataRate.lora.bandwidth = this->bandwidthKhz;
+      PacketConfig_t packetConfig = {};
+      packetConfig.lora.preambleLength = this->preambleLengthLoRa;
+      packetConfig.lora.crcEnabled = (bool)this->crcTypeLoRa;
+      packetConfig.lora.implicitHeader = this->headerType == RADIOLIB_SX126X_LORA_HEADER_IMPLICIT;
+      packetConfig.lora.ldrOptimize = (bool)this->ldrOptimize;
+      return calculateTimeOnAir(RADIOLIB_MODEM_LORA, dataRate, packetConfig, len);
+    }
+
 #ifdef WITH_RX_POWERSAVING
     // CUSTOM (TeTeHacko): RXPS support, from EasySkyMesh PowerSaving v18.
     // The sleep -> RX transition RadioLib subtracts from a duty-cycle sleep;
