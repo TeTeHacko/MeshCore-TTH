@@ -69,7 +69,7 @@ How it works: [docs/ota.md](../docs/ota.md).
 | tool | what |
 |---|---|
 | `board_probe.py` | what runs on each board on USB, and whether that changed |
-| `fleet_test.py` | regression smoke test of the bench boards after a firmware change |
+| `fleet_test.py` | regression smoke test of the bench boards after a firmware change (boards `x0`..`x9` from the local config, `mctools_config.py`) |
 | `bench_soak.py` | long run: who hears whom over time, when a board reboots or goes deaf |
 | `radio_stall_watch.py` | watch a `RADIO_DIAG` node until its receiver stalls |
 | `mesh_sniffer.py` | passive sniffer: every frame the radio hears, decoded on the host |

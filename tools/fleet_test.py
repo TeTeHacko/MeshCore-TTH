@@ -53,8 +53,11 @@ from datetime import datetime, timezone
 
 import serial
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mctools_config import boards  # noqa: E402
+from mctools_config import path as config_path  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-FLASH_SH = os.path.join(HERE, "xiao_uf2_flash.sh")
 
 # Companion protocol (examples/companion_radio/MyMesh.cpp)
 CMD_APP_START, CMD_SEND_SELF_ADVERT = 1, 7
@@ -64,19 +67,21 @@ RESP_SELF_INFO, RESP_DEVICE_INFO, RESP_STATS = 5, 13, 24
 
 
 def fleet_table():
-    """Fleet number -> USB serial, read out of xiao_uf2_flash.sh.
+    """Fleet number -> USB serial, from the tools' local config (boards x0..x9).
 
-    Parsed rather than duplicated on purpose: two copies of this table would
-    drift, and mixing up which board is which is the single most expensive
-    mistake on this bench (a flash went to x4 while the log said x3).
+    Read from the one config the other tools use (tools/mctools_config.py) rather
+    than duplicated: two copies of this table would drift, and mixing up which
+    board is which is the single most expensive mistake on this bench (a flash
+    went to x4 while the log said x3). Until 7. 12. 2026 this parsed a table in
+    xiao_uf2_flash.sh, which moved to the config with the tools/ split.
     """
-    try:
-        src = open(FLASH_SH).read()
-    except OSError as e:
-        sys.exit(f"nelze precist {FLASH_SH}: {e}")
-    tbl = dict(re.findall(r"^\s*([0-9])\)\s*TARGET=([0-9A-F]{16})\s*;;", src, re.M))
+    tbl = {}
+    for name, f in boards().items():
+        m = re.fullmatch(r"x([0-9])", name)
+        if m and re.fullmatch(r"[0-9A-F]{16}", f.get("serial", "")):
+            tbl[m.group(1)] = f["serial"]
     if not tbl:
-        sys.exit(f"v {FLASH_SH} nenalezena tabulka desek -- zmenil se format?")
+        sys.exit(f"v configu nastroju ({config_path()}) nejsou desky x0..x9 se seriovym cislem")
     return tbl
 
 
