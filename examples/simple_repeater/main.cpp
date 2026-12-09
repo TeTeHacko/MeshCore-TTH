@@ -64,6 +64,9 @@ static bool          ident_pin_ready  = false;
 static bool          ident_hold       = false;   // blink until told to stop
 static unsigned long ident_hold_until = 0;
 
+#ifndef LED_STATE_ON
+#define LED_STATE_ON 1   // cores without it (RP2040): active-high LED
+#endif
 // LED_STATE_ON is 0 on XIAO (active low) and 1 elsewhere; go through it rather
 // than hard-coding HIGH/LOW, or the "blink" is an unlit board on half the fleet.
 static inline void identLedWrite(bool on) {
