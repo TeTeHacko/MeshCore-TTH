@@ -291,7 +291,9 @@ Release se jmenuje podle upstreamové verze a data, např.
 předchozího releasu. Pro každou desku a roli je jedna sada
 (`<deska>_<role>-<release>`, např. `Xiao_nrf52_repeater-v1.18.0+tth.20261112.zip`):
 `.zip` a `.uf2` pro nRF52, `.bin` pro ESP32 (`-merged.bin` je celý obraz pro
-prázdnou desku, obyčejný `.bin` aktualizace). Kontrolní součty jsou
+prázdnou desku, obyčejný `.bin` aktualizace), `.uf2` pro RP2040 (Waveshare
+RP2040-LoRa: přetáhnout na disk `RPI-RP2`, deska v BOOTSEL; od 9. 12. 2026,
+na železe zatím nevyzkoušeno, I2C čidla na GP4/GP5). Kontrolní součty jsou
 v `SHA256SUMS`. Releasy do 12. 11. 2026 se jmenovaly `tth-<sha>`.
 
 **nRF52 (XIAO, RAK4631, SenseCAP Solar, T1000-E, T114) přes
@@ -676,7 +678,9 @@ A release is named after the upstream version and the date, e.g.
 changes since the previous release. One set per board and role
 (`<board>_<role>-<release>`, e.g. `Xiao_nrf52_repeater-v1.18.0+tth.20261112.zip`):
 `.zip` and `.uf2` for nRF52 boards, `.bin` for ESP32 (`-merged.bin` is the
-full image for a blank board, the plain `.bin` an update). `SHA256SUMS` lists
+full image for a blank board, the plain `.bin` an update), `.uf2` for RP2040
+(Waveshare RP2040-LoRa: drop it on the `RPI-RP2` drive, board in BOOTSEL;
+since 9. 12. 2026, not yet tried on hardware, I2C sensors on GP4/GP5). `SHA256SUMS` lists
 the checksums. Releases up to 12. 11. 2026 were named `tth-<sha>`.
 
 **nRF52 (XIAO, RAK4631, SenseCAP Solar, T1000-E, T114) with the
