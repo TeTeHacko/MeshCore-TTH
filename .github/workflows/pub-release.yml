@@ -27,7 +27,8 @@
 # lists the commit trailers: Changelog, Changelog-cs, Changelog-topic) with
 # one computed line for the build dependencies that moved.
 # nRF52: .uf2 (drag onto the bootloader drive) and .zip (DFU over BLE or
-# serial); ESP32: -merged.bin (fresh install at 0x0) and .bin (update).
+# serial); ESP32: -merged.bin (fresh install at 0x0) and .bin (update);
+# RP2040 (since 9. 12. 2026, untested on hardware): .uf2 (drag onto RPI-RP2).
 #
 # EXPERIMENTAL -ota images (docs/ota-public-plan.md): every nRF52 env with a
 # text console (OTA_ENVS) is built once more with -D FW_OTA=1 (admin-pushed
@@ -149,6 +150,8 @@ env:
     t1000e_repeater t1000e_companion_radio_ble
     Heltec_t114_repeater Heltec_t114_companion_radio_ble
     Heltec_v3_repeater Heltec_v3_companion_radio_ble
+    waveshare_rp2040_lora_repeater waveshare_rp2040_lora_room_server
+    waveshare_rp2040_lora_companion_radio_usb
 
 jobs:
   build:
@@ -416,7 +419,8 @@ jobs:
             deps "$env" || return 1
             export FW_OTA_VARIANT=$variant PLATFORMIO_BUILD_DIR="$bdir/$1" PLATFORMIO_BUILD_FLAGS="$PUB_FLAGS $flags"
             pio run -j "$PIO_JOBS" -e "$env" || return 1
-            [ -f "$bdir/$1/$env/firmware.zip" ] || pio run -j "$PIO_JOBS" -t mergebin -e "$env"  # ESP32
+            [ -f "$bdir/$1/$env/firmware.zip" ] || [ -f "$bdir/$1/$env/firmware.uf2" ] ||
+              pio run -j "$PIO_JOBS" -t mergebin -e "$env"  # ESP32 (nRF52: zip, RP2040: uf2)
           }
           ccache -z >/dev/null 2>&1 || true
           t1=$SECONDS
@@ -457,6 +461,10 @@ jobs:
                 unzip -p "$b/firmware.zip" firmware.bin >"$b/firmware.bin"
                 ota_package "$env" "$env$suffix"
               fi
+            elif [ -f "$b/firmware.uf2" ]; then  # RP2040
+              cp "$b/firmware.uf2" "$dist/$env$suffix-$TAG.uf2"
+              v=$(grep -m1 -aoE 'v[0-9]+\.[0-9]+\.[0-9]+-tth[0-9a-f]+\+?' "$b/firmware.elf" || true)
+              case "$v" in *+) echo "::error::$env is dirty ($v)"; exit 1 ;; esac
             else                                # ESP32
               cp "$b/firmware.bin" "$dist/$env$suffix-$TAG.bin"
               cp "$b/firmware-merged.bin" "$dist/$env$suffix-$TAG-merged.bin"
