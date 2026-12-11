@@ -31,9 +31,10 @@ void SenseCapSolarBoard::begin() {
 
   pinMode(BATTERY_PIN, INPUT);
   pinMode(VBAT_ENABLE, OUTPUT);
-  digitalWrite(VBAT_ENABLE, HIGH);
+  digitalWrite(VBAT_ENABLE, LOW);
   analogReadResolution(12);
   analogReference(AR_INTERNAL_3_0);
+  delay(50);
 
 #ifdef PIN_USER_BTN
   pinMode(PIN_USER_BTN, INPUT_PULLUP);
