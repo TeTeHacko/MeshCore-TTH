@@ -14,16 +14,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -48,16 +48,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -81,16 +81,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -114,16 +114,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -150,16 +150,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -187,16 +187,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -222,16 +222,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -257,16 +257,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -292,16 +292,16 @@ adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
 adafruit/Adafruit GFX Library@1.13.0
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -325,16 +325,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -359,16 +359,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -393,16 +393,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -426,16 +426,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -459,16 +459,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -516,16 +516,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -549,16 +549,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
@@ -581,16 +581,16 @@ adafruit/Adafruit BMP085 Library@1.2.4
 adafruit/Adafruit BMP280 Library@2.6.8
 adafruit/Adafruit BMP3XX Library@2.1.6
 adafruit/Adafruit BusIO@1.17.4
-adafruit/Adafruit GFX Library@2.0.0
+adafruit/Adafruit GFX Library@2.0.1
 adafruit/Adafruit INA219@1.2.3
 adafruit/Adafruit INA260 Library@1.5.4
 adafruit/Adafruit INA3221 Library@1.0.3
 adafruit/Adafruit MLX90614 Library@2.1.7
-adafruit/Adafruit NeoPixel@1.15.6
+adafruit/Adafruit NeoPixel@1.16.0
 adafruit/Adafruit SH110X@2.1.15
 adafruit/Adafruit SHTC3 Library@1.0.2
 adafruit/Adafruit SSD1306@2.5.18
-adafruit/Adafruit Unified Sensor@1.1.15
+adafruit/Adafruit Unified Sensor@1.2.0
 adafruit/Adafruit VEML7700 Library@2.1.6
 adafruit/Adafruit_VL53L0X@1.2.5
 adafruit/RTClib@2.1.4
