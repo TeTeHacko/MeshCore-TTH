@@ -537,15 +537,26 @@ BLE DFU, which brought x4 back without touching it.
 - **GPS UART pins disconnected while the GPS is off**:
   `NmeaGpsDriver::stopHardware()` resets TX/RX via `nrf_gpio_cfg_default()`
   after `Uart::end()`, so the unpowered receiver is not back-powered.
-- **SenseCAP Solar battery divider (`VBAT_ENABLE`)**: held `HIGH` (off) at boot
-  and set back to `HIGH` right after `getBattMilliVolts()`, instead of staying
-  `LOW`. `initiateShutdown()` still drives it `LOW` when it arms the LPCOMP
-  wake. It saves ~2.8 µA (4.2 V over 1.5 MOhm). With the old 10 ms settle the
-  reading came out 110-150 mV high (mast-three and second-mast after the OTA of
-  26.-27. 11. 2026, both at night, remote-mast without the change flat): the ADC
-  node starts high with the divider off. The settle is 100 ms now; still to be
-  checked against a meter, and whether the ADC pin sits near VDD + 0.3 V on a
-  full cell.
+- **SenseCAP Solar battery divider (`VBAT_ENABLE`): tried and reverted.**
+  Switching the 1M + 512k divider off between reads (`VBAT_ENABLE` `HIGH`)
+  saves ~2.8 µA, 0.02 % of a 10-13 mA node, and costs the battery reading:
+  with the divider off the ADC pin is pulled up towards VDD, and it does not
+  settle back within the read. A 10 ms settle read 110-300 mV high
+  (mast-three and second-mast from 27. 11. 2026, daily maxima up to 4517 mV
+  against the charger's 4.2 V), 100 ms still +247 mV on the bench (SenseCAP
+  10857195, 11. 12. 2026: 4117 mV against 3870 mV on an INA226 in the
+  battery line and on a multimeter). The low-voltage cutoff and boot lock act
+  on that reading. The divider stays on (`LOW`) again, as upstream has it;
+  `initiateShutdown()` is unchanged.
+- **SenseCAP Solar battery read, calibrated against an INA226** (same bench,
+  `bench vbat`, means of 64 reads, INA at 3860 mV): the divider is ~340 kOhm
+  at the pin, the core's 3 µs acquisition is rated for 10 kOhm. 3 µs read
+  3784 mV, 10 µs 3795, 20 µs 3820, 40 µs 3829, 40 µs after
+  `analogCalibrateOffset()` 3860. The board now reads 40 µs + offset
+  calibration (at the first read and every 10 min, it drifts with
+  temperature) + 16 samples: 3839-3840 mV in a row against 3.86 V, where one
+  3 µs read gave 3768-3836. `set adc.multiplier` trims a unit whose divider
+  is off; `ADC_MULTIPLIER` 3.0 needed no trim on this one.
 
 **Runtime knobs from the same night**, for comparison (paired deltas):
 

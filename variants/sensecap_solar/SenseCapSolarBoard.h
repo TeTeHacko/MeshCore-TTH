@@ -36,6 +36,12 @@ public:
   SenseCapSolarBoard() : NRF52Board("SENSECAP_SOLAR_OTA") {}
   void begin();
 
+  // CUSTOM (TeTeHacko): `set adc.multiplier` (0 = the divider's ADC_MULTIPLIER)
+  float adc_mult_ = 0.0f;
+  float adcMultiplier() const { return adc_mult_ > 0.0f ? adc_mult_ : ADC_MULTIPLIER; }
+  bool setAdcMultiplier(float multiplier) override { adc_mult_ = multiplier; return true; }
+  float getAdcMultiplier() const override { return adcMultiplier(); }
+
 #ifdef SENSECAP_SOLAR_WHITE_LED
   // Runs the white-LED heartbeat; invoked by the example main loops via the
   // existing board.loop() call (mesh::MainBoard::loop() is a no-op by default).
@@ -57,12 +63,27 @@ public:
     int adcvalue = 0;
     analogReadResolution(12);
     analogReference(AR_INTERNAL_3_0);
-    // CUSTOM (TeTeHacko): the divider is off (VBAT_ENABLE HIGH) between reads
-    // since #27, so the ADC node starts high. 10 ms left ~+110..150 mV on the
-    // reading (mast-three and second-mast, 26.-27. 11. 2026); 100 ms settles it.
-    delay(100);
+    delay(10);
+#ifndef SENSECAP_VBAT_RAW_READ
+    // CUSTOM (TeTeHacko): the divider is ~340 kOhm at the ADC pin, and the
+    // core's 3 us acquisition is rated for 10 kOhm (40 us for 800 kOhm), so a
+    // single read came out 76 mV low; the uncalibrated SAADC offset another
+    // ~30 mV. 40 us + offset calibration (again every 10 min: it drifts with
+    // temperature) + 16 samples read 3860 mV against 3860 mV on an INA226 in
+    // the battery line (SenseCAP 10857195, 11. 12. 2026). `adc.multiplier`
+    // calibrates a unit whose divider is off.
+    static unsigned long cal_at = 0;
+    if (cal_at == 0 || millis() - cal_at > 600000UL) {
+      analogCalibrateOffset();
+      cal_at = millis() | 1;
+    }
+    analogSampleTime(40);
+    uint32_t sum = 0;
+    for (int i = 0; i < 16; i++) sum += analogRead(BATTERY_PIN);
+    analogSampleTime(3);   // the core's default, for every other analogRead()
+    return (uint16_t) (sum * adcMultiplier() * AREF_VOLTAGE / (4.096f * 16));
+#endif
     adcvalue = analogRead(BATTERY_PIN);
-    digitalWrite(VBAT_ENABLE, HIGH);
     return (adcvalue * ADC_MULTIPLIER * AREF_VOLTAGE) / 4.096;
   }
 

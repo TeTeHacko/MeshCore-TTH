@@ -538,6 +538,39 @@ bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command,
   // A manual radio.rxgain/rxps falls through to CommonCLI (returns false), but
   // must not undo an active battery stage: re-apply it on the next loop.
   _pwr_reassert |= pwr_args::touchesAdaptive(command);
+#if defined(BENCH_VBAT_PROBE) && defined(NRF52_PLATFORM) && defined(BATTERY_PIN) && defined(ADC_MULTIPLIER)
+  // Bench only: raw battery ADC with a chosen acquisition time and sample
+  // count, to calibrate the reading against a reference (INA226 in the
+  // battery line). Read-only, so allowed from the remote CLI too.
+  //   bench vbat <tacq_us 3|5|10|15|20|40> <n 1..64> [cal]
+  if (strncmp(command, "bench vbat", 10) == 0 && (command[10] == 0 || command[10] == ' ')) {
+    int tacq = 3, n = 16;
+    char cal[4] = {0};
+    sscanf(&command[10], "%d %d %3s", &tacq, &n, cal);
+    if (n < 1) n = 1;
+    if (n > 64) n = 64;
+#ifdef VBAT_ENABLE
+    digitalWrite(VBAT_ENABLE, LOW);
+#endif
+    analogReadResolution(12);
+    analogReference(AR_INTERNAL_3_0);
+    if (cal[0] == 'c') analogCalibrateOffset();
+    analogSampleTime((uint8_t) tacq);
+    uint32_t sum = 0, lo = 0xFFFF, hi = 0;
+    for (int k = 0; k < n; k++) {
+      uint32_t v = analogRead(BATTERY_PIN);
+      sum += v;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    analogSampleTime(3);   // the core's default, for everyone else
+    float raw = (float) sum / n;
+    sprintf(reply, "> vbat tacq=%d n=%d%s raw=%.2f (%lu..%lu) mv=%.1f board=%u",
+            tacq, n, cal[0] == 'c' ? " cal" : "", raw, (unsigned long) lo, (unsigned long) hi,
+            raw * ADC_MULTIPLIER * AREF_VOLTAGE / 4.096f, (unsigned) _board.getBattMilliVolts());
+    return true;
+  }
+#endif
 #ifdef BENCH_BATT_OVERRIDE
   if (strncmp(command, "bench batt", 10) == 0 && (command[10] == 0 || command[10] == ' ')) {
     if (sender_timestamp != 0) {
