@@ -242,10 +242,18 @@
 
   P.range = function (v) { return Array.isArray(v) ? [Math.min(v[0], v[1]), Math.max(v[0], v[1])] : [v, v]; };
 
+  // a board measured to behave as another one (`like` + `like_measured`) counts as that board
+  P.sameBoard = function (id) {
+    var b = this.board();
+    return id === b.id || (!!b.like_measured && id === b.like);
+  };
+
   P.pickBaseline = function () {
     var s = this.s, keys = Object.keys(this.d.settings);
-    var bid = s.board, like = this.board().like;
-    var rows = this.d.values.filter(function (v) { return v.kind === 'baseline' && v.board === bid; });
+    var bid = s.board, like = this.board().like, same = this.board().like_measured;
+    var rows = this.d.values.filter(function (v) {
+      return v.kind === 'baseline' && (v.board === bid || (same && v.board === like));
+    });
     if (!rows.length && like) rows = this.d.values.filter(function (v) { return v.kind === 'baseline' && v.board === like; });
     var same = rows.filter(function (v) { return v.firmware === s.firmware; });
     var pool = same.length ? same : rows;
@@ -253,19 +261,19 @@
     pool.sort(function (a, b) {
       return diff(a) - diff(b) || (b.measured - a.measured) || (a.firmware === 'tth' ? -1 : 1);
     });
-    return { row: pool[0], borrowed: !same.length, boardBorrowed: pool[0].board !== bid };
+    return { row: pool[0], borrowed: !same.length, boardBorrowed: !this.sameBoard(pool[0].board) };
   };
 
   // delta rows of one option between two values, best match first:
   // same board and firmware, same board, any board
   P.findDelta = function (opt, from, to) {
-    var s = this.s, best = null;
+    var s = this.s, self = this, best = null;
     this.d.values.forEach(function (v) {
       if (v.kind !== 'delta' || v.option !== opt) return;
       var sign = v.from === from && v.to === to ? 1 : v.from === to && v.to === from ? -1 : 0;
       if (!sign) return;
       var fwOk = v.firmware === '*' || v.firmware === s.firmware;
-      var rank = (v.board === s.board ? 0 : 2) + (fwOk ? 0 : 1);
+      var rank = (self.sameBoard(v.board) ? 0 : 2) + (fwOk ? 0 : 1);
       if (!best || rank < best.rank) best = { row: v, sign: sign, rank: rank };
     });
     return best;

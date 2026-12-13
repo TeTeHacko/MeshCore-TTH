@@ -37,7 +37,7 @@ this table.
 | AGC reset `set agc.reset.interval 60` | 0 (off) | 0; 60 on remote-mast | ±0.00 mA (−7 to 0 µA, 5. 12. 2026) | not measured (the knob exists for a noisy site) | -- |
 | noise-floor calibration every 10 s instead of 2 s | 2 s | 2 s | ±0.08 mA (noise) | -- | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
 | idle I2C (`Wire.end()`), GPIOTE channel for DIO1 | -- | -- | ±0.00 mA | -- | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
-| `ble off` | on | on (a mast needs the way in) | ~1 mA of ~24 on the P1-Pro | -- | [BLE](#ble-two-defaults-that-were-quietly-expensive) |
+| `ble off` | on | on (a mast needs the way in) | **−0.02 mA** with the mast defaults (1 s advertising, LED off; SenseCAP on its cell, 13. 12. 2026); the earlier ~1 mA was the fast rate and the LED | -- | [BLE](#ble-two-defaults-that-were-quietly-expensive) |
 
 **Whole node, measured against stock** ([protocol](measurements/2026-12-04-stock-vs-tth/protocol.md),
 4. 12. 2026, XIAO on its 3V3 pin, two independent INA226 meters, the same
@@ -67,7 +67,7 @@ on 4. 12.; mast-three runs rxps **off** again since then. Use it only on a node
 whose packets arrive strong (a short hop, a desk), never on a mast.
 
 **A controlled re-measurement did not reproduce that loss (12. 12. 2026,
-`measurements/2026-12-12-rx-weak-signal/result.md`).** One sender, 81 trains
+[measurements/2026-12-12-rx-weak-signal/result.md](measurements/2026-12-12-rx-weak-signal/result.md)).** One sender, 81 trains
 of 150 packets at SF7 / preamble 16, receivers without antenna at their edge
 (x7, x4, the SenseCAP): no rxps level (`on`, `balanced`, `max`) lost more than
 rxps off beyond the channel's own swing (a single train varies by 12–27
@@ -96,7 +96,7 @@ USB (and no charging) touched the measured cells.
 
 BLE advertising at the mast defaults costs **+0.02 mA** (ABBAAB: 9.758 /
 9.767 / 9.759 against 9.742 / 9.733 / 9.742). Packet reception costs nothing
-measurable either (see `measurements/2026-12-12-rx-weak-signal/result.md`).
+measurable either ([result](measurements/2026-12-12-rx-weak-signal/result.md)).
 Seeed's published 9.47 mA baseline matches neither stock state; its conditions
 are not stated.
 

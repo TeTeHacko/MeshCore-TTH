@@ -181,10 +181,11 @@ Kolik to dá pro váš uzel (deska, firmware, nastavení, provoz, baterie, panel
   nepojme a příkaz na to upozorní).
 * Volitelný RX duty cycle (`set radio.rxps <off|on|balanced|max>`, jemněji
   `set radio.rxps level <level>` 1–10; port PowerSaving z EasySkyMesh): SX1262 mezi krátkými okny
-  poslechu spí. Ve veřejných buildech je zabudovaný a **vypnutý**; ušetří ~2 mA,
-  ale **ztrácí slabé pakety**: při SNR pod nulou 13–28 % příjmu (lavice 4. 12. 2026,
-  [docs/power.md](docs/power.md)), náš stožár na ostrém meshi 16 %. Jen pro uzly se
-  silným signálem, na stožár ne. Jen
+  poslechu spí. Ve veřejných buildech je zabudovaný a **vypnutý**; ušetří ~2 mA
+  (na SenseCAP Solar 2,9–3,7 mA, 29–38 %), ale **může ztrácet slabé pakety**: na
+  provozu meshe při SNR pod nulou 13–28 % příjmu (4. 12. 2026), řízená lavice
+  12. 12. to nepotvrdila ([docs/power.md](docs/power.md)); náš stožár na ostrém
+  meshi ztratil 16 %. Dokud to neodpoví soak, na stožár ne. Jen
   SX1262, ne LR1110 (T1000-E).
 * Opravy RX duty cycle: `set radio.rxps off` přepne rádio zpět okamžitě i ve
   stavu, kdy se dřív zaseklo, a příjem po kalibraci šumu se znovu nastartuje –
@@ -565,10 +566,11 @@ panel): [power calculator](docs/power-calculator.md).
 * Optional RX duty cycle (`set radio.rxps <off|on|balanced|max>`, finer
   `set radio.rxps level <level>` 1-10; ported from EasySkyMesh PowerSaving): the SX1262 sleeps
   between short listening windows. Built into the public releases and
-  **off**; it saves ~2 mA but **loses
-  weak packets**: 13-28 % of reception below 0 dB SNR (bench, 4. 12. 2026,
-  [docs/power.md](docs/power.md)), 16 % on one of our masts on the live mesh.
-  Only for nodes with a strong signal, not for a mast. SX1262 only, not the LR1110
+  **off**; it saves ~2 mA (2.9-3.7 mA, 29-38 %, on a SenseCAP Solar) but **may
+  lose weak packets**: 13-28 % of reception below 0 dB SNR on mesh traffic
+  (4. 12. 2026), not reproduced on a controlled bench on 12. 12.
+  ([docs/power.md](docs/power.md)); one of our masts lost 16 % on the live mesh.
+  Not for a mast until a soak answers it. SX1262 only, not the LR1110
   (T1000-E).
 * RX duty cycle fixes: `set radio.rxps off` takes effect at once even in the
   state that used to stall, and reception is re-armed after the noise-floor

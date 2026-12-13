@@ -135,7 +135,8 @@
       "cs": "SenseCAP Solar P1 (bez GPS, vlastní 4x 18650)",
       "gps": false,
       "like": "p1pro",
-      "_comment": "the P1-Pro without its GPS receiver (the L76KB sits in a socket): with the module pulled the board draws what a P1-Pro draws with gps off (13. 12. 2026, 9.776 vs 9.775 mA); other settings borrow the P1-Pro deltas; ships without cells",
+      "like_measured": true,
+      "_comment": "the P1-Pro without its GPS receiver (the L76KB sits in a socket): with the module pulled the board draws what a P1-Pro draws with gps off (13. 12. 2026, 9.776 vs 9.775 mA), so every P1-Pro value counts as measured for it (like_measured); ships without cells",
       "defaults": { "ble": "on", "gps": "off", "mah": 13400, "panel_w": 5, "charger": "linear", "chem": "liion" },
       "defaults_source": "seeed-wiki"
     }
@@ -152,7 +153,8 @@
       "id": "stock",
       "en": "upstream MeshCore v1.19.0",
       "cs": "upstream MeshCore v1.19.0",
-      "options": ["powersaving", "rxgain", "ble", "gps"],
+      "options": ["powersaving", "rxgain", "gps"],
+      "_options": "no ble: the upstream repeater has no BLE console on these boards",
       "defaults": { "powersaving": "off", "rxps": "off", "rxgain": "on" }
     },
     {
@@ -257,7 +259,7 @@
       "date": "2026-12-13", "source": "stock-sc-2026-12-13", "measured": true
     },
     {
-      "kind": "baseline", "board": "p1", "firmware": "tth",
+      "kind": "info", "board": "p1", "firmware": "tth",
       "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "on", "gps": "off" },
       "value": 9.78, "uncertainty": 0.05, "unit": "mA", "voltage": 3.75,
       "note_en": "a P1-Pro with its GPS module pulled from the socket: 9.776 mA against 9.775 / 9.783 mA with the module in and gps off",
