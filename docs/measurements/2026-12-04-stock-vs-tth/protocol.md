@@ -150,8 +150,12 @@ insomnia was measured on our own builds with BLE; it is not an upstream
 regression that the fork fixes for this board.
 
 MeshCore Czech with the same settings draws about what stock does (+0.08 mA); its
-lower figure with its own defaults is the RX duty cycle, which on a weak link
-loses 13-28 % of the packets (bench, same day, #46). C and C2 came an hour after
+lower figure with its own defaults is the RX duty cycle. An earlier version of
+this paragraph said that duty cycle loses 13-28 % on a weak link: that number
+was our own rxps (#46), never measured on MeshCore Czech, and the 12. 12. bench
+did not reproduce it for our rxps either
+(`../2026-12-12-rx-weak-signal/result.md`). MeshCore Czech is closed source and
+is no longer measured. C and C2 came an hour after
 A2 and are not bracketed by an A cell; at a repeatability of 3 µA that does not
 matter against the 0.5-1.4 mA differences. C2's capture was restarted mid-cell
 (16:42:55), its window starts there, the image had run since 16:29:41.

@@ -25,11 +25,11 @@ this table.
 | GPS `gps duty` (receiver powered only around a daily clock sync) | continuous (`gps on`) or `gps period` | `gps duty` on mast builds | **−42 to −45 mA** of 46 (P1-Pro) | no effect on the radio | [GPS](#gps-is-the-whole-game) |
 | CC310 IRQ cleared before sleep | not needed: stock (no BLE) showed no insomnia, see the whole-node measurement | always (fix of our own BLE builds) | −3.3 mA at 3.3 V, −2.6 mA at 5 V, **against our earlier builds**, not against stock | none | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
 | `powersaving on` (MCU sleeps between events) | off | on (provisioning) | **−2.86 mA** on stock v1.19.0 (protocol below); −2.7 mA on ours; ~−1 mA with USB attached | no loss seen (5/6 witness, one pair); DIO1 wakes the core for every packet | [MCU sleep](#mcu-sleep) |
-| RX duty cycle `set radio.rxps balanced` | not in upstream | built in, **off** | **−1.8 to −2.0 mA** | strong signal (SNR +11): 0 lost of 1200; **weak signal (SNR −2..−8): 13–28 % lost** against 0/450 without rxps, any sender preamble (4. 12. 2026, #46) | [rxps](#rx-duty-cycle-rxps) |
-| RX duty cycle `set radio.rxps max` | not in upstream | built in, **off** | **−2.3 to −2.5 mA** | as `balanced` or worse; **live mast-three 14. 11.: −16 % received and a TX stall** (the stall is fixed, #46) | [rxps](#rx-duty-cycle-rxps) |
+| RX duty cycle `set radio.rxps balanced` | not in upstream | built in, **off** | **−1.8 to −2.0 mA** (XIAO), **−2.9 mA = −29 %** (SenseCAP on its cell, 12. 12.) | strong signal (SNR +11): 0 lost of 1200; weak signal on mesh traffic (SNR −2..−8, SF8): 13–28 % lost against 0/450 without rxps (4. 12., #46); **controlled weak-signal bench (SF7, 12. 12.): no loss above ~15 points, not reproduced** | [rxps](#rx-duty-cycle-rxps) |
+| RX duty cycle `set radio.rxps max` | not in upstream | built in, **off** | **−2.3 to −2.5 mA** (XIAO), **−3.7 mA = −38 %** (SenseCAP, 12. 12.) | as `balanced` or worse; **live mast-three 14. 11.: −16 % received and a TX stall** (the stall is fixed, #46) | [rxps](#rx-duty-cycle-rxps) |
 | tickless main loop (with `powersaving on`) | 1024 Hz tick | always | **−0.35 mA** | packets handled at once (DIO1 notifies the loop), 3/3 witness | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
 | SX1262 SPI on `NRF_SPIM2` (Errata 195) | `NRF_SPIM3` | always | **−0.47 mA** | none | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
-| `set radio.rxgain off` | on (boosted RX gain) | on | **−0.45 to −0.51 mA** | costs sensitivity (datasheet: ~1-3 dB); bench witness saw no gross loss, a strong bench signal cannot show the sensitivity | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
+| `set radio.rxgain off` | on (boosted RX gain) | on | **−0.45 to −0.51 mA** (XIAO), −0.64 mA (SenseCAP) | **costs ~2 dB of sensitivity** (12. 12. weak-signal bench: at the edge 3 % lost with it on, 50 % with it off) | [nRF52 fixes](#nrf52-sleep-and-peripheral-fixes) |
 | adaptive `set pwr.rxgain <mV>` / `set pwr.rxps <mV>` | not in upstream | built in, **off** | the two rows above, only while the battery is below the threshold | as the rows above, only then | [bootlock and cutoff](#a-mast-that-runs-flat-bootlock-and-cutoff) |
 | BLE LED off (`RPT_BLE_CONN_LED=0`) | blinks while advertising, on while connected | off on mast builds | **−0.16 mA** (blinking LED costs +0.15 to +0.18 mA, XIAO Plus at 3.3 V, 5. 12. 2026) | none (BLE only) | [BLE](#ble-two-defaults-that-were-quietly-expensive) |
 | BLE slow advertising 1 s (`RPT_BLE_ADV_SLOW=1600`) | 152.5 ms | 1 s on mast builds | **−0.12 mA** (152.5 ms costs +0.116 to +0.123 mA, 5. 12. 2026) | none (discovery stays fast 30 s after boot/disconnect) | [BLE](#ble-two-defaults-that-were-quietly-expensive) |
@@ -65,6 +65,18 @@ mast) `balanced` lost 13–28 % against 0 of 450 without rxps, with 16- and
 4. 12. 2026). It explains mast-three's −16 % of 14. 11. and its lost admin replies
 on 4. 12.; mast-three runs rxps **off** again since then. Use it only on a node
 whose packets arrive strong (a short hop, a desk), never on a mast.
+
+**A controlled re-measurement did not reproduce that loss (12. 12. 2026,
+`measurements/2026-12-12-rx-weak-signal/result.md`).** One sender, 81 trains
+of 150 packets at SF7 / preamble 16, receivers without antenna at their edge
+(x7, x4, the SenseCAP): no rxps level (`on`, `balanced`, `max`) lost more than
+rxps off beyond the channel's own swing (a single train varies by 12–27
+points with the same setting, so a penalty below ~15 points stays invisible).
+The 4. 12. numbers came from everyday mesh traffic at SF8 with longer packets;
+which of the two conditions matters is open. Until a mast-like soak answers
+it, the advice above stands. The same run measured the savings on the
+SenseCAP on its own cell: `balanced` −2.86 mA (−29 %), `max` −3.71 mA (−38 %)
+from 9.77 mA.
 
 ## GPS is the whole game
 
