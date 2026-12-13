@@ -78,6 +78,28 @@ it, the advice above stands. The same run measured the savings on the
 SenseCAP on its own cell: `balanced` −2.86 mA (−29 %), `max` −3.71 mA (−38 %)
 from 9.77 mA.
 
+## SenseCAP Solar: stock against this fork, battery side
+
+13. 12. 2026, SenseCAP Solar P1-Pro 10857195 on its own Li-ion cell through
+an INA226 (3.75 V), no antenna, 869.85 MHz, `gps off`, rxps off, 7-10 min
+cells, medians of 1 s windows. Stock is upstream v1.19.0 with only the radio
+flags; on this board it has no BLE and blinks its white LED (included).
+Settings were switched over LoRa admin from a companion on the bench, so no
+USB (and no charging) touched the measured cells.
+
+| | stock v1.19.0 | this fork |
+|---|---|---|
+| `powersaving on`, BLE off | **10.53 mA** (10.54 / 10.52) | **9.74 mA** (−0.79 mA, −7.5 %) |
+| `powersaving on`, BLE advertising (1 s, LED off) | – | 9.76 mA |
+| `powersaving off`, BLE off / on | 13.57 mA | 13.80 mA (BLE on) |
+| `gps on` (no fix, indoors) | | +53 mA |
+
+BLE advertising at the mast defaults costs **+0.02 mA** (ABBAAB: 9.758 /
+9.767 / 9.759 against 9.742 / 9.733 / 9.742). Packet reception costs nothing
+measurable either (see `measurements/2026-12-12-rx-weak-signal/result.md`).
+Seeed's published 9.47 mA baseline matches neither stock state; its conditions
+are not stated.
+
 ## GPS is the whole game
 
 The receiver on this board draws 46 mA, and a mast repeater runs GPS for one

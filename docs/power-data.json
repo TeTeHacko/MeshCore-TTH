@@ -46,6 +46,11 @@
       "en": "docs/power.md, GPS module pulled from its socket (A/B/A 13. 12. 2026)",
       "cs": "docs/power.md, modul GPS vytažený z patice (A/B/A 13. 12. 2026)"
     },
+    "stock-sc-2026-12-13": {
+      "url": "power.md#summary-every-option-against-stock-firmware",
+      "en": "stock v1.19.0 against this fork on one SenseCAP Solar, battery side (13. 12. 2026)",
+      "cs": "stock v1.19.0 proti tomuto forku na jednom SenseCAP Solar, strana baterie (13. 12. 2026)"
+    },
     "power-gps": {
       "url": "power.md#gps-is-the-whole-game",
       "en": "docs/power.md, GPS",
@@ -198,10 +203,23 @@
     },
     {
       "kind": "baseline", "board": "p1pro", "firmware": "stock",
+      "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 10.53, "uncertainty": 0.05, "unit": "mA", "voltage": 3.75,
+      "note_en": "upstream v1.19.0 on SenseCAP 10857195, own cell through an INA226 (battery side); stock has no BLE on this board and blinks its white LED (included); two 7 min cells, 10.54 and 10.52",
+      "note_cs": "upstream v1.19.0 na SenseCAPu 10857195, vlastní článek přes INA226 (strana baterie); stock na téhle desce BLE nemá a bliká bílou LED (je v tom); dvě 7min buňky, 10,54 a 10,52",
+      "date": "2026-12-13", "source": "stock-sc-2026-12-13", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "p1pro", "firmware": "stock",
       "settings": { "powersaving": "off", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 13.57, "uncertainty": 0.05, "unit": "mA", "voltage": 3.75,
+      "date": "2026-12-13", "source": "stock-sc-2026-12-13", "measured": true
+    },
+    {
+      "kind": "info", "board": "p1pro", "firmware": "stock",
       "value": 9.47, "unit": "mA",
-      "note_en": "Seeed's measurement of a MeshCore repeater on the Solar Node (\"screen off\" baseline, GPS and TX apart); firmware, settings and the measuring point are not stated -- taken as stock defaults until our battery-side measurement",
-      "note_cs": "měření výrobce (Seeed), MeshCore repeater na Solar Node (základ „screen off“, GPS a vysílání zvlášť); firmware, nastavení ani místo měření neuvádí -- bráno jako výchozí stock, než změříme ze strany baterie",
+      "note_en": "Seeed's measurement of a MeshCore repeater on the Solar Node (\"screen off\" baseline, GPS and TX apart); firmware, settings and the measuring point are not stated -- not used: stock is measured on the battery side (10.53 / 13.57 mA)",
+      "note_cs": "měření výrobce (Seeed), MeshCore repeater na Solar Node (základ „screen off“, GPS a vysílání zvlášť); firmware, nastavení ani místo měření neuvádí -- nepoužívá se, stock je změřený ze strany baterie (10,53 / 13,57 mA)",
       "date": "2025", "source": "seeed-table", "measured": true
     },
     {
@@ -229,6 +247,14 @@
       "settings": { "powersaving": "on", "rxps": "max", "rxgain": "on", "ble": "on", "gps": "off" },
       "value": 6.06, "uncertainty": 0.1, "unit": "mA", "voltage": 3.75,
       "date": "2026-12-12", "source": "rx-2026-12-12", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "p1pro", "firmware": "tth",
+      "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
+      "value": 9.74, "uncertainty": 0.02, "unit": "mA", "voltage": 3.78,
+      "note_en": "the same as stock's 10.53 mA (stock has no BLE here): this fork draws 0.79 mA (7.5 %) less",
+      "note_cs": "srovnatelné se stockem 10,53 mA (stock tu BLE nemá): tento fork bere o 0,79 mA (7,5 %) méně",
+      "date": "2026-12-13", "source": "stock-sc-2026-12-13", "measured": true
     },
     {
       "kind": "baseline", "board": "p1", "firmware": "tth",
@@ -303,8 +329,24 @@
     {
       "kind": "delta", "option": "ble", "from": "on", "to": "off",
       "board": "p1pro", "firmware": "tth",
-      "value": -1, "approx": true, "unit": "mA", "date": "2026-08",
-      "source": "power-ble", "measured": true
+      "value": -0.02, "unit": "mA", "voltage": 3.78, "date": "2026-12-13",
+      "note_en": "advertising at 1 s with the LED off (mast build defaults): on 9.758 / 9.767 / 9.759, off 9.742 / 9.733 / 9.742 mA (ABBAAB, 10 min cells, switched over LoRa admin, no USB). The old ~1 mA (August, USB side) was the 152.5 ms rate and the blinking LED, both off since 5. 12.",
+      "note_cs": "advertising po 1 s se zhasnutou LED (výchozí stožárový build): on 9,758 / 9,767 / 9,759, off 9,742 / 9,733 / 9,742 mA (ABBAAB, buňky 10 min, přepínáno přes LoRa admin, bez USB). Dřívější ~1 mA (srpen, strana USB) byla rychlost 152,5 ms a blikající LED, obojí vypnuté od 5. 12.",
+      "source": "stock-sc-2026-12-13", "measured": true
+    },
+    {
+      "kind": "delta", "option": "powersaving", "from": "off", "to": "on",
+      "board": "p1pro", "firmware": "stock",
+      "value": -3.04, "unit": "mA", "date": "2026-12-13",
+      "source": "stock-sc-2026-12-13", "measured": true
+    },
+    {
+      "kind": "delta", "option": "gps", "from": "off", "to": "on",
+      "board": "p1pro", "firmware": "*",
+      "value": 53.4, "approx": true, "unit": "mA", "voltage": 3.75, "date": "2026-12-13",
+      "note_en": "on the cell, indoors without a fix, ~30 s after gps on (acquisition); with a fix it may be lower",
+      "note_cs": "z článku, uvnitř bez fixu, ~30 s po gps on (hledání družic); s fixem může být míň",
+      "source": "gps-socket-2026-12-13", "measured": true
     },
     {
       "kind": "delta", "option": "gps", "from": "duty", "to": "on",
@@ -368,7 +410,8 @@
       "sf": 7, "bw": 62.5, "cr": 5, "preamble": 16, "tx_dbm": 22
     },
     "rx_extra": {
-      "value": 3, "unit": "mA", "measured": false, "source": "estimate",
+      "value": 0.1, "unit": "mA", "measured": true, "source": "rx-2026-12-12",
+      "_value": "measured 12. 12. 2026: 150-packet trains (~27 % of the time in packet RX) changed the node current by -0.005 mA (SenseCAP) / -0.009 mA (XIAO) against quiet, 26 trains each; 0.1 mA is a generous upper bound (the radio is in RX either way, the MCU wake per packet is short). Was a 3 mA guess.",
       "en": "extra current while a packet is being received (radio held in RX, MCU awake)",
       "cs": "proud navíc po dobu příjmu paketu (rádio drženo v RX, MCU vzhůru)"
     },
