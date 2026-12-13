@@ -94,6 +94,17 @@ what makes a mast node's clock **absolutely** right months after the flash, with
 nobody there to set it, so this reasoning stands for anything on a mast. What
 changed is that a node without GPS is no longer stuck in 2024.
 
+**`gps off` costs nothing; a P1 without the module draws the same.** The
+SenseCAP Solar has the L76KB in a socket (the P1 is also sold without it).
+A/B/A on 13. 12. 2026, SenseCAP 10857195 on its own cell through the budka
+INA226, 7 min per cell, `powersaving on`, rxps off: module in with `gps off`
+9.775 mA, module pulled 9.776 mA, module back 9.783 mA (medians of 1 s
+windows). `gps off` drops `GPS_EN` and parks the UART pins, and nothing is
+left on that rail. After re-insertion `gps on` worked (`active`, 63 mA,
++53 mA indoors without a fix). The SenseCAP's extra draw over a XIAO
+(~17 mW) is therefore not the GPS socket. A BLE read leaves the board
+~0.9 mA higher for ~30 s afterwards; skip that time when you measure.
+
 `gps duty` (`gps_enabled == 2`, so no prefs-layout change) powers the receiver
 only around a sync, once a day (until 11/2026 every 30 minutes, the cadence
 `gps on` re-syncs at). The LF crystal is ±20 ppm plus ~40 ppm at −10 °C, so a
