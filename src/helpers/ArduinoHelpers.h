@@ -3,6 +3,55 @@
 #include <Mesh.h>
 #include <Arduino.h>
 
+// Ported from upstream PR #3595 (still open there), fixes #3565.
+/**
+ * Monotonic elapsed-time accumulator that is wrap-safe on every platform.
+ *
+ * On the Adafruit nRF52 core, millis() is tick2ms(xTaskGetTickCount()): a 32-bit
+ * FreeRTOS tick counter at configTICK_RATE_HZ (1024 Hz) scaled by 1000/1024. So
+ * millis() wraps at 2^32 * 1000 / 1024 = 4,194,304,000 ms (48.544 days), NOT at
+ * 2^32 ms. A uint32 subtraction across that wrap yields a phantom
+ * 2^32 - 4,194,304,000 = 100,663,296 ms (27 h 57 m 43 s) of elapsed time.
+ * Measuring in raw ticks, which really do wrap at 2^32, is exact.
+ */
+class MonotonicMillis {
+  uint64_t _total;   // ticks on nRF52, milliseconds elsewhere
+#if defined(NRF52_PLATFORM)
+  uint32_t _prev;
+#else
+  unsigned long _prev;
+#endif
+public:
+  MonotonicMillis() { reset(); }
+
+  void reset() {
+    _total = 0;
+#if defined(NRF52_PLATFORM)
+    _prev = xTaskGetTickCount();
+#else
+    _prev = millis();
+#endif
+  }
+
+  void update() {
+#if defined(NRF52_PLATFORM)
+    uint32_t now = xTaskGetTickCount();
+#else
+    uint32_t now = millis();
+#endif
+    _total += (uint32_t)(now - _prev);   // both counters wrap at exactly 2^32
+    _prev = now;
+  }
+
+  uint64_t getMillis() const {
+#if defined(NRF52_PLATFORM)
+    return (_total * 1000) / configTICK_RATE_HZ;
+#else
+    return _total;
+#endif
+  }
+};
+
 #if defined(NRF52_PLATFORM) && !defined(NO_RETAINED_CLOCK)
 // CUSTOM (TeTeHacko): the wall clock survives a warm reset (`reboot`, `dfu`,
 // watchdog, reset pin) in RAM the startup code does not touch. NRF52Board.cpp
@@ -22,8 +71,7 @@ enum RetainedClockStatus { RC_NOT_YET, RC_EMPTY, RC_POWER_ON, RC_NOT_NEWER, RC_R
 
 class VolatileRTCClock : public mesh::RTCClock {
   uint32_t base_time;
-  uint64_t accumulator;
-  unsigned long prev_millis;
+  MonotonicMillis elapsed;
 #ifdef RETAINED_CLOCK_NOINIT
   bool restore_pending = true;
   uint32_t last_saved = 0;
@@ -44,23 +92,23 @@ class VolatileRTCClock : public mesh::RTCClock {
     // No reset bit = power-on/brownout: RAM may still hold the record through a
     // short outage, but it is stale by however long the power was gone.
     if (readResetReason() == 0) { g_retained_clock_status = RC_POWER_ON; return; }
-    if (t <= base_time + accumulator / 1000) { g_retained_clock_status = RC_NOT_NEWER; return; }
-    base_time = t; accumulator = 0; prev_millis = millis();
+    if (t <= base_time + elapsed.getMillis() / 1000) { g_retained_clock_status = RC_NOT_NEWER; return; }
+    base_time = t; elapsed.reset();
     g_retained_clock_status = RC_RESTORED;
   }
 #endif
 public:
   // FIRMWARE_BUILD_EPOCH = compile time when the build is stamped, else upstream's
   // 15 May 2024 literal. See the define in MeshCore.h for why this matters.
-  VolatileRTCClock() { base_time = FIRMWARE_BUILD_EPOCH; accumulator = 0; prev_millis = millis(); }
+  VolatileRTCClock() { base_time = FIRMWARE_BUILD_EPOCH; }
   uint32_t getCurrentTime() override {
 #ifdef RETAINED_CLOCK_NOINIT
     restoreOnce();
 #endif
-    return base_time + accumulator/1000;
+    return base_time + elapsed.getMillis() / 1000;
   }
   void setCurrentTime(uint32_t time) override {
-    base_time = time; accumulator = 0; prev_millis = millis();
+    base_time = time; elapsed.reset();
 #ifdef RETAINED_CLOCK_NOINIT
     restore_pending = false;   // an explicit set wins over whatever was retained
     save(time); last_saved = time;
@@ -68,12 +116,10 @@ public:
   }
 
   void tick() override {
-    unsigned long now = millis();
-    accumulator += (now - prev_millis);
-    prev_millis = now;
+    elapsed.update();
 #ifdef RETAINED_CLOCK_NOINIT
     restoreOnce();
-    uint32_t t = base_time + accumulator / 1000;
+    uint32_t t = base_time + elapsed.getMillis() / 1000;
     if (t != last_saved) { save(t); last_saved = t; }
 #endif
   }

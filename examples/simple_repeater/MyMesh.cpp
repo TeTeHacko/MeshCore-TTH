@@ -589,7 +589,7 @@ int MyMesh::handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t
     in.v[SB_BATT_MV] = board.getBattMilliVolts();
     float temperature = board.getMCUTemperature();
     if (!isnan(temperature)) { in.has_temp = true; in.v[SB_TEMP_DC] = (uint32_t)(int32_t)lroundf(temperature * 10.0f); }
-    in.v[SB_UPTIME] = uptime_millis / 1000;
+    in.v[SB_UPTIME] = uptime.getMillis() / 1000;
     in.v[SB_AIR_TX] = getTotalAirTime() / 1000;
     in.v[SB_AIR_RX] = getReceiveAirTime() / 1000;
     in.v[SB_NOISE] = (uint32_t)(int32_t)(int16_t)_radio->getNoiseFloor();
@@ -677,7 +677,7 @@ int MyMesh::handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t
     stats.n_packets_recv = radio_driver.getPacketsRecv();
     stats.n_packets_sent = radio_driver.getPacketsSent();
     stats.total_air_time_secs = getTotalAirTime() / 1000;
-    stats.total_up_time_secs = uptime_millis / 1000;
+    stats.total_up_time_secs = uptime.getMillis() / 1000;
     stats.n_sent_flood = getNumSentFlood();
     stats.n_sent_direct = getNumSentDirect();
     stats.n_recv_flood = getNumRecvFlood();
@@ -1565,8 +1565,6 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
       , bridge(&_prefs, _mgr, &rtc)
 #endif
 {
-  last_millis = 0;
-  uptime_millis = 0;
   next_local_advert = next_flood_advert = 0;
   next_fair_sender_normal_refill = next_fair_sender_low_refill = next_fair_group_refill = 0;
   dirty_contacts_expiry = 0;
@@ -2329,9 +2327,7 @@ void MyMesh::loop() {
   }
 
   // update uptime
-  uint32_t now = millis();
-  uptime_millis += now - last_millis;
-  last_millis = now;
+  uptime.update();
 }
 
 // CUSTOM (TeTeHacko): channel module method bodies. Included here, at the very
