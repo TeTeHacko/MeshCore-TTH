@@ -605,8 +605,8 @@ int RadioLibWrapper::probeDio1(uint32_t* irq_out, int* dio1_level, int* probe_le
   }
 
   uint32_t irq = 0;
-  unsigned long deadline = millis() + 2000;
-  while (millis() < deadline) {
+  unsigned long t0 = millis();
+  while (millis() - t0 < 2000) {
     irq = _radio->getIrqFlags();
     if (irq & mask) break;
   }

@@ -149,7 +149,7 @@ void T1000SensorManager::loop() {
   _nmea->loop();
   gpsDutyLoop();
 
-  if (millis() > next_gps_update) {
+  if ((int32_t)(millis() - (uint32_t)next_gps_update) > 0) {
     if (_nmea->isGpsOn() && _nmea->hasValidFix()) {
       node_lat = ((double)_nmea->getLatitude())/1000000.;
       node_lon = ((double)_nmea->getLongitude())/1000000.;

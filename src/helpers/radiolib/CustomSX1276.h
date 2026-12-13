@@ -78,8 +78,8 @@ class CustomSX1276 : public SX1276 {
       RADIOLIB_ASSERT(state);
 
       // wait for channel activity detected or timeout
-      unsigned long timeout = millis() + 16;
-      while(!this->mod->hal->digitalRead(this->mod->getIrq()) && millis() < timeout) {
+      unsigned long start = millis();
+      while(!this->mod->hal->digitalRead(this->mod->getIrq()) && millis() - start < 16) {
         this->mod->hal->yield();
         if(this->mod->hal->digitalRead(this->mod->getGpio())) {
           return(RADIOLIB_PREAMBLE_DETECTED);
