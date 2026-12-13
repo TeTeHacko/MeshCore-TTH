@@ -36,6 +36,16 @@
       "en": "docs/power.md, RX duty cycle (bench 4. 12. 2026, #46)",
       "cs": "docs/power.md, RX duty cycle (lavice 4. 12. 2026, #46)"
     },
+    "rx-2026-12-12": {
+      "url": "measurements/2026-12-12-rx-weak-signal/result.md",
+      "en": "weak-signal RX bench 12. 12. 2026 (SenseCAP on its own cell, battery side; 81 packet trains)",
+      "cs": "lavice příjmu slabého signálu 12. 12. 2026 (SenseCAP na vlastním článku, strana baterie; 81 vlaků paketů)"
+    },
+    "gps-socket-2026-12-13": {
+      "url": "power.md#gps-is-the-whole-game",
+      "en": "docs/power.md, GPS module pulled from its socket (A/B/A 13. 12. 2026)",
+      "cs": "docs/power.md, modul GPS vytažený z patice (A/B/A 13. 12. 2026)"
+    },
     "power-gps": {
       "url": "power.md#gps-is-the-whole-game",
       "en": "docs/power.md, GPS",
@@ -120,7 +130,7 @@
       "cs": "SenseCAP Solar P1 (bez GPS, vlastní 4x 18650)",
       "gps": false,
       "like": "p1pro",
-      "_comment": "not measured: the P1-Pro without its GPS receiver, every number borrowed from the P1-Pro (an estimate); ships without cells",
+      "_comment": "the P1-Pro without its GPS receiver (the L76KB sits in a socket): with the module pulled the board draws what a P1-Pro draws with gps off (13. 12. 2026, 9.776 vs 9.775 mA); other settings borrow the P1-Pro deltas; ships without cells",
       "defaults": { "ble": "on", "gps": "off", "mah": 13400, "panel_w": 5, "charger": "linear", "chem": "liion" },
       "defaults_source": "seeed-wiki"
     }
@@ -142,8 +152,8 @@
     },
     {
       "id": "czech",
-      "en": "MeshCore Czech v1.19.0.01",
-      "cs": "MeshCore Czech v1.19.0.01",
+      "en": "MeshCore Czech v1.19.0.01 (closed source, measured once, not followed further)",
+      "cs": "MeshCore Czech v1.19.0.01 (uzavřený zdroj, změřeno jednou, dál nesledujeme)",
       "options": ["powersaving", "rxps", "rxgain", "ble", "gps"],
       "defaults": { "powersaving": "on", "rxps": "balanced", "rxgain": "on" }
     }
@@ -195,6 +205,40 @@
       "date": "2025", "source": "seeed-table", "measured": true
     },
     {
+      "kind": "baseline", "board": "p1pro", "firmware": "tth",
+      "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "on", "gps": "off" },
+      "value": 9.78, "uncertainty": 0.05, "unit": "mA", "voltage": 3.75,
+      "note_en": "SenseCAP 10857195 on its own Li-ion cell through an INA226 (battery side), BLE advertising, no antenna, packet trains 100 s of every ~400 s",
+      "note_cs": "SenseCAP 10857195 na vlastním Li-ion článku přes INA226 (strana baterie), BLE advertuje, bez antény, vlaky paketů 100 s z každých ~400 s",
+      "date": "2026-12-12", "source": "rx-2026-12-12", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "p1pro", "firmware": "tth",
+      "settings": { "powersaving": "off", "rxps": "off", "rxgain": "on", "ble": "on", "gps": "off" },
+      "value": 13.80, "uncertainty": 0.05, "unit": "mA", "voltage": 3.75,
+      "date": "2026-12-12", "source": "rx-2026-12-12", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "p1pro", "firmware": "tth",
+      "settings": { "powersaving": "on", "rxps": "balanced", "rxgain": "on", "ble": "on", "gps": "off" },
+      "value": 6.91, "uncertainty": 0.05, "unit": "mA", "voltage": 3.75,
+      "date": "2026-12-12", "source": "rx-2026-12-12", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "p1pro", "firmware": "tth",
+      "settings": { "powersaving": "on", "rxps": "max", "rxgain": "on", "ble": "on", "gps": "off" },
+      "value": 6.06, "uncertainty": 0.1, "unit": "mA", "voltage": 3.75,
+      "date": "2026-12-12", "source": "rx-2026-12-12", "measured": true
+    },
+    {
+      "kind": "baseline", "board": "p1", "firmware": "tth",
+      "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "on", "gps": "off" },
+      "value": 9.78, "uncertainty": 0.05, "unit": "mA", "voltage": 3.75,
+      "note_en": "a P1-Pro with its GPS module pulled from the socket: 9.776 mA against 9.775 / 9.783 mA with the module in and gps off",
+      "note_cs": "P1-Pro s modulem GPS vytaženým z patice: 9,776 mA proti 9,775 / 9,783 mA s modulem a gps off",
+      "date": "2026-12-13", "source": "gps-socket-2026-12-13", "measured": true
+    },
+    {
       "kind": "info", "board": "p1pro", "firmware": "tth",
       "value": 24, "approx": true, "unit": "mA", "voltage": 5.0,
       "note_en": "our August 2026 reading on the 5 V USB side (charger path included) -- not the battery-side draw, not used",
@@ -233,6 +277,30 @@
       "source": "power-nrf52", "measured": true
     },
     {
+      "kind": "delta", "option": "powersaving", "from": "off", "to": "on",
+      "board": "p1pro", "firmware": "tth",
+      "value": -3.96, "unit": "mA", "date": "2026-12-12",
+      "source": "rx-2026-12-12", "measured": true
+    },
+    {
+      "kind": "delta", "option": "rxps", "from": "off", "to": "balanced",
+      "board": "p1pro", "firmware": "tth",
+      "value": -2.86, "unit": "mA", "date": "2026-12-12",
+      "source": "rx-2026-12-12", "measured": true
+    },
+    {
+      "kind": "delta", "option": "rxps", "from": "off", "to": "max",
+      "board": "p1pro", "firmware": "tth",
+      "value": -3.71, "unit": "mA", "date": "2026-12-12",
+      "source": "rx-2026-12-12", "measured": true
+    },
+    {
+      "kind": "delta", "option": "rxgain", "from": "on", "to": "off",
+      "board": "p1pro", "firmware": "tth",
+      "value": -0.64, "unit": "mA", "date": "2026-12-12",
+      "source": "rx-2026-12-12", "measured": true
+    },
+    {
       "kind": "delta", "option": "ble", "from": "on", "to": "off",
       "board": "p1pro", "firmware": "tth",
       "value": -1, "approx": true, "unit": "mA", "date": "2026-08",
@@ -257,27 +325,27 @@
 
     {
       "kind": "reception", "option": "rxps", "to": "balanced",
-      "short_en": "hears fewer weak packets (13-28 % below 0 dB SNR); matters only where this node is the one path",
-      "short_cs": "slabé pakety zachytí hůř (13-28 % pod 0 dB SNR); vadí jen tam, kde je uzel jediná cesta",
-      "en": "loses 13-28 % of weak packets (SNR -2..-8) against 0 % without rxps; strong signal 0 lost. Not for a mast.",
-      "cs": "ztratí 13-28 % slabých paketů (SNR -2..-8) proti 0 % bez rxps; silný signál 0 ztrát. Ne na stožár.",
-      "date": "2026-12-04", "source": "power-rxps", "measured": true
+      "short_en": "may hear fewer weak packets: 13-28 % lost on mesh traffic (4. 12.), not reproduced on a controlled bench (12. 12.); matters only where this node is the one path",
+      "short_cs": "slabé pakety možná zachytí hůř: 13-28 % ztrát na provozu meshe (4. 12.), řízená lavice (12. 12.) to nepotvrdila; vadí jen tam, kde je uzel jediná cesta",
+      "en": "4. 12. (everyday mesh traffic, SF8): 13-28 % of weak packets (SNR -2..-8) lost against 0 % without rxps. 12. 12. (one sender, SF7, 81 trains at the edge): no loss above the channel's own swing (~15 points). Open; not for a mast until a soak answers it.",
+      "cs": "4. 12. (běžný provoz meshe, SF8): ztráta 13-28 % slabých paketů (SNR -2..-8) proti 0 % bez rxps. 12. 12. (jeden vysílač, SF7, 81 vlaků na hraně): žádná ztráta nad vlastní kolísání kanálu (~15 bodů). Otevřené; na stožár ne, dokud neodpoví soak.",
+      "date": "2026-12-12", "source": "rx-2026-12-12", "measured": true
     },
     {
       "kind": "reception", "option": "rxps", "to": "max",
-      "short_en": "hears fewer weak packets (13-28 % below 0 dB SNR, max a bit more); matters only where this node is the one path",
-      "short_cs": "slabé pakety zachytí hůř (13-28 % pod 0 dB SNR, max o něco víc); vadí jen tam, kde je uzel jediná cesta",
-      "en": "as balanced or worse: 13-28 % of weak packets lost; on a live mast -16 % received. Not for a mast.",
-      "cs": "jako balanced nebo hůř: ztráta 13-28 % slabých paketů; na ostrém stožáru -16 % přijatých. Ne na stožár.",
+      "short_en": "as balanced: 13-28 % lost on mesh traffic (4. 12.), not reproduced on the bench (12. 12.); a live mast lost 16 %",
+      "short_cs": "jako balanced: 13-28 % ztrát na provozu meshe (4. 12.), lavice (12. 12.) nepotvrdila; ostrý stožár ztratil 16 %",
+      "en": "as balanced (see there); on a live mast (14. 11.) -16 % received. Not for a mast.",
+      "cs": "jako balanced (viz tam); na ostrém stožáru (14. 11.) -16 % přijatých. Ne na stožár.",
       "date": "2026-12-04", "source": "power-rxps", "measured": true
     },
     {
       "kind": "reception", "option": "rxgain", "to": "off",
-      "short_en": "~1-3 dB less sensitive (datasheet, not measured)",
-      "short_cs": "citlivost o ~1-3 dB horší (datasheet, neměřeno)",
-      "en": "costs ~1-3 dB of sensitivity (datasheet, not measured).",
-      "cs": "stojí ~1-3 dB citlivosti (datasheet, neměřeno).",
-      "source": "sx1262-datasheet", "measured": false
+      "short_en": "~2 dB less sensitive (measured)",
+      "short_cs": "citlivost o ~2 dB horší (změřeno)",
+      "en": "costs ~2 dB of sensitivity: at the edge 3 % lost with rxgain on, 50 % with it off (12. 12. 2026).",
+      "cs": "stojí ~2 dB citlivosti: na hraně 3 % ztrát s rxgain on, 50 % s off (12. 12. 2026).",
+      "date": "2026-12-12", "source": "rx-2026-12-12", "measured": true
     },
 
     {

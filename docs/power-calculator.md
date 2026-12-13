@@ -46,9 +46,11 @@ snow covers 20-30 % in winter (estimates). A real installation delivers about
   45 % of that model (calibrated on two of our solar nodes, November 2026;
   under *Advanced*).
 
-**rxps:** saves about 2 mA and hears fewer weak packets (13-28 % below 0 dB
-SNR, [details](power.md#rx-duty-cycle-rxps)). With other repeaters around that
-cover the same area it hardly matters; it does where the node is the only path.
+**rxps:** saves about 2 mA on a XIAO and 2.9-3.7 mA (29-38 %) on a SenseCAP
+Solar. On everyday mesh traffic it lost 13-28 % of weak packets (4. 12.); a
+controlled bench did not reproduce that (12. 12.,
+[details](power.md#rx-duty-cycle-rxps)). With other repeaters around that
+cover the same area it hardly matters; it may where the node is the only path.
 
 ## Other calculators and guides / Jiné kalkulačky a návody
 
