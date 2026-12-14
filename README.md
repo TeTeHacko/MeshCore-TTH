@@ -143,8 +143,8 @@ Repeater navíc:
   a `Packet::readFrom` hlídají meze.
 * `markSeen` je zase idempotentní (odesílací cesta ujídala okno deduplikace).
 * Záložní výpočet v `calcMaxPacketMillis` už nepodteče (uzel na tom ohluchl).
-* Šířka path hashe se bere z nastavení uzlu na všech cestách vysílání včetně
-  `sendZeroHop`; výchozí jsou 2bajtové path hashe (`PATH_HASH_MODE_DEFAULT`).
+* Výchozí jsou 2bajtové path hashe (`PATH_HASH_MODE_DEFAULT`); zero-hop pakety
+  jako v upstreamu nesou `path_len = 0x00`, šířka z prefs jde jen do floodu.
 * Nepovedené vysílání se zařadí znovu s odstupem, místo aby se zahodilo.
 * **Čas nRF52 uzlu už neposkočí o 4,5 h dopředu.** Obsluha tiku FreeRTOS
   v Adafruit core přičetla 2^24 tiků naráz, když byl počet tiků byť o jeden
@@ -528,8 +528,9 @@ The repeater also has:
   parsing and `Packet::readFrom` are bounds-checked.
 * `markSeen` is idempotent again (the send path was eating the dedup window).
 * `calcMaxPacketMillis` fallback no longer underflows (a node went deaf on it).
-* Path-hash width comes from the node's prefs on every TX path, including
-  `sendZeroHop`; 2-byte path hashes are the default (`PATH_HASH_MODE_DEFAULT`).
+* 2-byte path hashes are the default (`PATH_HASH_MODE_DEFAULT`); zero-hop
+  packets carry `path_len = 0x00` as in upstream, and the node's pref applies
+  to floods only.
 * Failed transmits are re-queued with backoff instead of dropped.
 * **An nRF52 node's time no longer jumps 4.5 h ahead.** The FreeRTOS tick
   handler of the Adafruit core added 2^24 ticks at once when the tick count
