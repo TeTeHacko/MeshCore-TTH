@@ -39,7 +39,12 @@
 // Analog pins
 #define BATTERY_PIN             (16)    // Read the BAT voltage.
 #define AREF_VOLTAGE            (3.0F)
-#define ADC_MULTIPLIER          (3.0F) // 1M, 512k divider bridge
+// Battery divider R16 1M (to BAT) / R17 510k (to GND), Seeed XIAO nRF52840
+// schematic v1.1. Nominal ratio ~2.961; resistor tolerance and the SAADC gain
+// (~1 %) move a single unit off it, `set adc.multiplier` trims that.
+#define VBAT_DIVIDER_R_TOP      (1000000.0F)
+#define VBAT_DIVIDER_R_BOTTOM   (510000.0F)
+#define ADC_MULTIPLIER          ((VBAT_DIVIDER_R_TOP + VBAT_DIVIDER_R_BOTTOM) / VBAT_DIVIDER_R_BOTTOM)
 #define ADC_RESOLUTION          (12)
 
 // nRF52 power management settings

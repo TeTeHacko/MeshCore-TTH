@@ -238,6 +238,13 @@ flood.max.unscoped`, `set flood.max.advert` (0-64), `set int.thresh` (0-255),
 adc.multiplier`, and on the companion `set pin`, `set adc.multiplier`, `set
 tz.offset`. No exponent (`1e3`), no `nan`/`inf`.
 
+`adc.multiplier` (battery voltage): the SenseCAP Solar default is the nominal
+divider ratio 2.961 (R16 1M / R17 510k), not a calibration of any one unit. To
+make a unit read exactly, measure the battery with a multimeter and set
+`adc.multiplier` to `2.961 × meter / reading`; it is saved and wins over the
+default (`0` = default). Nodes without their own setting read ~1 % lower after
+the upgrade than at the former 3.0.
+
 ## Diagnostics
 
 | command | where | what |

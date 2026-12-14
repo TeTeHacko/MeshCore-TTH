@@ -36,7 +36,7 @@ public:
   SenseCapSolarBoard() : NRF52Board("SENSECAP_SOLAR_OTA") {}
   void begin();
 
-  // CUSTOM (TeTeHacko): `set adc.multiplier` (0 = the divider's ADC_MULTIPLIER)
+  // CUSTOM (TeTeHacko): `set adc.multiplier` (0 = the nominal divider ratio ADC_MULTIPLIER)
   float adc_mult_ = 0.0f;
   float adcMultiplier() const { return adc_mult_ > 0.0f ? adc_mult_ : ADC_MULTIPLIER; }
   bool setAdcMultiplier(float multiplier) override { adc_mult_ = multiplier; return true; }
@@ -63,15 +63,18 @@ public:
     int adcvalue = 0;
     analogReadResolution(12);
     analogReference(AR_INTERNAL_3_0);
-    delay(10);
 #ifndef SENSECAP_VBAT_RAW_READ
-    // CUSTOM (TeTeHacko): the divider is ~340 kOhm at the ADC pin, and the
-    // core's 3 us acquisition is rated for 10 kOhm (40 us for 800 kOhm), so a
-    // single read came out 76 mV low; the uncalibrated SAADC offset another
-    // ~30 mV. 40 us + offset calibration (again every 10 min: it drifts with
-    // temperature) + 16 samples read 3860 mV against 3860 mV on an INA226 in
-    // the battery line (SenseCAP 10857195, 11. 12. 2026). `adc.multiplier`
-    // calibrates a unit whose divider is off.
+    // CUSTOM (TeTeHacko): the divider has no capacitor at the ADC pin and is
+    // ~340 kOhm there, while the core's 3 us acquisition is rated for 10 kOhm
+    // (40 us for 800 kOhm), so a single read came out ~76 mV low; the
+    // uncalibrated SAADC offset cost another ~30 mV. Hence 40 us acquisition,
+    // offset calibration (again every 10 min: it drifts with temperature) and
+    // 16 samples. On one unit (SenseCAP 10857195, 11. 12. 2026) that read
+    // 3839-3840 mV against 3860 mV on an INA226 in the battery line at a
+    // multiplier of 3.0; the nominal ratio (~2.961) reads ~1 % below that.
+    // `set adc.multiplier` optionally calibrates a given unit to a meter.
+    // No settle delay: the divider stays on (VBAT_ENABLE LOW since begin()),
+    // the switched-off divider (reverted, 2fe3ac3a) was what needed one.
     static unsigned long cal_at = 0;
     if (cal_at == 0 || millis() - cal_at > 600000UL) {
       analogCalibrateOffset();

@@ -538,7 +538,7 @@ BLE DFU, which brought x4 back without touching it.
   `NmeaGpsDriver::stopHardware()` resets TX/RX via `nrf_gpio_cfg_default()`
   after `Uart::end()`, so the unpowered receiver is not back-powered.
 - **SenseCAP Solar battery divider (`VBAT_ENABLE`): tried and reverted.**
-  Switching the 1M + 512k divider off between reads (`VBAT_ENABLE` `HIGH`)
+  Switching the 1M + 510k divider off between reads (`VBAT_ENABLE` `HIGH`)
   saves ~2.8 µA, 0.02 % of a 10-13 mA node, and costs the battery reading:
   with the divider off the ADC pin is pulled up towards VDD, and it does not
   settle back within the read. A 10 ms settle read 110-300 mV high
@@ -555,8 +555,14 @@ BLE DFU, which brought x4 back without touching it.
   `analogCalibrateOffset()` 3860. The board now reads 40 µs + offset
   calibration (at the first read and every 10 min, it drifts with
   temperature) + 16 samples: 3839-3840 mV in a row against 3.86 V, where one
-  3 µs read gave 3768-3836. `set adc.multiplier` trims a unit whose divider
-  is off; `ADC_MULTIPLIER` 3.0 needed no trim on this one.
+  3 µs read gave 3768-3836. That was at a multiplier of 3.0, a calibration of
+  this one unit (SAADC gain ~1.3 %), not the divider ratio. The default
+  `ADC_MULTIPLIER` is the nominal ratio of R16 1M / R17 510k (XIAO nRF52840
+  schematic v1.1), (1M+510k)/510k ≈ 2.961. For the accuracy of your own unit,
+  measure the battery with a multimeter and `set adc.multiplier <value>`
+  (`get adc.multiplier` shows the active one, saved in the node's prefs and
+  winning over the default; `set adc.multiplier 0` returns to it). Nodes
+  without their own setting move by ~1 % against 3.0 after the upgrade.
 
 **Runtime knobs from the same night**, for comparison (paired deltas):
 
