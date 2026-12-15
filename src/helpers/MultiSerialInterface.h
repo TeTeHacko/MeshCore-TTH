@@ -205,7 +205,7 @@ public:
   // authenticated. USB, a hardware UART, WiFi and Ethernet carry no pairing, so
   // the companion's key-export / PIN gates (89eb71ab) refuse them. Without this
   // override the base class answered `true` for everything: the gates written
-  // for SerialDualInterface went dead when the v1.17 merge replaced it with
+  // for SerialDualInterface (since removed) went dead when the v1.17 merge replaced it with
   // this class, and USB could export the key and read or set the BLE PIN.
   // A build with no Bluetooth (USB-only companion) has nothing to pair over, so
   // its one transport stays trusted, as BaseSerialInterface defines it.

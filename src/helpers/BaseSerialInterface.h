@@ -23,7 +23,7 @@ public:
   // Whether the transport carrying the current / most-recent frame is
   // authenticated. A single-transport interface is trusted by definition
   // (physically-connected USB, or a MITM-paired BLE link), so the default is
-  // true. Multi-transport wrappers (e.g. SerialDualInterface) override this to
+  // true. Multi-transport wrappers (e.g. MultiSerialInterface) override this to
   // distinguish an unauthenticated local channel (USB) from a paired one, so
   // callers can gate sensitive commands (key export, PIN read/set).
   virtual bool isConnectionSecure() const { return true; }
