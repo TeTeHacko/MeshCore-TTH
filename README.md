@@ -107,7 +107,7 @@ Repeater navíc:
 * Taky jen observer varianty: pasivní analyzátor v konzoli – `nodes`
   (slyšené repeatery a roomy, klíč pro spojení více cest), `rxlog` (každý
   slyšený rámec: typ, cesta, SNR, RSSI), `pktlog` (surové rámce pro feed
-  observeru), velké stránkované odpovědi.
+  observeru, s `tx` i to, co uzel sám odvysílal), velké stránkované odpovědi.
 * Jen vlastní buildy, ne releasy:
   * kanálový bot (`BOT_CHANNEL_PSK`: `!link`, `!path`, `!snr`, `!heard`,
     `!noise`, `!ping`, `!help`, výběr přes `BOT_COMMANDS`, cooldown na
@@ -490,8 +490,8 @@ The repeater also has:
   link.
 * Also observer variants only: a passive analyzer in the console --
   `nodes` (heard repeaters/rooms, multi-path join key), `rxlog` (every frame
-  heard, type/path/SNR/RSSI), `pktlog` (raw frames for an observer feed), big
-  paged replies.
+  heard, type/path/SNR/RSSI), `pktlog` (raw frames for an observer feed; with
+  `tx` also what the node transmitted itself), big paged replies.
 * Own builds only, not in the releases:
   * channel bot (`BOT_CHANNEL_PSK`: `!link`, `!path`, `!snr`, `!heard`,
     `!noise`, `!ping`, `!help`, narrowed by `BOT_COMMANDS`, per-sender

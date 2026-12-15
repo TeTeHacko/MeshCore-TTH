@@ -289,9 +289,19 @@ found, look for who is connected (`ble` shows it).
 | `nodes [offset]` | heard repeaters and room servers with a key to join several paths, paged from `offset` |
 | `rxlog [cursor]` | every frame heard: type, path, SNR, RSSI; `cursor` from the previous page (`0` = all) |
 | `pktlog [cursor]` | raw frames heard, for an observer feed ([meshcore-repeater-observer](https://git.rfa.cz/tth-pub/meshcore-repeater-observer)) |
+| `pktlog [cursor] tx` | the same plus the frames the node transmits (`T,` lines) |
 
 A page is as big as the caller's reply buffer: ~1000 B on the local console,
 one packet over the mesh.
+
+`pktlog` lines: `P,<seq>,<epoch>,<snr×4>,<rssi>,<raw hex>` for a frame heard,
+`T,<seq>,<epoch>,<raw hex>` for a frame sent (written once the radio reports
+the send complete, so a send that failed is not there), and the trailer
+`E,<last seq>,<oldest>,<newest>`. Heard and sent frames share one ring and
+one sequence. The node starts recording what it sends at the first `tx`
+request and keeps doing so until a reboot; without that request no slot goes
+to TX. A request without `tx` skips the `T` records but its cursor moves past
+them.
 
 ## Channel bot (own build: `BOT_CHANNEL_PSK`)
 

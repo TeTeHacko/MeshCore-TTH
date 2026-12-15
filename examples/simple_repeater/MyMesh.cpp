@@ -312,15 +312,36 @@ void MyMesh::commitPktFeed(const mesh::Packet* pkt) {
   r->when = getRTCClock()->getCurrentTime();
   r->snr = pkt->_snr;
   r->rssi = (int8_t) pkt->getRSSI();
+  r->tx = 0;
   r->len = pktfeed_stage_len;
   memcpy(r->raw, pktfeed_stage, pktfeed_stage_len);
   pktfeed_stage_len = 0;
 }
 
-// `pktlog [cursor]` -> paged dump of raw frames with seq > cursor (oldest first).
-// One text line per record: P,<seq>,<when>,<snr*4>,<rssi>,<raw-hex>
+// A frame we just put on the air (called from logTx, i.e. after the radio
+// reported the send complete; retries and failures never get here). Same ring
+// and sequence as what we hear, so one cursor pages both in on-air order.
+void MyMesh::capturePktFeedTx(const mesh::Packet* pkt) {
+  if (!pktfeed_tx) return;   // nobody asked: keep the slots for RX
+  PktFeedRec* r = &pktfeed_ring[pktfeed_head];
+  uint8_t len = pkt->writeTo(r->raw);
+  if (len == 0) return;
+  pktfeed_head = (pktfeed_head + 1) % PKTFEED_SIZE;
+  r->seq = pktfeed_next_seq++;
+  if (pktfeed_next_seq == 0) pktfeed_next_seq = 1;
+  r->when = getRTCClock()->getCurrentTime();
+  r->snr = 0;
+  r->rssi = 0;
+  r->tx = 1;
+  r->len = len;
+}
+
+// `pktlog [cursor] [tx]` -> paged dump of raw frames with seq > cursor (oldest first).
+// One text line per record: P,<seq>,<when>,<snr*4>,<rssi>,<raw-hex>   (heard)
+//                           T,<seq>,<when>,<raw-hex>                  (sent; only with `tx`)
 // Trailer line:             E,<last_returned_seq>,<oldest_seq_in_ring>,<newest_seq>
-void MyMesh::formatPktFeedReply(char* reply, int max_len, uint32_t cursor) {
+// Without `tx`, TX records are skipped but the cursor still moves past them.
+void MyMesh::formatPktFeedReply(char* reply, int max_len, uint32_t cursor, bool with_tx) {
   char* dp = reply;
   PktFeedRec* recs[PKTFEED_SIZE];   // small ring -> stack is fine (32 ptrs)
   int n = 0;
@@ -340,9 +361,15 @@ void MyMesh::formatPktFeedReply(char* reply, int max_len, uint32_t cursor) {
   static char line[40 + MAX_TRANS_UNIT * 2];   // BSS, ne stack (~550 B; volá se jen z loop tasku)
   for (int i = 0; i < n; i++) {
     PktFeedRec* r = recs[i];
-    int ll = snprintf(line, sizeof(line), "P,%lu,%lu,%d,%d,",
-                      (unsigned long)r->seq, (unsigned long)r->when,
-                      (int)r->snr, (int)r->rssi);
+    if (r->tx && !with_tx) {   // not asked for: skip, but page past it
+      last = r->seq;
+      continue;
+    }
+    int ll = r->tx
+      ? snprintf(line, sizeof(line), "T,%lu,%lu,", (unsigned long)r->seq, (unsigned long)r->when)
+      : snprintf(line, sizeof(line), "P,%lu,%lu,%d,%d,",
+                 (unsigned long)r->seq, (unsigned long)r->when,
+                 (int)r->snr, (int)r->rssi);
     for (int b = 0; b < r->len; b++) {
       ll += sprintf(line + ll, "%02X", r->raw[b]);
     }
@@ -1166,6 +1193,9 @@ void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
 }
 
 void MyMesh::logTx(mesh::Packet *pkt, int len) {
+#if PKTFEED_SIZE
+  capturePktFeedTx(pkt);   // observer feed: what we put on the air
+#endif
 #ifdef WITH_BRIDGE
   if (_prefs.bridge_pkt_src == 0) {
     bridge.sendPacket(pkt);
@@ -1595,6 +1625,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   pktfeed_head = 0;
   pktfeed_next_seq = 1;   // seq 0 is reserved for "empty slot" / initial cursor
   pktfeed_stage_len = 0;
+  pktfeed_tx = false;
 #endif
 #if defined(BOT_CHANNEL_PSK) || defined(FILTER_CHANNEL_PSKS)
   channelsInit();   // registers the bot channel and/or the filter channels
@@ -2142,9 +2173,18 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
 #endif
 #if PKTFEED_SIZE
   } else if (memcmp(command, "pktlog", 6) == 0 && (command[6] == 0 || command[6] == ' ')) {
-    // observer feed: paged raw frames heard, since <cursor> (0 = all)
-    uint32_t cursor = (command[6] == ' ') ? (uint32_t) strtoul(&command[7], NULL, 10) : 0;
-    formatPktFeedReply(reply, reply_max, cursor);
+    // observer feed: paged raw frames heard, since <cursor> (0 = all);
+    // `tx` adds what we transmit, from now until reboot
+    uint32_t cursor = 0;
+    bool with_tx = false;
+    if (command[6] == ' ') {
+      char* rest;
+      cursor = (uint32_t) strtoul(&command[7], &rest, 10);
+      while (*rest == ' ') rest++;
+      with_tx = strcmp(rest, "tx") == 0;
+    }
+    if (with_tx) pktfeed_tx = true;
+    formatPktFeedReply(reply, reply_max, cursor, with_tx);
 #endif
   } else{
 #ifdef BOT_CHANNEL_PSK

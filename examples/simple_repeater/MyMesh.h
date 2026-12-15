@@ -112,7 +112,10 @@ struct NeighbourInfo {
 //     community observer feed (meshcoretomqtt-compatible: the bridge derives
 //     type/route/payload and the SHA256 packet hash from the raw bytes).
 //     Smaller ring -- raw frames are fat (~268 B/record).
-//     Exposed by the `pktlog [cursor]` CLI command.
+//     Exposed by the `pktlog [cursor] [tx]` CLI command. Our own transmissions
+//     go into the same ring, but only once a client has asked for them with
+//     `tx` (until reboot): an observer that does not want them keeps every
+//     slot for what it hears.
 // Enable per-variant, e.g.:  -D MAX_HEARD_NODES=48 -D RXLOG_SIZE=96 -D PKTFEED_SIZE=32
 // ---------------------------------------------------------------------------
 #ifndef MAX_HEARD_NODES
@@ -173,9 +176,10 @@ struct RxLogRec {
 struct PktFeedRec {
   uint32_t seq;                    // monotonic capture sequence (0 = empty slot; also the paging cursor)
   uint32_t when;                   // epoch
-  int8_t   snr;                    // x4
-  int8_t   rssi;                   // dBm
+  int8_t   snr;                    // x4 (0 for TX)
+  int8_t   rssi;                   // dBm (0 for TX)
   uint8_t  len;                    // raw frame length in bytes
+  uint8_t  tx;                     // 1 = we transmitted it (on air), 0 = we heard it
   uint8_t  raw[MAX_TRANS_UNIT];    // full wire frame (header|[transport]|path_len|path|payload)
 };
 #endif
@@ -246,6 +250,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   // radio garbage never enters the feed)
   uint8_t pktfeed_stage[MAX_TRANS_UNIT];
   uint8_t pktfeed_stage_len;  // 0 = nothing staged
+  bool pktfeed_tx;            // a client asked for TX (`pktlog ... tx`): record our transmissions too
 #endif
 #if defined(BOT_CHANNEL_PSK) || defined(FILTER_CHANNEL_PSKS)
   // CUSTOM (TeTeHacko): registry of channels this node can DECRYPT (the bot
@@ -309,7 +314,8 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
 #if PKTFEED_SIZE
   void stagePktFeed(const uint8_t raw[], int len);
   void commitPktFeed(const mesh::Packet* pkt);
-  void formatPktFeedReply(char* reply, int max_len, uint32_t cursor);
+  void formatPktFeedReply(char* reply, int max_len, uint32_t cursor, bool with_tx);
+  void capturePktFeedTx(const mesh::Packet* pkt);
 #endif
 #if defined(BOT_CHANNEL_PSK) || defined(FILTER_CHANNEL_PSKS)
   // CUSTOM (TeTeHacko): shared channel plumbing. Definitions in ChannelCommon.h,
