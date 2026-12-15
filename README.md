@@ -272,6 +272,9 @@ Varianty observer (`*_repeater-observer-*`) nRF52 repeaterů (XIAO, SenseCAP
 Solar, RAK4631, T1000-E, Heltec T114) přidávají buffery `nodes` / `rxlog` /
 `pktlog` a textovou konzoli přes BLE, aby šel repeater číst přes USB nebo BLE
 ([meshcore-repeater-observer](https://git.rfa.cz/tth-pub/meshcore-repeater-observer)).
+Upstreamový textový log (`log start`) v nich nahrazují tyhle buffery
+a `stats-hourly`, takže je vypnutý (`DISABLE_PACKET_LOG`): soubor na stožáru
+zaplní InternalFS (28 kB) asi za čtvrt hodiny a pak se přestanou ukládat prefs.
 BLE konzole je po nahrání **vypnutá** (`RPT_BLE_DEFAULT_OFF`). Nemá vlastní
 přihlášení, jen BLE PIN, a PIN v buildu je veřejný zástupný `123456`. Nejdřív
 si proto nastav vlastní – v USB konzoli, nebo jako admin přes mesh (vzdálené
@@ -663,6 +666,9 @@ Observer variants (`*_repeater-observer-*`) of the nRF52 repeaters (XIAO,
 SenseCAP Solar, RAK4631, T1000-E, Heltec T114) add the `nodes` / `rxlog` /
 `pktlog` rings and a text console over BLE, for reading the repeater over
 USB or BLE ([meshcore-repeater-observer](https://git.rfa.cz/tth-pub/meshcore-repeater-observer)).
+These rings and `stats-hourly` replace upstream's text log (`log start`),
+so it is off there (`DISABLE_PACKET_LOG`): on a mast the file fills InternalFS
+(28 kB) in about a quarter of an hour, and then prefs no longer save.
 The BLE console is **off** after flashing (`RPT_BLE_DEFAULT_OFF`). It has no
 login of its own, only the BLE PIN, and the build's PIN is the public
 placeholder `123456`. So first set your own -- in the USB console, or as

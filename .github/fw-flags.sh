@@ -20,8 +20,11 @@ PUB_FLAGS='-D WITH_RX_POWERSAVING
 # Observer variants of the nRF52 repeaters: BLE console (starts OFF,
 # RPT_BLE_DEFAULT_OFF -- placeholder PIN), `rxlog`/`nodes` and the `pktlog`
 # raw-frame ring that the repeater observer reads over BLE or USB.
+# Those rings and `stats-hourly` replace the upstream `log start` text file
+# (fills InternalFS within the hour), so DISABLE_PACKET_LOG turns it off.
 OBS_FLAGS='-D BLE_PIN_CODE=123456 -D RPT_BLE_DEFAULT_OFF=1
--D MAX_HEARD_NODES=128 -D RXLOG_SIZE=512 -D PKTFEED_SIZE=64'
+-D MAX_HEARD_NODES=128 -D RXLOG_SIZE=512 -D PKTFEED_SIZE=64
+-D DISABLE_PACKET_LOG=1'
 # one line each, as the YAML folded scalars they replace were
 PUB_FLAGS=${PUB_FLAGS//$'\n'/ }
 OBS_FLAGS=${OBS_FLAGS//$'\n'/ }

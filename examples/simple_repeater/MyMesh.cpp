@@ -1184,6 +1184,7 @@ void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
   }
 #endif
 
+#ifndef DISABLE_PACKET_LOG
   if (_logging) {
     File f = openAppend(PACKET_LOG_FILE);
     if (f) {
@@ -1201,6 +1202,7 @@ void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
       f.close();
     }
   }
+#endif
 }
 
 void MyMesh::logTx(mesh::Packet *pkt, int len) {
@@ -1213,6 +1215,7 @@ void MyMesh::logTx(mesh::Packet *pkt, int len) {
   }
 #endif
 
+#ifndef DISABLE_PACKET_LOG
   if (_logging) {
     File f = openAppend(PACKET_LOG_FILE);
     if (f) {
@@ -1229,9 +1232,11 @@ void MyMesh::logTx(mesh::Packet *pkt, int len) {
       f.close();
     }
   }
+#endif
 }
 
 void MyMesh::logTxFail(mesh::Packet *pkt, int len) {
+#ifndef DISABLE_PACKET_LOG
   if (_logging) {
     File f = openAppend(PACKET_LOG_FILE);
     if (f) {
@@ -1241,6 +1246,7 @@ void MyMesh::logTxFail(mesh::Packet *pkt, int len) {
       f.close();
     }
   }
+#endif
 }
 
 int MyMesh::calcRxDelay(float score, uint32_t air_time) const {
