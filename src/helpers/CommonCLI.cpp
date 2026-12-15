@@ -641,6 +641,12 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
       } else {
         strcpy(reply, "off");
       }
+#ifdef DISABLE_PACKET_LOG
+    } else if (memcmp(command, "log start", 9) == 0) {
+      // the text log file fills InternalFS (28 kB on nRF52) within the hour, and
+      // then prefs no longer save; this build has the in-RAM rings instead
+      strcpy(reply, "Err - no packet log in this build: rxlog, pktlog, stats-hourly");
+#endif
     } else if (memcmp(command, "log start", 9) == 0) {
       _callbacks->setLoggingOn(true);
       strcpy(reply, "   logging on");

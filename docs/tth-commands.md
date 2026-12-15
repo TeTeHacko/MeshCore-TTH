@@ -19,7 +19,7 @@ ranges, units and defaults are in the description.
 |---|---|
 | all | repeater, room server and sensor -- every build with a text console |
 | repeater | `simple_repeater` builds |
-| observer | the `*-observer` variants of the nRF52 repeaters in the releases (`MAX_HEARD_NODES`, `RXLOG_SIZE`, `PKTFEED_SIZE`, `BLE_PIN_CODE`) |
+| observer | the `*-observer` variants of the nRF52 repeaters in the releases (`MAX_HEARD_NODES`, `RXLOG_SIZE`, `PKTFEED_SIZE`, `BLE_PIN_CODE`, `DISABLE_PACKET_LOG`) |
 | own build | only with the named flag -- not in the releases |
 
 **Where it can be sent from:** the USB console, the BLE console (observer
@@ -380,6 +380,7 @@ The ones that change what a node does; set in `platformio.ini` /
 | `FILTER_CHANNEL_PSKS` | releases: Public, `#meshcore`, `#test` | channel keys the filter can decrypt |
 | `MAX_HEARD_NODES`, `RXLOG_SIZE`, `PKTFEED_SIZE` | `0` (observer variants: 128 / 512 / 64) | the analyzer rings |
 | `BLE_PIN_CODE`, `RPT_BLE_DEFAULT_OFF` | observer variants | BLE console, starting off |
+| `DISABLE_PACKET_LOG` | observer variants | `log start` answers `Err - no packet log in this build: rxlog, pktlog, stats-hourly` and the repeater writes no `/packet_log`. Upstream's text log adds ~100 B per frame heard or sent to InternalFS (28 kB on nRF52): a mast with ~1,100 frames an hour fills it in about a quarter of an hour, and then prefs no longer save. `log` still prints and `log erase` still removes a file left from an older build |
 | `BOT_CHANNEL_PSK`, `BOT_COMMANDS` | unset | channel bot |
 | `RADIO_DIAG`, `PIN_DIAG`, `LORA_POLL_IRQ` | unset | radio diagnostics, DIO1-less operation |
 | `FW_OTA` | `-ota` images | admin-pushed firmware update |
