@@ -40,6 +40,7 @@
 #include <helpers/FlowRules.h>
 #include <helpers/RegionMap.h>
 #include <helpers/RoutingPolicy.h>
+#include <helpers/HourlyStats.h>   // CUSTOM (TeTeHacko): `stats-hourly`
 #include "RateLimiter.h"
 
 #ifdef WITH_BRIDGE
@@ -230,6 +231,11 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   void benchTxLoop();
 #endif
   unsigned long dirty_contacts_expiry;
+  // CUSTOM (TeTeHacko): `stats-hourly` -- the radio counters per UTC hour,
+  // last 24 h, fed once a minute (store in .noinit, see MyMesh.cpp)
+  hourly::HourlyStats hourly_stats;
+  unsigned long next_hourly_update;
+  void updateHourlyStats();
 #if MAX_NEIGHBOURS
   NeighbourInfo neighbours[MAX_NEIGHBOURS];
 #endif

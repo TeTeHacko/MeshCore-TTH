@@ -5,6 +5,17 @@
 #include <helpers/UTF8Helpers.h>
 #include <helpers/StatsBundle.h>
 
+// CUSTOM (TeTeHacko): `stats-hourly` history. On nRF52 in .noinit -- the startup
+// code neither copies nor zeroes it, so it survives a warm reset (`reboot`,
+// watchdog, fault) like the retained clock in NRF52Board.cpp; HourlyStats
+// checks magic and checksum and starts over after a power cut. Elsewhere it is
+// plain RAM and starts empty on every boot.
+#if defined(NRF52_PLATFORM)
+static hourly::Store hourly_store __attribute__((section(".noinit")));
+#else
+static hourly::Store hourly_store;
+#endif
+
 /* ------------------------------ Config -------------------------------- */
 
 #ifndef LORA_FREQ
@@ -1597,6 +1608,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
 {
   next_local_advert = next_flood_advert = 0;
   next_fair_sender_normal_refill = next_fair_sender_low_refill = next_fair_group_refill = 0;
+  next_hourly_update = 0;
   dirty_contacts_expiry = 0;
   last_read_time = 0;
   set_radio_at = revert_radio_at = 0;
@@ -1737,6 +1749,8 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
 void MyMesh::begin(FILESYSTEM *fs) {
   mesh::Mesh::begin();
   _fs = fs;
+  hourly_stats.begin(&hourly_store);   // CUSTOM (TeTeHacko): keeps the history across a warm reset
+  next_hourly_update = futureMillis(60000);
   // load persisted prefs
   _cli.loadPrefs(_fs);
   flowLoad();   // CUSTOM (TeTeHacko): `filter flow` rules
@@ -2157,6 +2171,21 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
       sendNodeDiscoverReq();
       strcpy(reply, "OK - Discover sent");
     }
+  } else if (memcmp(command, "stats-hourly", 12) == 0 && (command[12] == 0 || command[12] == ' ')) {
+    // CUSTOM (TeTeHacko): radio counters per UTC hour, last 24 h, newest first.
+    // One field fits one mesh reply; without a field the whole table (USB/BLE).
+    const char* arg = command + 12;
+    while (*arg == ' ') arg++;
+    int field = -1;
+    if (*arg) {
+      field = hourly::fieldIndex(arg);
+      if (field < 0) {
+        snprintf(reply, reply_max, "Err - stats-hourly [rx|tx|rxerr|txfail|txto|dup|txair|rxair]");
+        return;
+      }
+    }
+    updateHourlyStats();   // include the minutes since the last booking
+    hourly_stats.format(reply, reply_max, field, getRTCClock()->getCurrentTime());
 #if MAX_HEARD_NODES
   } else if (memcmp(command, "nodes", 5) == 0 && (command[5] == 0 || command[5] == ' ')) {
     // analyzer: paged dump of heard repeaters/room servers (for a map/bridge).
@@ -2259,7 +2288,27 @@ void MyMesh::benchTxLoop() {
 }
 #endif
 
+// CUSTOM (TeTeHacko): hand the cumulative radio counters to `stats-hourly`,
+// which books the change since the last call into the current UTC hour.
+void MyMesh::updateHourlyStats() {
+  hourly::Counters c;
+  c.v[hourly::RX] = radio_driver.getPacketsRecv();
+  c.v[hourly::TX] = radio_driver.getPacketsSent();
+  c.v[hourly::RXERR] = radio_driver.getPacketsRecvErrors();
+  c.v[hourly::TXFAIL] = getNumTxStartFail();
+  c.v[hourly::TXTO] = getNumTxTimeout();
+  c.v[hourly::DUP] = ((SimpleMeshTables *)getTables())->getNumFloodDups()
+                   + ((SimpleMeshTables *)getTables())->getNumDirectDups();
+  c.v[hourly::TXAIR] = getTotalAirTime();
+  c.v[hourly::RXAIR] = getReceiveAirTime();
+  hourly_stats.update(getRTCClock()->getCurrentTime(), c);
+}
+
 void MyMesh::loop() {
+  if (next_hourly_update && millisHasNowPassed(next_hourly_update)) {   // CUSTOM (TeTeHacko)
+    updateHourlyStats();
+    next_hourly_update = futureMillis(60000);
+  }
 #ifdef WITH_BRIDGE
   bridge.loop();
 #endif
