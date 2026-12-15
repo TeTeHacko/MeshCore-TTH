@@ -262,6 +262,27 @@ the upgrade than at the former 3.0.
 A board with a dead DIO1 line still runs with `LORA_POLL_IRQ` (own build):
 the IRQ status is polled over SPI.
 
+### `stats-hourly` -- the radio counters per hour (repeater)
+
+| command | what |
+|---|---|
+| `stats-hourly` | every field below, one line each, for the last 24 UTC hours, newest first |
+| `stats-hourly <field>` | one field: `rx` and `tx` (frames), `rxerr` (CRC errors), `txfail` (send would not start), `txto` (send-complete timeouts), `dup` (duplicates heard, flood + direct), `txair` and `rxair` (seconds on the air) |
+
+```
+rx 15/12 17h: 834,790,812,-,-,655,...
+```
+
+The first value is the current hour so far, `-` an hour without data (the
+node was off, or its clock was not set yet). One field fits one reply over
+the mesh, so it works as admin from the app; with the reply full the list
+stops between two numbers. The counts come from the same counters as
+`stats-packets` and `stats-radio`, booked once a minute and again on each
+request. On nRF52 the history survives a warm reset (`reboot`, watchdog,
+fault), not a power cut; on other platforms it starts empty at every boot.
+Before the clock is set nothing is booked: the counts go to the first hour
+with a real time. `clear stats` does not erase the history.
+
 ## BLE console (observer)
 
 The text console over BLE (Nordic UART), next to USB. No login of its own:

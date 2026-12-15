@@ -91,6 +91,8 @@ Repeater, room server i senzor (všechno s textovou konzolí) mají:
   * `get radio.reboots` – kolik restartů watchdogy udělaly (přežije i výpadek
     napájení); `get boot` – proč se deska naposledy resetovala a záznam
     o hardfaultu (vypíše se i při startu).
+  * `stats-hourly [rx|tx|…]` (repeater) – příjem, vysílání, chyby a airtime
+    po hodinách za posledních 24 h; jedno pole se vejde do odpovědi přes mesh.
 * `dfu [uf2|serial|ota]` – spolehlivý reboot do bootloaderu (jen z lokální
   konzole); `i2c` – sken sběrnice.
 
@@ -475,6 +477,8 @@ Repeater, room server and sensor (everything with a text console) have:
   * `get radio.reboots` -- reboots done by the watchdogs (survives power
     loss); `get boot` -- why the board last reset, and the hardfault record
     (also printed at boot).
+  * `stats-hourly [rx|tx|…]` (repeater) -- frames heard and sent, errors and
+    airtime per hour over the last 24 h; one field fits a reply over the mesh.
 * `dfu [uf2|serial|ota]` -- a deterministic reboot into the bootloader (local
   console only); `i2c` -- bus scan.
 
