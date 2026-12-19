@@ -127,7 +127,7 @@ void SenseCapSolarBoard::updateWhiteStatusLed() {
 }
 
 void SenseCapSolarBoard::loop() {
-  NRF52BoardDCDC::loop();   // feeds the watchdog (upstream WATCHDOG_TIMER_SECONDS)
+  NRF52BoardDCDC::loop();   // base housekeeping (feeds the nRF52 watchdog)
   updateWhiteStatusLed();
 }
 
