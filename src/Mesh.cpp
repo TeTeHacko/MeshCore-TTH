@@ -176,20 +176,15 @@ DispatcherAction Mesh::onRecvPacket(Packet* pkt) {
                 uint8_t hash_size = (path_len >> 6) + 1;
                 uint8_t hash_count = path_len & 63;
                 uint8_t* path = &data[k]; k += hash_size*hash_count;
-                // path_len comes from the (decrypted) payload and is otherwise unchecked:
-                // without this guard `k` can jump past the `data` buffer (data[k] OOB read)
-                // and `extra_len = len - k` underflows. Require a valid path length and that
-                // the path + trailing extra_type byte fit within the decrypted length.
-                if (Packet::isValidPathLen(path_len) && k < len) {
-                  uint8_t extra_type = data[k++] & 0x0F;   // upper 4 bits reserved for future use
-                  uint8_t* extra = &data[k];
-                  uint8_t extra_len = len - k;   // remainder of packet (may be padded with zeroes!)
-                  if (onPeerPathRecv(pkt, j, secret, path, path_len, extra_type, extra, extra_len)) {
-                    if (pkt->isRouteFlood()) {
-                      // send a reciprocal return path to sender, but send DIRECTLY!
-                      mesh::Packet* rpath = createPathReturn(&src_hash, secret, pkt->path, pkt->path_len, 0, NULL, 0);
-                      if (rpath) sendDirect(rpath, path, path_len, 500);
-                    }
+                if (k >= len) break;   // path + extra_type byte must fit in the decrypted data (else data[k] OOB, extra_len underflow)
+                uint8_t extra_type = data[k++] & 0x0F;   // upper 4 bits reserved for future use
+                uint8_t* extra = &data[k];
+                uint8_t extra_len = len - k;   // remainder of packet (may be padded with zeroes!)
+                if (onPeerPathRecv(pkt, j, secret, path, path_len, extra_type, extra, extra_len)) {
+                  if (pkt->isRouteFlood()) {
+                    // send a reciprocal return path to sender, but send DIRECTLY!
+                    mesh::Packet* rpath = createPathReturn(&src_hash, secret, pkt->path, pkt->path_len, 0, NULL, 0);
+                    if (rpath) sendDirect(rpath, path, path_len, 500);
                   }
                 }
               } else {
