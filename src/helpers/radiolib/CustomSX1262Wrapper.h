@@ -22,8 +22,6 @@ public:
 #endif
 
   void setParams(float freq, float bw, uint8_t sf, uint8_t cr) override {
-    // idle() also stops the rx power-saving duty cycle (our prepareForRadioConfig()
-    // before upstream fd138227); the next recvRaw() restarts Rx and re-arms it.
     idle();  // standby while reconfiguring; the next recvRaw() restarts Rx
     ((CustomSX1262 *)_radio)->setFrequency(freq);
     ((CustomSX1262 *)_radio)->setSpreadingFactor(sf);
@@ -40,7 +38,7 @@ public:
     ((CustomSX1262 *)_radio)->getLoRaRxHeaderInfo(NULL, &crc);
     return crc;
   }
-  bool isReceivingPacket() override {
+  bool isReceivingPacket() override { 
 #ifdef WITH_RX_POWERSAVING
     // In the sleep phase (BUSY high) an SPI probe of the IRQ flags would wake the
     // chip and break the cycle -- and there is nothing to receive. Outside RXPS

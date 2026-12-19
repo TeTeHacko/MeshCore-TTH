@@ -11,7 +11,7 @@ void Mesh::loop() {
   Dispatcher::loop();
 }
 
-bool Mesh::allowPacketForward(const mesh::Packet* packet) {
+bool Mesh::allowPacketForward(const mesh::Packet* packet) { 
   return false;  // by default, Transport NOT enabled
 }
 bool Mesh::takeForwardingRateLimit(const mesh::Packet* packet) {
@@ -112,7 +112,7 @@ DispatcherAction Mesh::onRecvPacket(Packet* pkt) {
         _tables->markSeen(pkt);
         removeSelfFromPath(pkt);
 
-        return ACTION_RETRANSMIT_DELAYED(0, d);  // Routed traffic is HIGHEST priority
+        return ACTION_RETRANSMIT_DELAYED(0, d);  // Routed traffic is HIGHEST priority 
       }
     }
     return ACTION_RELEASE;   // this node is NOT the next hop (OR this packet has already been forwarded), so discard.
@@ -724,7 +724,7 @@ void Mesh::sendDirect(Packet* packet, const uint8_t* path, uint8_t path_len, uin
     // sendPacket() for exceeding the MTU, which is why nothing ever looked wrong
     // from the outside. It is still a write out of bounds.
     //
-    // Same fix as upstream PR #1662 (weebl2000), open and unmerged since Feb 2026.
+    // Same fix as upstream PR #1662 (weebl2000), closed unmerged in Nov 2026.
     // Its second half -- guarding the non-TRACE branch on path_len > MAX_PATH_SIZE
     // -- is redundant here: that path goes through Packet::copyPath/writePath,
     // which already refuses to write more than MAX_PATH_SIZE.

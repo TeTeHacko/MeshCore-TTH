@@ -386,9 +386,7 @@ public:
           display.setColor(UIColor::warning_txt);
           display.setTextSize(1);
           display.drawTextCentered(display.width() / 2, 51, "< Connected >");
-        // CUSTOM (TeTeHacko): jen kdyz BT opravdu bezi -- jinak displej nabizi PIN
-        // k parovani, ktere neni jak navazat.
-        } else if (_task->getBLEPin() != 0 && _task->isBluetoothEnabled()) { // BT pin
+        } else if (_task->getBLEPin() != 0 && _task->isBluetoothEnabled()) { // BT pin, only while BT is on
           display.setColor(UIColor::warning_txt);
           display.setTextSize(1);
           snprintf(tmp, sizeof(tmp), "Pin:%lu", (unsigned long)_task->getBLEPin());
@@ -426,9 +424,7 @@ public:
             display.drawTextCentered(display.width() / 2, 110, "< Connected >");
           else
             display.drawTextCentered(display.width() / 2, 43, "< Connected >");
-        // CUSTOM (TeTeHacko): jen kdyz BT opravdu bezi -- jinak displej nabizi PIN
-        // k parovani, ktere neni jak navazat.
-        } else if (_task->getBLEPin() != 0 && _task->isBluetoothEnabled()) { // BT pin
+        } else if (_task->getBLEPin() != 0 && _task->isBluetoothEnabled()) { // BT pin, only while BT is on
           display.setColor(UIColor::warning_txt);
           sprintf(tmp, "Pin:%lu", (unsigned long)_task->getBLEPin());
           if (_node_prefs->ui_show_clock) {

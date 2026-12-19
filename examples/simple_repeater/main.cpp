@@ -728,7 +728,6 @@ static unsigned long userBtnDownAt = 0;
 #define USER_BTN_HOLD_OFF_MILLIS 1500
 #endif
 
-
 void setup() {
   Serial.begin(115200);
   delay(1000);
@@ -1143,7 +1142,6 @@ void loop() {
   ui_task.loop();
 #endif
   rtc_clock.tick();
-
 
 #ifdef HAS_EXTERNAL_WATCHDOG
   external_watchdog.loop();

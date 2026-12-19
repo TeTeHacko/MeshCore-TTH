@@ -48,8 +48,8 @@ struct ClientInfo {
   #define MAX_CLIENTS           32
 #endif
 
-// CUSTOM (TeTeHacko): a timestamp further ahead of our clock than this is accepted
-// but not persisted, so a companion with a runaway RTC cannot lock its admin out
+// A timestamp further ahead of our clock than this is accepted but not
+// persisted, so a companion with a runaway RTC cannot lock its admin out
 // across reboots.
 #ifndef ACL_TS_MAX_AHEAD
   #define ACL_TS_MAX_AHEAD      (24 * 3600)
@@ -81,10 +81,10 @@ public:
   void save(FILESYSTEM* _fs, bool (*filter)(ClientInfo*)=NULL);
   bool clear();
 
-  // CUSTOM (TeTeHacko): replay protection that survives a reboot. last_timestamp
-  // used to live only in RAM, so after any reboot a captured command (a `reboot`
-  // among them) was accepted again -- forever. Call this BEFORE acting on an
-  // authenticated packet; it writes the new high-water mark synchronously.
+  // Replay protection that survives a reboot. last_timestamp used to live only
+  // in RAM, so after any reboot a captured command (a `reboot` among them) was
+  // accepted again -- forever. Call this BEFORE acting on an authenticated
+  // packet; it writes the new high-water mark synchronously.
   void persistTimestamp(ClientInfo* c, uint32_t sender_timestamp, uint32_t now);
 
   ClientInfo* getClient(const uint8_t* pubkey, int key_len);

@@ -13,7 +13,7 @@ void ArduinoSerialInterface::disable() {
   _isEnabled = false;
 }
 
-bool ArduinoSerialInterface::isConnected() const {
+bool ArduinoSerialInterface::isConnected() const { 
 #if defined(NRF52_PLATFORM) || defined(ESP32_PLATFORM)
   return Serial;   // operator bool() checks connection (USB CDC DTR, UART init)
 #else

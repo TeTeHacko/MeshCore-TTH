@@ -411,7 +411,7 @@ void NRF52Board::sleep(uint32_t secs) {
   // Clear FPU interrupt flags to avoid insomnia
   // see errata 87 for details https://docs.nordicsemi.com/bundle/errata_nRF52840_Rev3/page/ERR/nRF52840/Rev3/latest/anomaly_840_87.html
   #if (__FPU_USED == 1)
-  __set_FPSCR(__get_FPSCR() & ~(0x0000009F));
+  __set_FPSCR(__get_FPSCR() & ~(0x0000009F)); 
   (void) __get_FPSCR();
   NVIC_ClearPendingIRQ(FPU_IRQn);
   #endif
@@ -470,11 +470,6 @@ void NRF52Board::sleep(uint32_t secs) {
 
 // Temperature from NRF52 MCU
 float NRF52Board::getMCUTemperature() {
-  // With the SoftDevice enabled, TEMP is a SoftDevice-protected peripheral
-  // (the SD uses it for RC oscillator calibration). Direct register access
-  // raises an APP_MEMACC SoftDevice fault -> firmware reboot. This is why
-  // BLE-enabled repeater builds crashed on every telemetry request. Use the
-  // sd_temp_get() SVC in that case.
   uint8_t sd_enabled = 0;
   sd_softdevice_is_enabled(&sd_enabled);
   if (sd_enabled) {

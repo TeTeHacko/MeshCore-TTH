@@ -53,7 +53,7 @@ void ClientACL::load(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
   loadTimestamps();
 }
 
-// CUSTOM (TeTeHacko): /s_acl_ts0 and /s_acl_ts1 are written alternately, each
+// /s_acl_ts0 and /s_acl_ts1 are written alternately, each holding
 // {pubkey prefix 8, timestamp 4} * n + seq 4 + sha256 tag 4. A write torn by a
 // power cut leaves the other slot intact, and the floor is the max over both
 // valid slots, so it can only ever move forward. The next write always goes over
@@ -164,7 +164,7 @@ void ClientACL::persistTimestamp(ClientInfo* c, uint32_t sender_timestamp, uint3
   // Admins only. A guest can only read, and anybody gets in as one when the
   // guest password is empty (the default): its every request would be a flash
   // write, and its floors would push the admins' out of the orphan list. Its
-  // floor stays in RAM, as upstream.
+  // floor stays in RAM, as before.
   if (!c->isAdmin()) return;
   if (sender_timestamp <= c->saved_timestamp) return;          // retry, or nothing new
   if (sender_timestamp > now + ACL_TS_MAX_AHEAD) return;      // runaway sender clock
@@ -241,7 +241,7 @@ ClientInfo* ClientACL::putClient(const mesh::Identity& id, uint8_t init_perms, b
   } else {
     c = oldest_unsaved ? oldest_unsaved : (shared_login ? NULL : oldest);  // evict unsaved entries first, shared logins never evict saved ones
     if (c == NULL) return NULL; // every entry is an admin (or saved), so don't evict
-    orphanTimestamp(c);   // CUSTOM (TeTeHacko): keep the evicted client's replay floor
+    orphanTimestamp(c);   // keep the evicted client's replay floor
   }
   memset(c, 0, sizeof(*c));
   c->permissions = init_perms;
