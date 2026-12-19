@@ -172,8 +172,11 @@ Repeater navíc:
   ne falešné „zařízení odpovědělo“) a sběrnici obnoví, takže čidla po uvolnění zase odpovídají bez
   restartu. Adafruit PR #873, který převzal i naši opravu; ověřeno na XIAO se
   SCL na GND.
-* RSSI každého paketu se zaznamená při příjmu; `ContactInfo` se před
-  částečným vyplněním vynuluje.
+* RSSI každého paketu se zaznamená při příjmu.
+* Kontakt, který aplikace přidá bez polohy, už nedostane jako polohu smetí ze
+  zásobníku (`ContactInfo` se před vyplněním vynuluje); v poli to vypadalo
+  jako room server bez polohy na 0.255433, 0.0. Šifrování DM se to netýkalo:
+  `shared_secret_valid` nuluje `BaseChatMesh::addContact()` sám.
 
 ### Napájení, hodiny, GPS
 
@@ -577,7 +580,12 @@ The repeater also has:
   100 ms, a read within ~0.3 s; not a false "device ACKed") and resets the bus, so the sensors answer again once
   it is released, without a reboot. Adafruit PR #873, which took our fix in
   too; tested on a XIAO with SCL tied to GND.
-* Per-packet RSSI captured at RX; `ContactInfo` zeroed before a partial fill.
+* Per-packet RSSI captured at RX.
+* A contact the app adds without a location no longer gets stack garbage as
+  its location (`ContactInfo` is zeroed before the fill); in the field it
+  showed up as a room server without a location at 0.255433, 0.0. DM
+  encryption was never affected: `BaseChatMesh::addContact()` clears
+  `shared_secret_valid` itself.
 
 ### Power, clock, GPS
 
