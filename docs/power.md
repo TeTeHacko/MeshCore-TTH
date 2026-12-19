@@ -530,7 +530,8 @@ BLE DFU, which brought x4 back without touching it.
   really off there. Until a run reads `DCDCEN`/`DCDCEN0` in both paths, keep
   DC/DC on and treat 0.6 mA as the upper bound.
 - **Noise-floor calibration every 10 s instead of 2 s**
-  (`NOISE_FLOOR_CALIB_INTERVAL`): +0.08 mA at 5 V and −0.04 mA at 3.3 V, one
+  (`-D NOISE_FLOOR_CALIB_INTERVAL=10000` in `[arduino_base]` of
+  `platformio.ini`; `Dispatcher.cpp` keeps upstream's 2 s default): +0.08 mA at 5 V and −0.04 mA at 3.3 V, one
   pair each. That is at the edge of resolution and of no practical weight.
 
 **Not measured** (compile-time or other hardware):
