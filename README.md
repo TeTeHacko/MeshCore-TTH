@@ -16,7 +16,10 @@ Fork projektu [meshcore-dev/MeshCore](https://github.com/meshcore-dev/MeshCore),
 na kterém běží repeatery, senzory a testovací desky malé české sítě na CZ
 meshi (869,432 MHz). Upstreamové větve `main` a `dev` se slučují automaticky
 dvakrát denně; všechno níže je navíc nad nimi. Náš kód je ve zdrojácích
-označený `CUSTOM (TeTeHacko)`. Nic z toho nemění protokol na rádiu.
+označený `CUSTOM (TeTeHacko)`. Formát paketů na rádiu zůstává upstreamový;
+přibyly jen aditivní typy požadavků `0xF0` (OTA od admina) a `0xF1` (stats
+bundle), na které uzel bez forku neodpoví, v JSONu `stats-packets` pole `tx_start_fail`
+a `tx_timeout` a KISS `GetDeviceName` vrací i verzi.
 
 Dokumentace forku i upstreamu jako web (anglicky, tahle část česky):
 <https://tth-pub.pages.rfa.cz/meshcore-tth/>
@@ -155,6 +158,15 @@ Repeater navíc:
   až o 18 h napřed. Framework je proto náš fork
   [tth-pub/Adafruit_nRF52_Arduino](https://git.rfa.cz/tth-pub/Adafruit_nRF52_Arduino)
   (meshcore-dev + tahle oprava).
+* **Po 48,5 dne běhu už nic neposkočí o 28 h dopředu.** Na nRF52 `millis()`
+  přetékal u 4 194 304 000 ms místo u 2^32, takže každý rozdíl `millis()` přes
+  ten bod (hodiny, uptime, časovače a airtime Dispatcheru, fronty, antispam
+  okna) jednou získal 100 663 296 ms; hodiny jdou jen dopředu, takže chyba
+  vydržela do rebootu. Přetečení opravuje náš framework, hodiny a uptime
+  repeateru a room serveru počítají přes `MonotonicMillis` (port upstream PR
+  #3595) a porovnání s předpočítaným časem (`millis() > x`) na GPS trackerech,
+  v ESP32 BLE, sondě DIO1 a čekání na CAD u SX1276 počítají rozdíl – trackerům
+  se tak poloha po 48 dnech nepřestane obnovovat.
 * **Zaseknutá I2C sběrnice už uzel nezamrazí.** Když čidlo drží linku dole,
   `Wire` dřív čekal navždy. Teď vrátí chybu (probe po 100 ms, čtení do ~0,3 s;
   ne falešné „zařízení odpovědělo“) a sběrnici obnoví, takže čidla po uvolnění zase odpovídají bez
@@ -405,7 +417,11 @@ A fork of [meshcore-dev/MeshCore](https://github.com/meshcore-dev/MeshCore)
 that runs the repeaters, sensors and bench boards of a small Czech network on
 the CZ mesh (869.432 MHz). Upstream `main` and `dev` are merged automatically
 twice a day; everything below is on top of that. Our code is marked
-`CUSTOM (TeTeHacko)` in the source. Nothing here changes the wire protocol.
+`CUSTOM (TeTeHacko)` in the source. The packet format on the air stays
+upstream's; what is added is additive only: request types `0xF0` (admin OTA)
+and `0xF1` (stats bundle), which a node without the fork does not answer, the
+`tx_start_fail` and `tx_timeout` fields in the `stats-packets` JSON, and a version in
+the KISS `GetDeviceName` reply.
 
 The fork's and upstream's docs as a website:
 <https://tth-pub.pages.rfa.cz/meshcore-tth/>
@@ -546,6 +562,16 @@ The repeater also has:
   the node sent adverts dated up to 18 h ahead. The framework is therefore our
   fork [tth-pub/Adafruit_nRF52_Arduino](https://git.rfa.cz/tth-pub/Adafruit_nRF52_Arduino)
   (meshcore-dev + this fix).
+* **Nothing jumps 28 h ahead after 48.5 days of uptime.** On nRF52 `millis()`
+  wrapped at 4,194,304,000 ms instead of 2^32, so every `millis()` difference
+  across that point (clock, uptime, Dispatcher timers and airtime, queues,
+  antispam windows) gained 100,663,296 ms once; the clock only moves forward,
+  so the error stayed until a reboot. Our framework fixes the wrap point, the
+  repeater and room server clock and uptime count through `MonotonicMillis`
+  (port of upstream PR #3595), and comparisons against a precomputed time
+  (`millis() > x`) on the GPS trackers, in ESP32 BLE, the DIO1 probe and the
+  SX1276 CAD wait now compare differences -- so a tracker's position no longer
+  stops refreshing after 48 days.
 * **A stuck I2C bus no longer freezes the node.** With a sensor holding a line
   low, `Wire` used to wait forever. Now it returns an error (a probe after
   100 ms, a read within ~0.3 s; not a false "device ACKed") and resets the bus, so the sensors answer again once
