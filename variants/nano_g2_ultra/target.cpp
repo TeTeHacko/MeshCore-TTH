@@ -61,7 +61,7 @@ bool NanoG2UltraSensorManager::querySensors(uint8_t requester_permissions, Cayen
 }
 
 void NanoG2UltraSensorManager::loop() {
-  static long next_gps_update = 0;
+  static unsigned long last_gps_update = 0;
 
   if (!_location->isGpsOn()) {
     return; // GPS is not active, skip further processing
@@ -69,7 +69,7 @@ void NanoG2UltraSensorManager::loop() {
 
   _location->loop();
 
-  if ((int32_t)(millis() - (uint32_t)next_gps_update) > 0) {
+  if (millis() - last_gps_update >= 1000) {   // elapsed: safe across the millis() wrap and a long GPS-off period
     if (_location->isGpsOn() && _location->hasValidFix()) {
       node_lat = ((double)_location->getLatitude()) / 1000000.;
       node_lon = ((double)_location->getLongitude()) / 1000000.;
@@ -79,7 +79,7 @@ void NanoG2UltraSensorManager::loop() {
       MESH_DEBUG_PRINTLN("INVALID location, waiting for fix");
     }
     MESH_DEBUG_PRINTLN("GPS satellites: %d", _location->satellitesCount());
-    next_gps_update = millis() + 1000;
+    last_gps_update = millis();
   }
 }
 

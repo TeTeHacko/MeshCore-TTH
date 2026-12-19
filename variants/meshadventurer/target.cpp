@@ -61,16 +61,16 @@ bool MASensorManager::querySensors(uint8_t requester_permissions, CayenneLPP& te
 }
 
 void MASensorManager::loop() {
-  static long next_gps_update = 0;
+  static unsigned long last_gps_update = 0;
   _location->loop();
-  if ((int32_t)(millis() - (uint32_t)next_gps_update) > 0 && _location->isGpsOn()) {
+  if (millis() - last_gps_update >= 1000 && _location->isGpsOn()) {   // elapsed: safe across the millis() wrap and a long GPS-off period
     if(_location->hasValidFix()) {
       node_lat = ((double)_location->getLatitude()) / 1000000.;
       node_lon = ((double)_location->getLongitude()) / 1000000.;
       node_altitude = ((double)_location->getAltitude()) / 1000.0;
       MESH_DEBUG_PRINTLN("lat %f lon %f", node_lat, node_lon);
     }
-    next_gps_update = millis() + 1000;
+    last_gps_update = millis();
   }
 }
 
