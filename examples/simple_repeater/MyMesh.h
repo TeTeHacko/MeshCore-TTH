@@ -213,7 +213,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   RegionEntry* load_stack[8];
   RegionEntry* recv_pkt_region;
   TransportKey default_scope;
-  uint32_t last_read_time;
+  unsigned long next_sensor_read;
   RateLimiter discover_limiter, anon_limiter;
   // CUSTOM (TeTeHacko): token-bucket limiter over FORWARDED traffic (port of
   // upstream proposal #1502). Kill switch: _prefs.fairness_enabled.
