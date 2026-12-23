@@ -363,6 +363,7 @@ bool identHandleCommand(const char* command, char* reply) {
   // 123456, and the console has no login of its own -- the PIN is all that
   // guards it. So there `ble on` is refused until `ble pin` has set another.
   #include <InternalFileSystem.h>
+  #include <helpers/AtomicFile.h>
   #define BLE_OFF_MARKER "/ble_off"
   #define BLE_ON_MARKER "/ble_on"
 #ifdef RPT_BLE_DEFAULT_OFF
@@ -415,13 +416,7 @@ bool identHandleCommand(const char* command, char* reply) {
   // image without its -D, would come up at 0 dBm). `blepwr default` unpins.
   // true when the value will come back after a reboot
   static bool bleConnTxPowerPersist(int8_t p) {
-    // FILE_O_WRITE appends; a stale file would shadow the new byte
-    if (!InternalFS.remove(BLE_PWR_FILE) && InternalFS.exists(BLE_PWR_FILE)) return false;
-    auto f = InternalFS.open(BLE_PWR_FILE, Adafruit_LittleFS_Namespace::FILE_O_WRITE);
-    if (!f) return false;
-    bool ok = f.write((uint8_t)p) == 1;
-    f.close();
-    return ok;
+    return AtomicFile::write(&InternalFS, BLE_PWR_FILE, [&](File& f) { return f.write((uint8_t)p) == 1; });
   }
 
   static int8_t bleConnTxPowerLoad() {
@@ -464,13 +459,7 @@ bool identHandleCommand(const char* command, char* reply) {
   }
 
   static bool blePinSave(const char* p) {
-    // FILE_O_WRITE appends; a stale file would shadow the new digits
-    if (!InternalFS.remove(BLE_PIN_FILE) && InternalFS.exists(BLE_PIN_FILE)) return false;
-    auto f = InternalFS.open(BLE_PIN_FILE, Adafruit_LittleFS_Namespace::FILE_O_WRITE);
-    if (!f) return false;
-    bool ok = f.write((const uint8_t*)p, 6) == 6;
-    f.close();
-    return ok;
+    return AtomicFile::write(&InternalFS, BLE_PIN_FILE, [&](File& f) { return f.write((const uint8_t*)p, 6) == 6; });
   }
 
   static void bleApply(bool on) {
