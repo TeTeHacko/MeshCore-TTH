@@ -212,6 +212,11 @@ pairing rule for `slot_id` and the `prefs_crc16` field list:
 Details: [cli_commands.md](cli_commands.md), "Radio silence watchdog", "TX
 stall watchdog", "Reboot into the bootloader" and "Why the board last reset".
 
+Below these is the hardware watchdog of every nRF52 build: started at boot by
+the board (`WATCHDOG_TIMER_SECONDS`, 30 s), it counts while the node sleeps as
+well, cannot be changed or stopped until a reset, and is fed from the main loop.
+The bootloader keeps feeding it while it waits for a DFU image.
+
 | command | what |
 |---|---|
 | `get radio.silence` | threshold, current multiplier, quiet time, stage |

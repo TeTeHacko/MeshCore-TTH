@@ -227,7 +227,7 @@ bool identHandleCommand(const char* command, char* reply) {
   // second stall (advert TX airtime / SoftDevice-LoRa coexistence). 2 s dropped
   // every 15-30 s, 6 s every ~60 s -> the stall occasionally exceeds 6 s. Widen
   // the supervision timeout to 16 s so those stalls are tolerated; a genuine
-  // freeze is still caught by the 20 s hardware watchdog (16 s < 20 s). Like the
+  // freeze is still caught by the 30 s hardware watchdog (16 s < 30 s). Like the
   // companion, request the params explicitly on 'secured' (some centrals ignore
   // the advertised PPCP).
   // Interval 60-80 ms (was 15-30 ms): a controlled A/B test (21 Jul 2026) showed
@@ -253,7 +253,7 @@ bool identHandleCommand(const char* command, char* reply) {
   // With latency>0 the node may skip connection events -> the central loses sync
   // sooner -> 0x3E. Responding every event maximises sync on a weak/busy link.
   #define RPT_BLE_SLAVE_LATENCY        0
-  #define RPT_BLE_CONN_SUP_TIMEOUT  1600    // 16000 ms (10 ms units); < 20 s HW watchdog
+  #define RPT_BLE_CONN_SUP_TIMEOUT  1600    // 16000 ms (10 ms units); < 30 s HW watchdog
 
   // CUSTOM (TeTeHacko): two power knobs for a headless node that advertises
   // around the clock. Measured on this hardware, GPS aside, everything left in
@@ -972,27 +972,15 @@ void setup() {
 #endif
 
   board.onBootComplete();
-
-#if defined(NRF52_PLATFORM)
-  // CUSTOM (TeTeHacko): hardware watchdog. If the main loop freezes COMPLETELY
-  // (observed with BLE/SoftDevice — even serial dies, only reset helps), the
-  // chip resets itself after ~20 s and the repeater comes back — no physical
-  // reset needed (it lives on a mast).
-  //   SLEEP=Pause -> WDT only counts while the CPU runs -> no resets during
-  //   power-saving sleep (no false positives). A freeze = CPU spinning/fault.
-  //   HALT=Pause -> does not get in the debugger's way. The Adafruit bootloader
-  //   feeds the WDT during DFU -> OTA stays safe.
-  NRF_WDT->CONFIG = (WDT_CONFIG_HALT_Pause  << WDT_CONFIG_HALT_Pos)
-                  | (WDT_CONFIG_SLEEP_Pause << WDT_CONFIG_SLEEP_Pos);
-  NRF_WDT->CRV = 20 * 32768 - 1;                              // ~20 s timeout (LFCLK 32.768 kHz)
-  NRF_WDT->RREN = (WDT_RREN_RR0_Enabled << WDT_RREN_RR0_Pos); // reload register 0
-  NRF_WDT->TASKS_START = 1;
-#endif
 }
 
 void loop() {
 #if defined(NRF52_PLATFORM)
-  NRF_WDT->RR[0] = WDT_RR_RR_Reload;   // feed the HW watchdog (setup); if the loop freezes the chip resets in ~20 s
+  // CUSTOM (TeTeHacko): feed the HW watchdog (board.loop() below does too). It is
+  // started by board.begin() (NRF52Board::initWatchdogTimer, WATCHDOG_TIMER_SECONDS
+  // = 30 s) and counts during sleep as well: a loop that stays away for 30 s resets
+  // the chip. A started nRF52 WDT cannot be reconfigured.
+  NRF_WDT->RR[0] = WDT_RR_RR_Reload;
 #endif
 #ifdef RPT_IDENT_LED_PIN
   identTick();   // CUSTOM (TeTeHacko): drive `blink` without blocking the mesh
