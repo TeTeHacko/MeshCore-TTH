@@ -352,10 +352,6 @@ admin over the mesh:
 | `set pwr.rxps <lo> [hi]\|off` | off | all boards with `WITH_RX_POWERSAVING`: below `lo` mV enables RXPS `balanced` (−1.9 mA); at `hi` mV restores continuous RX (ignored if `radio.rxps` is enabled manually; a manual `set radio.rxps off` meanwhile is re-armed) |
 | `get pwr` | | thresholds, adaptive save state, battery now (and on `PWRMGT_RUNTIME`: bootlock, cutoff, boot voltage, last off) |
 
-A `set pwr.*` that cannot write its file answers `Error: not saved, applies only
-until reboot: …`, not `OK - …`: the node runs with the new value (`get pwr`
-shows it) and comes back with the previous one after a reboot.
-
 Adaptive power-saving thresholds live in `/pwr_save` (separate from `/pwr_guard`
 and prefs) and never overwrite the user's `radio.rxgain` or `radio.rxps` prefs
 (`get radio.rxgain` reports `> on (effective: off)` while throttled, and
@@ -372,6 +368,10 @@ at that moment (it would lock itself out of a mast), USB power disarms the
 cutoff and skips the boot check, a reading under 1 V counts as an ADC glitch.
 The values live in `/pwr_guard`, not in the prefs; without the file the build
 defaults apply (`PWRMGT_BOOTLOCK_DEFAULT`, `PWRMGT_CUTOFF_DEFAULT`).
+
+A `set pwr.*` that cannot write its file answers `Error: not saved, applies only
+until reboot: …`, not `OK - …`: the node runs with the new value (`get pwr`
+shows it) and comes back with the previous one after a reboot.
 
 The wake level is not one of the thresholds: it is the LPCOMP comparing the
 battery divider with 3/8 VDD, ~3.4-3.7 V on the cell per `variant.h`, fixed in
