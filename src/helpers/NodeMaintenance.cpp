@@ -406,15 +406,16 @@ static void fmtMv(char* out, uint16_t mv) {
 }
 #endif
 
-void NodeMaintenance::pwrBegin() {
-  uint32_t now = millis();
 #ifdef NODE_PWR_GUARD
-  uint16_t gv[2] = { PWRMGT_BOOTLOCK_DEFAULT, PWRMGT_CUTOFF_DEFAULT };
-  if (_fs && _fs->exists(PWR_GUARD_FILE)) {
+// The saved thresholds, the build defaults without a usable file.
+void NodeMaintenance::pwrGuardLoad(FILESYSTEM* fs, uint16_t gv[2]) {
+  gv[0] = PWRMGT_BOOTLOCK_DEFAULT;
+  gv[1] = PWRMGT_CUTOFF_DEFAULT;
+  if (fs && fs->exists(PWR_GUARD_FILE)) {
 #if defined(RP2040_PLATFORM)
-    File f = _fs->open(PWR_GUARD_FILE, "r");
+    File f = fs->open(PWR_GUARD_FILE, "r");
 #else
-    File f = _fs->open(PWR_GUARD_FILE);
+    File f = fs->open(PWR_GUARD_FILE);
 #endif
     if (f) {
       uint16_t r[2];
@@ -424,6 +425,20 @@ void NodeMaintenance::pwrBegin() {
       f.close();
     }
   }
+}
+
+void NodeMaintenance::bootlockCheck(FILESYSTEM* fs) {
+  uint16_t gv[2];
+  pwrGuardLoad(fs, gv);
+  nrf().bootVoltageCheck(gv[0]);   // below it this does not return
+}
+#endif
+
+void NodeMaintenance::pwrBegin() {
+  uint32_t now = millis();
+#ifdef NODE_PWR_GUARD
+  uint16_t gv[2];
+  pwrGuardLoad(_fs, gv);
   _pwr.begin(now, gv[0], gv[1]);
   Serial.printf("boot: pwr bootlock %u mV, cutoff %u mV (0 = off), battery %u mV\n",
                 (unsigned) gv[0], (unsigned) gv[1], (unsigned) _board.getBattMilliVolts());

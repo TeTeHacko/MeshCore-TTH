@@ -226,7 +226,8 @@ Kolik to dá pro váš uzel (deska, firmware, nastavení, provoz, baterie, panel
   `SenseCap_Solar_repeater` (Li-ion, naše stožáry): pojistka je zapnutá
   a oba prahy jdou nastavit za běhu, i přes mesh jako admin –
   `set pwr.bootlock <mV>` nebo `off` (výchozí 3300, pod ním uzel nenaběhne a spí,
-  dokud se článek nezotaví) a `set pwr.cutoff <mV>` nebo `off` (výchozí vypnuto,
+  dokud se článek nezotaví; hlídá se ještě před startem rádia, takže usne
+  i uzel, kterému rádio nenaběhne) a `set pwr.cutoff <mV>` nebo `off` (výchozí vypnuto,
   pod ním se běžící uzel vypne); `get pwr` ([docs/power.md](docs/power.md)).
 
 ### Senzory a companiony
@@ -637,7 +638,8 @@ panel): [power calculator](docs/power-calculator.md).
   is `SenseCap_Solar_repeater` (Li-ion, our masts): the lock is on and both
   thresholds are settable at runtime, also as an admin over the mesh --
   `set pwr.bootlock <mV>` or `off` (default 3300; below it the node does not start
-  and sleeps until the cell recovers) and `set pwr.cutoff <mV>` or `off` (default
+  and sleeps until the cell recovers; checked before the radio is started, so a
+  node whose radio does not come up goes to sleep too) and `set pwr.cutoff <mV>` or `off` (default
   off; below it a running node switches off); `get pwr`
   ([docs/power.md](docs/power.md)).
 

@@ -29,7 +29,8 @@
 //
 // Wiring (see simple_sensor/main.cpp):
 //   setup():   maint.printBootDiag() early, maint.begin(fs, prefs, cb) after the
-//              mesh has loaded its prefs
+//              mesh has loaded its prefs; before radio_init() also
+//              maint.bootlockCheck(fs) (PWRMGT_RUNTIME only)
 //   loop():    maint.loop(), or maint.loop(queued, due) to arm the TX stall
 //              watchdog (outbound packets in total / due now)
 //   commands:  if (maint.handleCommand(sender_timestamp, command, reply)) return;
@@ -61,6 +62,13 @@ public:
   // The record is cleared once read, so call it once, as early as Serial is up.
   void printBootDiag();
 
+#ifdef NODE_PWR_GUARD
+  // The bootlock before radio_init(): a radio that does not come up halts
+  // setup(), so the check in begin() is never reached and the node reset-loops
+  // on an empty cell. Needs the mounted file system; the caller applies the
+  // battery calibration (`set adc.multiplier`) first.
+  void bootlockCheck(FILESYSTEM* fs);
+#endif
   void begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks* callbacks);
   // tx_queued < 0: the role does not report its queue, no TX stall watchdog.
   void loop(int tx_queued = -1, int tx_due = -1, uint16_t err_flags = 0,
@@ -108,6 +116,7 @@ private:
   bool pwrCommand(uint32_t sender_timestamp, const char* command, char* reply);
 #ifdef NODE_PWR_GUARD
   void pwrGuardSave();
+  void pwrGuardLoad(FILESYSTEM* fs, uint16_t gv[2]);
   NRF52Board& nrf() { return static_cast<NRF52Board&>(_board); }
 #endif
 
