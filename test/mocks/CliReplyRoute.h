@@ -10,7 +10,6 @@
 // and includes this file last.
 
 #include <gtest/gtest.h>
-#include <memory>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -92,9 +91,9 @@ TEST_P(CliReplyRoute, ReplyGoesToTheSender) {
   g_mock_millis = 1000;
   InternalFS.files.clear();
   // A node lives until power-off and never frees its packet pool: keep each one
-  // reachable, or LeakSanitizer reports the pool.
-  static std::vector<std::unique_ptr<Rig>> rigs;
-  rigs.push_back(std::make_unique<Rig>());
+  // reachable to the very end, or LeakSanitizer reports the pool.
+  static std::vector<Rig*>& rigs = *new std::vector<Rig*>;
+  rigs.push_back(new Rig);
   RouteNode* node = &rigs.back()->node;
   node->begin(&InternalFS);
   for (int n = 1; n <= ADMINS; n++) {
