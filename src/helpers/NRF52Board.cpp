@@ -231,6 +231,10 @@ void NRF52Board::initiateShutdown(uint8_t reason) {
 void NRF52Board::enterSystemOff(uint8_t reason) {
   MESH_DEBUG_PRINTLN("PWRMGT: Entering SYSTEMOFF (%s)", getShutdownReasonString(reason));
 
+  // CUSTOM (TeTeHacko): every shutdown ends here (poweroff, pwr.cutoff, bootlock),
+  // and SYSTEMOFF does not touch the radio or the GPS: they kept drawing current.
+  shutdownPeripherals();
+
   // Record shutdown reason in GPREGRET2
   uint8_t sd_enabled = 0;
   sd_softdevice_is_enabled(&sd_enabled);
