@@ -111,6 +111,7 @@
 #define DIRECT_SEND_PERHOP_FACTOR       6.0f
 #define DIRECT_SEND_PERHOP_EXTRA_MILLIS 250
 #define LAZY_CONTACTS_WRITE_DELAY       5000
+#define ADVERT_CONTACTS_WRITE_INTERVAL  3600000   // what only an advert changed: name, position, times
 
 #define PUBLIC_GROUP_PSK                "izOH6cXN6mrJ5e26oRXNcg=="
 
@@ -391,7 +392,20 @@ void MyMesh::onDiscoveredContact(ContactInfo &contact, bool is_new, uint8_t path
 
   if (_listener) _listener->onDiscoveredContact(contact, is_new, path_len, path);
 
-  if (!is_new) dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY); // only schedule lazy write for contacts that are in contacts[]
+  if (!is_new && !adverts_dirty) {   // only for contacts that are in contacts[]
+    adverts_dirty = true;
+    adverts_dirty_since = _ms->getMillis();
+  }
+}
+
+void MyMesh::onContactAdded(const ContactInfo& contact) {
+  contactsChanged();
+}
+
+// The whole file is written after 5 s without another change
+void MyMesh::contactsChanged() {
+  dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
+  if (dirty_contacts_expiry == 0) dirty_contacts_expiry = 1;   // 0 = nothing to write
 }
 
 void MyMesh::onContactPathUpdated(const ContactInfo &contact) {
@@ -399,7 +413,7 @@ void MyMesh::onContactPathUpdated(const ContactInfo &contact) {
   memcpy(&out_frame[1], contact.id.pub_key, PUB_KEY_SIZE);
   _serial->writeFrame(out_frame, 1 + PUB_KEY_SIZE); // NOTE: app may not be connected
 
-  dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
+  contactsChanged();
 }
 
 ContactInfo*  MyMesh::processAck(const uint8_t *data) {
@@ -539,7 +553,7 @@ void MyMesh::onSignedMessageRecv(const ContactInfo &from, mesh::Packet *pkt, uin
                                  const uint8_t *sender_prefix, const char *text) {
   markConnectionActive(from);
   // from.sync_since change needs to be persisted
-  dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
+  contactsChanged();
   queueMessage(from, TXT_TYPE_SIGNED_PLAIN, pkt, sender_timestamp, sender_prefix, 4, text);
 }
 
@@ -903,6 +917,7 @@ MyMesh::MyMesh(mesh::Radio &radio, mesh::RNG &rng, mesh::RTCClock &rtc, SimpleMe
   next_ack_idx = 0;
   sign_data = NULL;
   dirty_contacts_expiry = 0;
+  adverts_dirty = false;
   memset(advert_paths, 0, sizeof(advert_paths));
   memset(send_scope.key, 0, sizeof(send_scope.key));
   send_unscoped = false;
@@ -1346,7 +1361,7 @@ void MyMesh::handleCmdFrame(size_t len) {
     if (recipient) {
       recipient->out_path_len = OUT_PATH_UNKNOWN;
       // recipient->lastmod = ??   shouldn't be needed, app already has this version of contact
-      dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
+      contactsChanged();
       writeOKFrame();
     } else {
       writeErrFrame(ERR_CODE_NOT_FOUND); // unknown contact
@@ -1358,7 +1373,7 @@ void MyMesh::handleCmdFrame(size_t len) {
     if (recipient) {
       updateContactFromFrame(*recipient, last_mod, cmd_frame, len);
       recipient->lastmod = last_mod;
-      dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
+      contactsChanged();
       writeOKFrame();
     } else {
       ContactInfo contact;
@@ -1373,7 +1388,7 @@ void MyMesh::handleCmdFrame(size_t len) {
       contact.lastmod = last_mod;
       contact.sync_since = 0;
       if (addContact(contact)) {
-        dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
+        contactsChanged();
         writeOKFrame();
       } else {
         writeErrFrame(ERR_CODE_TABLE_FULL);
@@ -1384,7 +1399,7 @@ void MyMesh::handleCmdFrame(size_t len) {
     ContactInfo *recipient = lookupContactByPubKey(pub_key, PUB_KEY_SIZE);
     if (recipient && removeContact(*recipient)) {
       _store->deleteBlobByKey(pub_key, PUB_KEY_SIZE);
-      dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
+      contactsChanged();
       writeOKFrame();
     } else {
       writeErrFrame(ERR_CODE_NOT_FOUND); // not found, or unable to remove
@@ -1441,6 +1456,7 @@ void MyMesh::handleCmdFrame(size_t len) {
     }
   } else if (cmd_frame[0] == CMD_IMPORT_CONTACT && len > 2 + 32 + 64) {
     if (importContact(&cmd_frame[1], len - 1)) {
+      contactsChanged();   // comes back as an advert
       writeOKFrame();
     } else {
       writeErrFrame(ERR_CODE_ILLEGAL_ARG);
@@ -1543,9 +1559,7 @@ void MyMesh::handleCmdFrame(size_t len) {
       writeOKFrame();
     }
   } else if (cmd_frame[0] == CMD_REBOOT && memcmp(&cmd_frame[1], "reboot", 6) == 0) {
-    if (dirty_contacts_expiry) { // is there are pending dirty contacts write needed?
-      saveContacts();
-    }
+    saveDirtyContacts();
     board.reboot();
   } else if (cmd_frame[0] == CMD_GET_BATT_AND_STORAGE) {
     uint8_t reply[11];
@@ -2115,6 +2129,12 @@ static bool save_filter(const ContactInfo& c) {
 
 void MyMesh::saveContacts() {
   _store->saveContacts(this, save_filter);
+  dirty_contacts_expiry = 0;
+  adverts_dirty = false;
+}
+
+void MyMesh::saveDirtyContacts() {
+  if (dirty_contacts_expiry || adverts_dirty) saveContacts();
 }
 
 void MyMesh::enterCLIRescue() {
@@ -2145,6 +2165,7 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
   }
 
   if (strcmp(command, "reboot") == 0) {
+    saveDirtyContacts();
     board.reboot(); // doesn't return
     return true;
   }
@@ -2156,6 +2177,7 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
   // power is pulled. Same as the repeater's `clkreboot` (CommonCLI.cpp). Then set
   // the right time again (the app, or `time` from a host); forward is allowed.
   if (strcmp(command, "clkreboot") == 0) {
+    saveDirtyContacts();
     if (retainedClockInvalidate) retainedClockInvalidate();
     getRTCClock()->setCurrentTime(FIRMWARE_BUILD_EPOCH);
     board.reboot(); // doesn't return
@@ -2163,6 +2185,7 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
   }
 
   if (strcmp(command, "poweroff") == 0 || strcmp(command, "shutdown") == 0) {
+    saveDirtyContacts();
     board.powerOff(); // doesn't return
     return true;
   }
@@ -2635,6 +2658,7 @@ void MyMesh::checkCLIRescueCmd() {
       }
 
     } else if (strcmp(cli_command, "reboot") == 0) {
+      saveDirtyContacts();
       board.reboot();  // doesn't return
     } else {
       Serial.println("  Error: unknown command");
@@ -2688,11 +2712,13 @@ void MyMesh::loop() {
   // is there are pending dirty contacts write needed?
   if (dirty_contacts_expiry && millisHasNowPassed(dirty_contacts_expiry)) {
     saveContacts();
-    dirty_contacts_expiry = 0;
+  }
+  if (adverts_dirty && (uint32_t)(_ms->getMillis() - adverts_dirty_since) >= ADVERT_CONTACTS_WRITE_INTERVAL) {
+    saveContacts();
   }
 }
 
-// To check if there is pending work
+// To check if there is pending work. Not adverts_dirty: the node sleeps meanwhile
 bool MyMesh::hasPendingWork() const {
   return _mgr->getOutboundTotal() > 0 || dirty_contacts_expiry != 0;
 }
