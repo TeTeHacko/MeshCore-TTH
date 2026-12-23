@@ -173,6 +173,7 @@ Repeater navíc:
   restartu. Adafruit PR #873, který převzal i naši opravu; ověřeno na XIAO se
   SCL na GND.
 * RSSI každého paketu se zaznamená při příjmu.
+* Přehnaně dlouhý `set radio …` se odmítne, místo aby přepsal zásobník.
 * Kontakt, který aplikace přidá bez polohy, už nedostane jako polohu smetí ze
   zásobníku (`ContactInfo` se před vyplněním vynuluje); v poli to vypadalo
   jako room server bez polohy na 0.255433, 0.0. Šifrování DM se to netýkalo:
@@ -581,6 +582,7 @@ The repeater also has:
   it is released, without a reboot. Adafruit PR #873, which took our fix in
   too; tested on a XIAO with SCL tied to GND.
 * Per-packet RSSI captured at RX.
+* An overlong `set radio ...` is refused instead of overwriting the stack.
 * A contact the app adds without a location no longer gets stack garbage as
   its location (`ContactInfo` is zeroed before the fill); in the field it
   showed up as a room server without a location at 0.255433, 0.0. DM
