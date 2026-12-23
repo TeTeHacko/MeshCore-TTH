@@ -535,6 +535,19 @@ void NRF52Board::shutdownPeripherals() {
   #endif
   // Power off LoRa
   radio_driver.powerOff();
+  // CUSTOM (TeTeHacko): before radio_init() (boot below the bootlock voltage)
+  // RadioLib does not know the SX126x command format yet and its sleep() sends
+  // no opcode. BUSY stays low then, so send SetSleep (cold start) by hand.
+  #if defined(P_LORA_BUSY) && defined(P_LORA_NSS) && (defined(USE_SX1262) || defined(USE_SX1268))
+    if (digitalRead(P_LORA_BUSY) == LOW) {
+      SPI.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE0));
+      digitalWrite(P_LORA_NSS, LOW);
+      SPI.transfer(0x84);
+      SPI.transfer(0x00);
+      digitalWrite(P_LORA_NSS, HIGH);
+      SPI.endTransaction();
+    }
+  #endif
 
   // Keep LoRa inactive during deepsleep
   #ifdef P_LORA_NSS
