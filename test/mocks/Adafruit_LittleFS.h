@@ -3,6 +3,7 @@
 // In-memory stand-in for the nRF52 LittleFS, enough for ClientACL: whole-file
 // write, read, exists, remove. Tests reach into `files` to tear or drop a write.
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <map>
@@ -39,6 +40,18 @@ public:
     (*_files)[_name].append((const char*)buf, n);
     return n;
   }
+  int read() {
+    uint8_t c;
+    return read(&c, 1) == 1 ? c : -1;
+  }
+  int available() const {
+    auto it = _files->find(_name);
+    size_t sz = it == _files->end() ? 0 : it->second.size();
+    return (int)(sz - std::min(_pos, sz));
+  }
+  // Text output (packet logs of the node roles): accepted, not kept.
+  template <typename T> size_t print(T) { return 0; }
+  size_t printf(const char*, ...) { return 0; }
   void close() {}
 };
 
@@ -54,6 +67,7 @@ public:
   bool exists(const char* name) { return files.count(name) > 0; }
   bool remove(const char* name) { return files.erase(name) > 0; }
   bool mkdir(const char*) { return true; }
+  bool format() { files.clear(); return true; }
   Adafruit_LittleFS_Namespace::File open(const char* name, uint8_t mode = FILE_O_READ) {
     if (mode == FILE_O_WRITE) {
       if (fail_next_write_open) {
