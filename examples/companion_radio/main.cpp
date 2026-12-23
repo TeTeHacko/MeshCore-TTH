@@ -98,6 +98,8 @@ MultiSerialInterface interface_manager;
     #if defined(EXTRAFS)
       #include "LockedLFS.h"
       LockedLFS ExtraFS(0xD4000, 0x19000, 128);
+      // ExtraFS covers the usual place of the page journal (boards/*_extrafs.ld)
+      asm(".global __flash_journal_start\n .set __flash_journal_start, 0xD2000");  // HW-UNVERIFIED: page journal, power cut during a save
       DataStore store(InternalFS, ExtraFS, rtc_clock);
     #else
       DataStore store(InternalFS, rtc_clock);

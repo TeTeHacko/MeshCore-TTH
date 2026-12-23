@@ -21,9 +21,10 @@
 #endif
 
 // Roles with a console (repeater, room server, sensor) never mount ExtraFS, so
-// the whole space up to InternalFS is free. The companion would need 0xD4000.
+// the whole space up to the page journal (boards/*.ld) below InternalFS is free.
+// The companion would need 0xD2000.
 #ifndef FW_OTA_STAGE_END
-#define FW_OTA_STAGE_END 0xED000
+#define FW_OTA_STAGE_END 0xEB000
 #endif
 
 #define APP_START   0x27000 // S140 7.x, all our nRF52840 boards
