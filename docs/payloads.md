@@ -160,7 +160,7 @@ Gets information about the node, possibly including the following:
 | timeout secs   | 2            | subscription timeout (seconds)   |
 | reserved       | 1            | should be zero   |
 | min deltas len | 1            | byte length of LPP encoded min_deltas   |
-| min deltas     | (variable)   | LPP encoded min_deltas   |
+| min deltas     | (variable)   | LPP encoded min_deltas, at most 14 bytes, every record complete (LPP_GPS counts as 9 bytes of value); otherwise the reply says 0 seconds, ie. refused   |
 
 #### Unsubscribe from Telemetry push - (Sensor nodes)
 
