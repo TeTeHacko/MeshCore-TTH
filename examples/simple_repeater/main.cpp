@@ -850,7 +850,7 @@ void setup() {
     }
     board.setAdcMultiplier(the_mesh.getNodePrefs()->adc_multiplier);
   }
-  maint.bootlockCheck(&InternalFS);
+  maint.bootlockCheck(&InternalFS);   // HW-UNVERIFIED: the check before radio_init(), never run on a board
 #endif
 
   if (!radio_init()) {

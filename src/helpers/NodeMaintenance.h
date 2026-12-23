@@ -102,6 +102,9 @@ private:
   uint32_t radioActivity() const { return _radio.getPacketsRecv() + _radio.getPacketsRecvErrors(); }
   void silenceLoad(uint8_t* backoff);
   void silenceSave(uint8_t backoff);
+#ifdef NODE_PWR_GUARD
+  void pwrGuardLoad(FILESYSTEM* fs, uint16_t gv[2]);
+#endif
   bool dfuCommand(uint32_t sender_timestamp, const char* command, char* reply);
   bool silenceCommand(const char* command, char* reply);
   void txStallTick(int tx_queued, int tx_due, uint16_t err_flags,
@@ -116,7 +119,6 @@ private:
   bool pwrCommand(uint32_t sender_timestamp, const char* command, char* reply);
 #ifdef NODE_PWR_GUARD
   void pwrGuardSave();
-  void pwrGuardLoad(FILESYSTEM* fs, uint16_t gv[2]);
   NRF52Board& nrf() { return static_cast<NRF52Board&>(_board); }
 #endif
 
