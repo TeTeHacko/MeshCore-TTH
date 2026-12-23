@@ -62,9 +62,22 @@ EDGES = [
     ),
     (r"::handleRequest$", r"::querySensors$"),
     (r"^loop$", r"UITask::loop$"),
-    (r"^lfs_", r"^_internal_flash_(read|prog|erase|sync)$"),
-    (r"^flash_cache_(read|write|flush)$", r"^fal_(read|program|erase|verify)$"),
+    # lfs_bd_* and lfs_cache_*, or whatever they are inlined into. Those listed only
+    # read (littlefs 1.7), lfs_crc() does not even do that.
+    (r"^lfs_(?!crc$)", r"^_internal_flash_read$"),
+    (
+        r"^lfs_(?!(crc|cache_(read|cmp|crc)|bd_(read|cmp|crc)|dir_(fetch|find|next)|moved|pred|parent|traverse"
+        + r"|ctz_(find|traverse))(\.|$))",
+        r"^_internal_flash_(prog|erase|sync)$",
+    ),
+    # journaled_*: the page journal of our core, fal_* without it
+    (r"^flash_cache_(read|write)$", r"^fal_read$"),
+    (r"^flash_cache_(write|flush)$", r"^(fal_(program|erase|verify)|journaled_(erase|program))$"),
 ]
+
+# assert() does not return, its printf is no part of the loop; journal_recover() does
+# its work once, on the first access to the flash: InternalFS.begin() in setup()
+NOT_IN_LOOP = ("__assert_func", "journal_recover")
 
 
 class Func:
@@ -108,8 +121,8 @@ def parse(lines: list[str]) -> dict[int, Func]:
         elif op.startswith(("b", "cbz", "cbnz")) and (s := re.search(r"([0-9a-f]+) <", args)):
             cur.calls.add(int(s[1], 16))  # calls, and jumps out of the function (tail calls)
     for start, f in funcs.items():
-        # only whole functions; assert() does not return, its printf is no part of the loop
-        f.calls = {c for c in f.calls if c in funcs and c != start and funcs[c].name != "__assert_func"}
+        # only whole functions
+        f.calls = {c for c in f.calls if c in funcs and c != start and funcs[c].name not in NOT_IN_LOOP}
     names = {a: bare(f.name) for a, f in funcs.items()}
     for caller, callee in EDGES:
         targets = {a for a, n in names.items() if re.search(callee, n)}
