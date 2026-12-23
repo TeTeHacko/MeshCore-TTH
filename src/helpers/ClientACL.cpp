@@ -160,7 +160,7 @@ void ClientACL::orphanTimestamp(const ClientInfo* c) {
   _num_ts_orphans++;
 }
 
-void ClientACL::persistTimestamp(ClientInfo* c, uint32_t sender_timestamp, uint32_t now) {
+void ClientACL::persistTimestamp(ClientInfo* c, uint32_t sender_timestamp, uint32_t now, bool lazy) {
   // Admins only. A guest can only read, and anybody gets in as one when the
   // guest password is empty (the default): its every request would be a flash
   // write, and its floors would push the admins' out of the orphan list. Its
@@ -168,8 +168,38 @@ void ClientACL::persistTimestamp(ClientInfo* c, uint32_t sender_timestamp, uint3
   if (!c->isAdmin()) return;
   if (sender_timestamp <= c->saved_timestamp) return;          // retry, or nothing new
   if (sender_timestamp > now + ACL_TS_MAX_AHEAD) return;      // runaway sender clock
+  // One write is ~4 page erases, 3 of them on the same page (littlefs metadata), and
+  // a page is rated for 10,000. saved_timestamp stays what the flash holds, so a
+  // command older than a read skipped here is still written before it runs.
+  if (lazy && now - c->saved_at < ACL_TS_LAZY_SECS) return;
   c->saved_timestamp = sender_timestamp;
+  c->saved_at = now;
   saveTimestamps();
+}
+
+void ClientACL::persistReq(ClientInfo* c, uint8_t req_type, uint32_t sender_timestamp, uint32_t now) {
+  switch (req_type) {
+    case 0xF0:   // REQ_TYPE_FW_OTA: a chunk counts only inside the transfer (RAM) that `fw begin` opened
+      return;
+    case 0x01:   // REQ_TYPE_GET_STATUS
+    case 0x03:   // REQ_TYPE_GET_TELEMETRY_DATA
+    case 0x04:   // REQ_TYPE_GET_AVG_MIN_MAX
+    case 0x05:   // REQ_TYPE_GET_ACCESS_LIST
+    case 0x06:   // REQ_TYPE_GET_NEIGHBOURS
+    case 0x07:   // REQ_TYPE_GET_OWNER_INFO
+    case 0xF1:   // REQ_TYPE_STATS_BUNDLE
+      persistTimestamp(c, sender_timestamp, now, true);
+      return;
+    default:     // SUBSCRIBE, UNSUBSCRIBE, KEEP_ALIVE (moves sync_since), and any type to come
+      persistTimestamp(c, sender_timestamp, now);
+  }
+}
+
+void ClientACL::persistCommand(ClientInfo* c, const char* command, uint32_t sender_timestamp, uint32_t now) {
+  while (*command == ' ') command++;
+  if (command[0] && command[1] && command[2] == '|') command += 3;   // companion's reflected prefix
+  if (strncmp(command, "fw w ", 5) == 0) return;   // a firmware chunk as text
+  persistTimestamp(c, sender_timestamp, now, strncmp(command, "get ", 4) == 0);
 }
 
 void ClientACL::save(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
