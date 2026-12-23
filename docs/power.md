@@ -352,6 +352,10 @@ admin over the mesh:
 | `set pwr.rxps <lo> [hi]\|off` | off | all boards with `WITH_RX_POWERSAVING`: below `lo` mV enables RXPS `balanced` (−1.9 mA); at `hi` mV restores continuous RX (ignored if `radio.rxps` is enabled manually; a manual `set radio.rxps off` meanwhile is re-armed) |
 | `get pwr` | | thresholds, adaptive save state, battery now (and on `PWRMGT_RUNTIME`: bootlock, cutoff, boot voltage, last off) |
 
+A `set pwr.*` that cannot write its file answers `Error: not saved, applies only
+until reboot: …`, not `OK - …`: the node runs with the new value (`get pwr`
+shows it) and comes back with the previous one after a reboot.
+
 Adaptive power-saving thresholds live in `/pwr_save` (separate from `/pwr_guard`
 and prefs) and never overwrite the user's `radio.rxgain` or `radio.rxps` prefs
 (`get radio.rxgain` reports `> on (effective: off)` while throttled, and
