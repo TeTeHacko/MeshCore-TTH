@@ -8,7 +8,7 @@
 #if defined(NRF52_PLATFORM)
 
 #include <SHA256.h>
-#include <ed_25519.h>
+#include <Identity.h>
 #include <flash/flash_nrf5x.h>
 #include <nrf.h>
 #include <nrf_sdm.h>
@@ -634,16 +634,18 @@ const uint8_t *FwUpdate::baseSha() {
 
 bool FwUpdate::checkManifest() {
   const Manifest *m = (const Manifest *)_mani;
-  uint8_t key[32];
+  mesh::Identity signer;
   if (memcmp(m->magic, "MCFW", 4) != 0 || (m->format != 1 && m->format != 2)) {
     strcpy(_err, "not a package");
     return false;
   }
-  if (!pubkey(key)) {
+  if (!pubkey(signer.pub_key)) {
     strcpy(_err, "bad FW_OTA_PUBKEY");
     return false;
   }
-  if (!ed25519_verify(m->signature, (const uint8_t *)m, offsetof(Manifest, signature), key)) {
+  // CC310, as for adverts: ed25519_verify() takes 3.2 kB of the loop task's 4 kB
+  // stack, which left 32 B here (tools/stack_check.py)
+  if (!signer.verify(m->signature, (const uint8_t *)m, offsetof(Manifest, signature))) {
     strcpy(_err, "bad signature");
     return false;
   }
