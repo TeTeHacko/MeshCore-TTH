@@ -769,8 +769,10 @@ void MyMesh::onContactResponse(const ContactInfo &contact, const uint8_t *data, 
       int i = 0;
       out_frame[i++] = PUSH_CODE_BINARY_RESPONSE;
       out_frame[i++] = 0; // reserved
-      memcpy(&out_frame[i], data, len);
-      i += len;
+      int copy_len = len;   // CUSTOM (TeTeHacko): up to 176 B, the frame has 174 left
+      if (copy_len > MAX_FRAME_SIZE - i) copy_len = MAX_FRAME_SIZE - i;
+      memcpy(&out_frame[i], data, copy_len);
+      i += copy_len;
       _serial->writeFrame(out_frame, i);
     }
   }
