@@ -182,12 +182,14 @@ Repeater navíc:
   a `/ble_pwr`). V simulaci výpadku po každém kroku se neztratilo nic, dokud
   je na nový soubor místo; když není, přepíše se jako dřív na místě. Uložení
   nastavení trvá asi 2 s místo 0,5 s a na OTA deltu zbylo 56 kB místo 64.
+  U companionu to chrání identitu a nastavení; kontakty a kanály leží na ExtraFS
+  nebo QSPI a píšou se jako dřív, na žurnál se zapisují moc často.
 * **Companion neukládá kontakty po každém slyšeném advertu.** Dřív 5 s po
   každém advertu od známého kontaktu přepsal celý soubor. Co změnil jen advert
   (jméno, poloha, časy), teď ukládá nejvýš jednou za hodinu a před restartem
-  a vypnutím, které dělá firmware sám; výpadek napájení tak vrátí nejvýš
-  poslední hodinu. Nový kontakt, změna z aplikace, smazání a nová cesta se
-  ukládají jako dřív po 5 s.
+  a vypnutím, které dělá firmware sám; výpadek napájení
+  mimo ukládání tak vrátí nejvýš poslední hodinu. Nový kontakt, změna
+  z aplikace, smazání a nová cesta se ukládají jako dřív po 5 s.
 * RSSI každého paketu se zaznamená při příjmu.
 * Kontakt, který aplikace přidá bez polohy, už nedostane jako polohu smetí ze
   zásobníku (`ContactInfo` se před vyplněním vynuluje); v poli to vypadalo
@@ -606,13 +608,15 @@ The repeater also has:
   `/ble_pin` and `/ble_pwr`). In a simulation of a power cut after every step
   nothing was lost as long as the new file fits; when it does not, it is
   rewritten in place as before. Saving the settings takes about 2 s instead of
-  0.5 s, and an OTA delta has 56 kB instead of 64.
+  0.5 s, and an OTA delta has 56 kB instead of 64. On a companion this covers the
+  identity and the settings; contacts and channels are on ExtraFS or QSPI and are
+  written as before, too often for a journal.
 * **A companion no longer writes its contacts after every advert it hears.** It
   used to rewrite the whole file 5 s after each advert of a known contact. What
   only an advert changed (name, position, times) is now written at most once an
   hour, and before a reboot or power-off the firmware does itself; a power loss
-  takes back the last hour of it at most. A new contact, a change from the app,
-  a removal and a new path are written after 5 s as before.
+  outside a save takes back the last hour of it at most. A new contact, a change
+  from the app, a removal and a new path are written after 5 s as before.
 * Per-packet RSSI captured at RX.
 * A contact the app adds without a location no longer gets stack garbage as
   its location (`ContactInfo` is zeroed before the fill); in the field it

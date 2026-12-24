@@ -3,6 +3,8 @@
 
 #if defined(NRF52_PLATFORM)
   #include <InternalFileSystem.h>
+  // /contacts is rewritten on InternalFS after every advert: too often for the page journal
+  asm(".global __flash_journal_start\n .set __flash_journal_start, 0");
 #elif defined(RP2040_PLATFORM)
   #include <LittleFS.h>
 #elif defined(ESP32)

@@ -32,8 +32,10 @@ DataStore::DataStore(FILESYSTEM& fs, FILESYSTEM& fsExtra, mesh::RTCClock& clock)
 }
 #endif
 
-// Plain remove-and-rewrite, for the copy/migration code, the in-place adv_blobs
-// file and the ESP blob files. Config files go through AtomicFile::write().
+// Plain remove-and-rewrite: the copy/migration code, the blob files, and also
+// /contacts3 and /channels2. Those two are on ExtraFS or QSPIFlash, which have no
+// page journal (they are written too often for it), and without one a temp copy
+// loses more than it saves. The identity and /prefs.json go through AtomicFile.
 static File openWrite(FILESYSTEM* fs, const char* filename) {
   return AtomicFile::openPlain(fs, filename);
 }
@@ -252,7 +254,6 @@ bool DataStore::savePrefs(NodePrefs& _prefs) {
 }
 
 void DataStore::loadContacts(DataStoreHost* host) {
-AtomicFile::cleanup(_getContactsChannelsFS(), "/contacts3");
 File file = openRead(_getContactsChannelsFS(), "/contacts3");
     if (file) {
       bool full = false;
@@ -290,7 +291,8 @@ File file = openRead(_getContactsChannelsFS(), "/contacts3");
 }
 
 void DataStore::saveContacts(DataStoreHost* host, bool (*filter)(const ContactInfo& c)) {
-  AtomicFile::write(_getContactsChannelsFS(), "/contacts3", [&](File& file) {
+  File file = openWrite(_getContactsChannelsFS(), "/contacts3");
+  if (file) {
     uint32_t idx = 0;
     ContactInfo c;
     uint8_t unused = 0;
@@ -313,16 +315,15 @@ void DataStore::saveContacts(DataStoreHost* host, bool (*filter)(const ContactIn
       success = success && (file.write((uint8_t *)&c.gps_lat, 4) == 4);
       success = success && (file.write((uint8_t *)&c.gps_lon, 4) == 4);
 
-      if (!success) return false; // write failed
+      if (!success) break; // write failed
 
       idx++;  // advance to next contact
     }
-    return true;
-  });
+    file.close();
+  }
 }
 
 void DataStore::loadChannels(DataStoreHost* host) {
-    AtomicFile::cleanup(_getContactsChannelsFS(), "/channels2");
     File file = openRead(_getContactsChannelsFS(), "/channels2");
     if (file) {
       bool full = false;
@@ -348,7 +349,8 @@ void DataStore::loadChannels(DataStoreHost* host) {
 }
 
 void DataStore::saveChannels(DataStoreHost* host) {
-  AtomicFile::write(_getContactsChannelsFS(), "/channels2", [&](File& file) {
+  File file = openWrite(_getContactsChannelsFS(), "/channels2");
+  if (file) {
     uint8_t channel_idx = 0;
     ChannelDetails ch;
     uint8_t unused[4];
@@ -359,11 +361,11 @@ void DataStore::saveChannels(DataStoreHost* host) {
       success = success && (file.write((uint8_t *)ch.name, 32) == 32);
       success = success && (file.write((uint8_t *)ch.channel.secret, 32) == 32);
 
-      if (!success) return false; // write failed
+      if (!success) break; // write failed
       channel_idx++;
     }
-    return true;
-  });
+    file.close();
+  }
 }
 
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
