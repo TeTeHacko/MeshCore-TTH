@@ -197,7 +197,7 @@ struct PktFeedRec {
 
 class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   FILESYSTEM* _fs;
-  MonotonicMillis uptime;   // wrap-safe on nRF52 (upstream PR #3595)
+  MonotonicMillis uptime;
   unsigned long next_local_advert, next_flood_advert;
   bool _logging;
   NodePrefs _prefs;

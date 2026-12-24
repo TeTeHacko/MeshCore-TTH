@@ -3,7 +3,6 @@
 #include <Mesh.h>
 #include <Arduino.h>
 
-// Ported from upstream PR #3595 (still open there), fixes #3565.
 /**
  * Monotonic elapsed-time accumulator that is wrap-safe on every platform.
  *

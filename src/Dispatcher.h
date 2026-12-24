@@ -140,6 +140,7 @@ class Dispatcher {
   uint32_t n_recv_flood, n_recv_direct;
   uint32_t n_tx_start_fail, n_tx_timeout;   // CUSTOM (TeTeHacko): TX failure tallies (see MESH_TX_RETRIES)
   unsigned long tx_budget_ms;
+  float tx_budget_carry;
   unsigned long last_budget_update;
   unsigned long duty_cycle_window_ms;
 
@@ -164,6 +165,7 @@ protected:
     radio_nonrx_start = 0;
     prev_isrecv_mode = true;
     tx_budget_ms = 0;
+    tx_budget_carry = 0;
     last_budget_update = 0;
     duty_cycle_window_ms = 3600000;
   }
