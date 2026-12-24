@@ -2,7 +2,7 @@
 
 // Crash-safe replacement for the "remove(file), then open and write" pattern.
 //
-// On littlefs platforms (nRF52, STM32) the new content is written to
+// On nRF52 with the page journal of our Arduino core the new content is written to
 // "<path>.tmp", closed, read back for a size check and only then renamed over
 // <path>. lfs_rename() replaces an existing target in one commit, so a power
 // loss leaves either the old or the new file, never a missing or short one.
@@ -12,9 +12,13 @@
 // fit (or the write or rename fails), write() falls back to the previous
 // behaviour: remove the old file and write <path> in place.
 //
-// Other platforms (ESP32, RP2040) keep the previous behaviour unchanged. Define
-// MESH_ATOMIC_FS_WRITES to switch the atomic path on there once rename() over
-// an existing file is known to work on that filesystem.
+// Without the journal the same thing loses more than the previous behaviour: every
+// flush erases a flash page that holds other files too, and a temp copy doubles
+// the flushes. So an older core, or an image that switches the journal off, writes
+// in place as before; journaled() asks the core about InternalFS, and only files on
+// InternalFS may be passed in (ExtraFS and QSPIFlash have no journal).
+//
+// Other platforms (ESP32, RP2040, STM32) keep the previous behaviour unchanged.
 
 #include <stddef.h>
 #include <stdint.h>
@@ -32,13 +36,14 @@
   using namespace Adafruit_LittleFS_Namespace;
 #endif
 
-#if (defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)) && !defined(MESH_ATOMIC_FS_WRITES)
+#if defined(NRF52_PLATFORM) && !defined(MESH_ATOMIC_FS_WRITES)
   #define MESH_ATOMIC_FS_WRITES 1
 #endif
 
 namespace AtomicFile {
 
 #ifdef MESH_ATOMIC_FS_WRITES
+bool journaled();
 // Removes a "<path>.tmp" left behind by an interrupted write(). The file at
 // <path> is never half-written, so an orphaned temp copy is always an
 // unfinished one and is never adopted. Call before loading <path>.
@@ -68,7 +73,7 @@ template <class Body>
 bool write(FILESYSTEM* fs, const char* path, Body body) {
 #ifdef MESH_ATOMIC_FS_WRITES
   char tmp[48];
-  if (tmpName(path, tmp, sizeof(tmp))) {
+  if (journaled() && tmpName(path, tmp, sizeof(tmp))) {
     fs->remove(tmp);
     File f = fs->open(tmp, FILE_O_WRITE);
     if (f) {

@@ -6,6 +6,10 @@
 // stays until the new one is complete and checked. The mock filesystem renames
 // like littlefs does (an existing target is replaced in one step).
 
+// The core's answer whether InternalFS goes through the page journal.
+static bool journal = true;
+extern "C" bool flash_nrf5x_journaled(uint32_t addr) { return journal && addr == 0xED000; }
+
 namespace {
 
 const char* PATH = "/prefs.json";
@@ -32,6 +36,23 @@ TEST(AtomicFile, NewContentReplacesOldAndLeavesNoTemp) {
   ASSERT_NE(fs.contents(PATH), nullptr);
   EXPECT_EQ(fs.contents(PATH)->size(), 10u);
   EXPECT_FALSE(fs.exists(TMP));
+}
+
+TEST(AtomicFile, WithoutTheJournalTheFileIsWrittenInPlace) {
+  Adafruit_LittleFS fs;
+  put(fs, PATH, {1, 2, 3});
+
+  journal = false;
+  int runs = 0;
+  EXPECT_TRUE(AtomicFile::write(&fs, PATH, [&](File& f) {
+    runs++;
+    EXPECT_FALSE(fs.exists(TMP));
+    return writeBytes(f, 10, 7);
+  }));
+  journal = true;
+  EXPECT_EQ(runs, 1);
+  ASSERT_NE(fs.contents(PATH), nullptr);
+  EXPECT_EQ(fs.contents(PATH)->size(), 10u);
 }
 
 TEST(AtomicFile, OldFileIsStillThereWhileTheNewOneIsWritten) {

@@ -4,7 +4,13 @@
 
 #include <string.h>
 
+extern "C" bool flash_nrf5x_journaled(uint32_t addr) __attribute__((weak));   // our core, flash_nrf5x.c
+
 namespace AtomicFile {
+
+bool journaled() {
+  return flash_nrf5x_journaled && flash_nrf5x_journaled(0xED000);   // the first page of InternalFS
+}
 
 bool tmpName(const char* path, char* dest, size_t dest_size) {
   size_t n = strlen(path);
