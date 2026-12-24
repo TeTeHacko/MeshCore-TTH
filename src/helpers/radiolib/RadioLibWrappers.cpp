@@ -493,7 +493,7 @@ int RadioLibWrapper::recvRaw(uint8_t* bytes, int sz) {
     #endif
   }
 
-  if (state != STATE_RX) {
+  if ((state & ~STATE_INT_READY) != STATE_RX) {  // a packet may have arrived since the check above
 #ifdef WITH_RX_POWERSAVING
     startRecv();   // duty cycle or continuous, as configured
 #else
