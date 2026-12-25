@@ -2044,7 +2044,7 @@ void MyMesh::saveIdentity(const mesh::LocalIdentity &new_id) {
 #else
 #error "need to define saveIdentity()"
 #endif
-  store.save("_main", new_id);
+  if (!store.save("_main", new_id)) _cli.saveFailed();
 }
 
 void MyMesh::clearStats() {
@@ -2143,6 +2143,7 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
   const char* cmd = command;
   cli_args::stripPrefix(cmd, reply, &reply_max);
   command = const_cast<char*>(cmd);
+  CommonCLI::SaveReport save_report(_cli, reply);   // CUSTOM (TeTeHacko): no OK for an unsaved value
 
   // handle ACL related commands
   if (memcmp(command, "setperm ", 8) == 0) {   // format:  setperm {pubkey-hex} {permissions-int8}
@@ -2158,7 +2159,8 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
       if (mesh::Utils::fromHex(pubkey, hex_len / 2, hex)) {
         uint8_t perms = atoi(sp);
         if (acl.applyPermissions(self_id, pubkey, hex_len / 2, perms)) {
-          dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);   // trigger acl.save()
+          dirty_contacts_expiry = 0;   // CUSTOM (TeTeHacko): saved now, so the reply can tell
+          if (!acl.save(_fs)) _cli.saveFailed();
           strcpy(reply, "OK");
         } else {
           strcpy(reply, "Err - invalid params");

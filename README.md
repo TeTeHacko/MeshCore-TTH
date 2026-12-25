@@ -196,6 +196,12 @@ Repeater navíc:
   nastavení trvá asi 2 s místo 0,5 s a na OTA deltu zbylo 56 kB místo 64.
   U companionu to chrání identitu a nastavení; kontakty a kanály leží na ExtraFS
   nebo QSPI a píšou se jako dřív, na žurnál se zapisují moc často.
+* **Nastavení, které se neuložilo, už neodpoví `OK` (repeater, room server,
+  senzor).** Když zápis do flash selže, `set`, `password`, `setperm` a
+  `region default` odpoví `Error: not saved, applies only until reboot`: hodnota
+  platí, ale po restartu se vrátí stará nebo výchozí. U hodnot, které platí až
+  po restartu (`set radio`, `set freq`, nový klíč), je to `Error: not saved` – ty
+  neplatí vůbec. `setperm` se kvůli tomu ukládá hned, ne až za 5 s.
 * **Companion neukládá kontakty po každém slyšeném advertu.** Dřív 5 s po
   každém advertu od známého kontaktu přepsal celý soubor. Co změnil jen advert
   (jméno, poloha, časy), teď ukládá nejvýš jednou za hodinu a před restartem
@@ -641,6 +647,13 @@ The repeater also has:
   0.5 s, and an OTA delta has 56 kB instead of 64. On a companion this covers the
   identity and the settings; contacts and channels are on ExtraFS or QSPI and are
   written as before, too often for a journal.
+* **A setting that could not be saved no longer answers `OK` (repeater, room
+  server, sensor).** When the write to flash fails, `set`, `password`, `setperm`
+  and `region default` answer `Error: not saved, applies only until reboot`: the
+  value is in force, but the old or the default one is back after a reboot. For a
+  value that waits for a reboot (`set radio`, `set freq`, a new key) the reply is
+  `Error: not saved` -- it is not in force at all. To tell, `setperm` is saved at
+  once, not 5 s later.
 * **A companion no longer writes its contacts after every advert it hears.** It
   used to rewrite the whole file 5 s after each advert of a known contact. What
   only an advert changed (name, position, times) is now written at most once an

@@ -550,6 +550,7 @@ void SensorMesh::handleCommand(ClientInfo* from, uint32_t sender_timestamp, char
     reply += 3;
     command += 3;
   }
+  CommonCLI::SaveReport save_report(_cli, reply);   // CUSTOM (TeTeHacko): no OK for an unsaved value
 
   // first, see if this is a custom-handled CLI command (ie. in main.cpp)
   if (handleCustomCommand(sender_timestamp, command, reply)) {
@@ -571,7 +572,8 @@ void SensorMesh::handleCommand(ClientInfo* from, uint32_t sender_timestamp, char
       if (mesh::Utils::fromHex(pubkey, hex_len / 2, hex)) {
         uint8_t perms = atoi(sp);
         if (acl.applyPermissions(self_id, pubkey, hex_len / 2, perms)) {
-          dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);   // trigger acl.save()
+          dirty_contacts_expiry = 0;   // CUSTOM (TeTeHacko): saved now, so the reply can tell
+          if (!acl.save(_fs)) _cli.saveFailed();
           strcpy(reply, "OK");
         } else {
           strcpy(reply, "Err - invalid params");
@@ -1020,7 +1022,7 @@ void SensorMesh::saveIdentity(const mesh::LocalIdentity& new_id) {
 #else
   #error "need to define saveIdentity()"
 #endif
-  store.save("_main", new_id);
+  if (!store.save("_main", new_id)) _cli.saveFailed();
 }
 
 void SensorMesh::applyTempRadioParams(float freq, float bw, uint8_t sf, uint8_t cr, int timeout_mins) {

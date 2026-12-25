@@ -84,7 +84,7 @@ public:
     _num_ts_orphans = 0;
   }
   void load(FILESYSTEM* _fs, const mesh::LocalIdentity& self_id);
-  void save(FILESYSTEM* _fs, bool (*filter)(ClientInfo*)=NULL);
+  bool save(FILESYSTEM* _fs, bool (*filter)(ClientInfo*)=NULL);
   bool clear();
 
   // Replay protection that survives a reboot. last_timestamp used to live only

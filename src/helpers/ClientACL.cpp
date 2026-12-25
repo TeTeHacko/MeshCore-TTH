@@ -193,9 +193,9 @@ void ClientACL::persistCommand(ClientInfo* c, const char* command, uint32_t send
   persistTimestamp(c, sender_timestamp, now, strncmp(command, "get ", 4) == 0);
 }
 
-void ClientACL::save(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
+bool ClientACL::save(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
   _fs = fs;
-  AtomicFile::write(_fs, "/s_contacts", [&](File& file) {
+  return AtomicFile::write(_fs, "/s_contacts", [&](File& file) {
     uint8_t unused[2];
     memset(unused, 0, sizeof(unused));
 

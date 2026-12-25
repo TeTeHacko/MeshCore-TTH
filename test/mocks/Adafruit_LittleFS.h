@@ -8,13 +8,14 @@
 #include <cstring>
 #include <map>
 #include <string>
+#include "Stream.h"
 
 #define FILE_O_READ  0
 #define FILE_O_WRITE 1
 
 namespace Adafruit_LittleFS_Namespace {
 
-class File {
+class File : public Stream {   // as on the device: the serializers take a Stream&
   std::map<std::string, std::string>* _files = nullptr;
   std::string _name;
   size_t _pos = 0;
@@ -35,16 +36,17 @@ public:
     _pos += n;
     return (int)n;
   }
-  size_t write(const uint8_t* buf, size_t len) {
+  size_t write(uint8_t c) override { return write(&c, 1); }
+  size_t write(const uint8_t* buf, size_t len) override {
     size_t n = (_short_write > 0 && _short_write < len) ? _short_write : len;
     (*_files)[_name].append((const char*)buf, n);
     return n;
   }
-  int read() {
+  int read() override {
     uint8_t c;
     return read(&c, 1) == 1 ? c : -1;
   }
-  int available() const {
+  int available() override {
     auto it = _files->find(_name);
     size_t sz = it == _files->end() ? 0 : it->second.size();
     return (int)(sz - std::min(_pos, sz));
@@ -65,6 +67,7 @@ public:
   int writes = 0;
   bool fail_next_write_open = false;
   size_t short_next_write = 0;
+  bool fail_writes = false;   // every open for writing fails until cleared
 
   bool exists(const char* name) { return files.count(name) > 0; }
   bool remove(const char* name) { return files.erase(name) > 0; }
@@ -79,6 +82,7 @@ public:
   }
   Adafruit_LittleFS_Namespace::File open(const char* name, uint8_t mode = FILE_O_READ) {
     if (mode == FILE_O_WRITE) {
+      if (fail_writes) return Adafruit_LittleFS_Namespace::File();
       if (fail_next_write_open) {
         fail_next_write_open = false;
         return Adafruit_LittleFS_Namespace::File();
