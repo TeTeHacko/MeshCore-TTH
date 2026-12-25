@@ -99,6 +99,13 @@ public:
     return 1;
   }
 
+  // true if the last {channel, type, value} record ends inside the buffer
+  static bool recordsFit(const uint8_t* buffer, uint8_t size) {
+    int i = 0;
+    while (i + 2 < size) i += 2 + getDataSize(buffer[i + 1]);
+    return i <= size;
+  }
+
   static uint32_t getMultiplier(uint8_t type) {
     switch (type) {
       case LPP_CURRENT:

@@ -152,6 +152,8 @@ Repeater navíc:
   ale každá kopie donutila uzel poslat odpověď floodem přes celý mesh.
 * TRACE už nepřipisuje cestu za konec payloadu; parsování TRACE/PATH
   a `Packet::readFrom` hlídají meze.
+* Odběr telemetrie (SUBSCRIBE) s useknutým posledním záznamem se odmítne; dřív
+  přepsal až 8 B sousedního klienta v ACL.
 * `markSeen` je zase idempotentní (odesílací cesta ujídala okno deduplikace).
 * Záložní výpočet v `calcMaxPacketMillis` už nepodteče (uzel na tom ohluchl).
 * Výchozí jsou 2bajtové path hashe (`PATH_HASH_MODE_DEFAULT`); zero-hop pakety
@@ -567,6 +569,8 @@ The repeater also has:
   gained nothing, but every copy made the node flood its reply over the mesh.
 * TRACE no longer appends its path past the end of the payload; TRACE/PATH
   parsing and `Packet::readFrom` are bounds-checked.
+* A telemetry SUBSCRIBE whose last record is cut short is refused; it used to
+  overwrite up to 8 B of the next client in the ACL.
 * `markSeen` is idempotent again (the send path was eating the dedup window).
 * `calcMaxPacketMillis` fallback no longer underflows (a node went deaf on it).
 * 2-byte path hashes are the default (`PATH_HASH_MODE_DEFAULT`); zero-hop
