@@ -826,6 +826,22 @@ void setup() {
   }
 #endif
 
+#ifdef NODE_PWR_GUARD
+  // CUSTOM (TeTeHacko): the bootlock before radio_init(), which halts on a dead
+  // radio. It needs the file system and this unit's `set adc.multiplier` from
+  // the prefs; without /prefs.json the nominal divider ratio is used.
+  InternalFS.begin();
+  {
+    File f = InternalFS.open("/prefs.json");
+    if (f) {
+      the_mesh.getNodePrefs()->loadSerial(f);   // the_mesh.begin() loads it again
+      f.close();
+    }
+    board.setAdcMultiplier(the_mesh.getNodePrefs()->adc_multiplier);
+  }
+  maint.bootlockCheck(&InternalFS);   // HW-UNVERIFIED: the check before radio_init(), never run on a board
+#endif
+
   if (!radio_init()) {
     MESH_DEBUG_PRINTLN("Radio init failed!");
     halt();
