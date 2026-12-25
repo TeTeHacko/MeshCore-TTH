@@ -78,8 +78,9 @@ Všechny příkazy forku, kde je který build má a výchozí hodnoty:
 
 Repeater, room server i senzor (všechno s textovou konzolí) mají:
 
-* **Watchdogy rádia.** Hardwarový watchdog chytí jen zamrzlou smyčku; dva naše
-  uzly ale byly nalezeny hluché s běžící smyčkou a pomohl až restart.
+* **Watchdogy rádia.** Hardwarový watchdog (nRF52: 30 s, běží i ve spánku)
+  chytí jen zamrzlou smyčku; dva naše uzly ale byly nalezeny hluché s běžící
+  smyčkou a pomohl až restart.
   * `set radio.silence <min>` – **hluchý přijímač**: když se za `<min>` minut
     nepohne čítač přijatých rámců (počítá se i rámec s chybou CRC), uzel
     napřed znovu nahodí příjem, a když ani to nepomůže, restartuje se. Každý
@@ -496,9 +497,9 @@ Every command of the fork, which builds have it and the defaults:
 
 Repeater, room server and sensor (everything with a text console) have:
 
-* **Radio watchdogs.** The hardware watchdog only catches a frozen loop; two
-  of our nodes were found deaf with the loop running, and only a reboot
-  helped.
+* **Radio watchdogs.** The hardware watchdog (nRF52: 30 s, counting during
+  sleep too) only catches a frozen loop; two of our nodes were found deaf with
+  the loop running, and only a reboot helped.
   * `set radio.silence <min>` -- **deaf receiver**: when the received-frame
     counter does not move for `<min>` minutes (a frame with a CRC error
     counts), the node re-arms its receiver first and reboots if that does not
