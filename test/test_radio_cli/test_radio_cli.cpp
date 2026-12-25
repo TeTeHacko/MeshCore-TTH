@@ -1,13 +1,16 @@
 // `set radio` copied its arguments into char tmp[132] with strcpy(); the command
 // itself may be longer (160 bytes from the serial console, ~165 over the mesh).
 
+#include "NodeHost.h"
 #include <gtest/gtest.h>
 #include <stdio.h>
 #include <string>
 
-static char* ltoa(long v, char* s, int) { sprintf(s, "%ld", v); return s; }   // Arduino's
-#include "../../src/helpers/TxtDataHelpers.cpp"
-#include "../../src/helpers/CommonRadioPrefs.cpp"
+#include "MeshHost.h"
+#include "helpers/TxtDataHelpers.cpp"
+#include "helpers/CommonRadioPrefs.cpp"
+#include "helpers/radiolib/RadioLibWrappers.cpp"
+extern "C" void nrf52WakeFromISR(void) {}
 
 namespace {
 

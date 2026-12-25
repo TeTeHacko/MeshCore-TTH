@@ -6,6 +6,7 @@
 
 #include "MeshHost.h"
 #include "helpers/AdvertDataHelpers.cpp"
+#include "helpers/AtomicFile.cpp"
 #include "helpers/ClientACL.cpp"
 #include "helpers/CommonGpsPrefs.cpp"
 #include "helpers/CommonRadioPrefs.cpp"
