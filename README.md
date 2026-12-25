@@ -157,6 +157,9 @@ Repeater navíc:
 * Výchozí jsou 2bajtové path hashe (`PATH_HASH_MODE_DEFAULT`); zero-hop pakety
   jako v upstreamu nesou `path_len = 0x00`, šířka z prefs jde jen do floodu.
 * Nepovedené vysílání se zařadí znovu s odstupem, místo aby se zahodilo.
+* **Advert se samými nulami místo klíče už nenechá běžet kryptočip.** Knihovna
+  CC310 na nRF52840 po takovém klíči zůstane zapnutá až do restartu; stačí
+  jeden podvržený paket. Uzel ho teď odmítne dřív, než knihovnu zavolá.
 * **Čas nRF52 uzlu už neposkočí o 4,5 h dopředu.** Obsluha tiku FreeRTOS
   v Adafruit core přičetla 2^24 tiků naráz, když byl počet tiků byť o jeden
   před 24bitovým RTC: `millis()`, uptime, airtime a hodiny uzlu skočily
@@ -570,6 +573,10 @@ The repeater also has:
   packets carry `path_len = 0x00` as in upstream, and the node's pref applies
   to floods only.
 * Failed transmits are re-queued with backoff instead of dropped.
+* **An advert with an all-zero key no longer leaves the crypto block running.**
+  On the nRF52840 the CC310 library stays powered after such a key until the next
+  reboot, and one forged packet is enough. The node now refuses it before the
+  library is called.
 * **An nRF52 node's time no longer jumps 4.5 h ahead.** The FreeRTOS tick
   handler of the Adafruit core added 2^24 ticks at once when the tick count
   was even one tick ahead of the 24-bit RTC: `millis()`, uptime, airtime and
