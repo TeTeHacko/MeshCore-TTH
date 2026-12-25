@@ -1008,6 +1008,8 @@ void UITask::shutdown(bool restart){
 
   #endif // PIN_BUZZER
 
+  the_mesh->saveDirtyContacts();
+
   if (restart) {
     _board->reboot();
   } else {

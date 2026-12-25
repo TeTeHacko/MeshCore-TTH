@@ -5,7 +5,7 @@ GROUP(-lgcc -lc -lnosys)
 
 MEMORY
 {
-  FLASH (rx)     : ORIGIN = 0x26000, LENGTH = 0xED000 - 0x26000
+  FLASH (rx)     : ORIGIN = 0x26000, LENGTH = 0xEB000 - 0x26000
 
   /* SRAM required by Softdevice depend on
    * - Attribute Table Size (Number of Services and Characteristics)
@@ -16,6 +16,11 @@ MEMORY
    */ 
   RAM (rwx) :  ORIGIN = 0x20006000, LENGTH = 0x20040000 - 0x20006000
 }
+
+/* Two pages for the page journal of flash_nrf5x.c (our Arduino core): every
+ * filesystem page is written there first, so that a power loss during a save
+ * does not take the whole filesystem. A core without the journal ignores it. */
+PROVIDE(__flash_journal_start = 0xEB000); /* HW-UNVERIFIED: page journal, power cut during a save */
 
 SECTIONS
 {

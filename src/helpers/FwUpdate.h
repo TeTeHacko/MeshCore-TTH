@@ -60,7 +60,9 @@
 #endif
 
 #ifndef FW_OTA_PATCH_AREA
-#define FW_OTA_PATCH_AREA 0x10000 // delta packages (manifest + patch) up to 64 kB
+// Delta packages (manifest + patch) up to 56 kB. Its start, 0xDD000, is part of
+// every delta (memory_size): move the end, never the start.
+#define FW_OTA_PATCH_AREA 0xE000
 #endif
 
 #define FW_OTA_MANIFEST_SIZE 256

@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "DataStore.h"
+#include <helpers/AtomicFile.h>
 
 #if defined(EXTRAFS) || defined(QSPIFLASH)
   #define MAX_BLOBRECS 100
@@ -31,15 +32,12 @@ DataStore::DataStore(FILESYSTEM& fs, FILESYSTEM& fsExtra, mesh::RTCClock& clock)
 }
 #endif
 
+// Plain remove-and-rewrite: the copy/migration code, the blob files, and also
+// /contacts3 and /channels2. Those two are on ExtraFS or QSPIFlash, which have no
+// page journal (they are written too often for it), and without one a temp copy
+// loses more than it saves. The identity and /prefs.json go through AtomicFile.
 static File openWrite(FILESYSTEM* fs, const char* filename) {
-#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  fs->remove(filename);
-  return fs->open(filename, FILE_O_WRITE);
-#elif defined(RP2040_PLATFORM)
-  return fs->open(filename, "w");
-#else
-  return fs->open(filename, "w", true);
-#endif
+  return AtomicFile::openPlain(fs, filename);
 }
 
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
@@ -192,6 +190,7 @@ bool DataStore::saveMainIdentity(const mesh::LocalIdentity &identity) {
 }
 
 void DataStore::loadPrefs(NodePrefs& prefs) {
+  AtomicFile::cleanup(_fs, "/prefs.json");
   if (_fs->exists("/prefs.json")) {
     File file = openRead(_fs, "/prefs.json");
     if (file) {
@@ -249,13 +248,9 @@ void DataStore::loadPrefsInt(const char *filename, NodePrefs& _prefs) {
 }
 
 bool DataStore::savePrefs(NodePrefs& _prefs) {
-  File file = openWrite(_fs, "/prefs.json");
-  if (file) {
-    bool success = _prefs.saveSerial(file);
-    file.close();
-    return success;
-  }
-  return false;
+  return AtomicFile::write(_fs, "/prefs.json", [&](File& file) {
+    return _prefs.saveSerial(file);
+  });
 }
 
 void DataStore::loadContacts(DataStoreHost* host) {

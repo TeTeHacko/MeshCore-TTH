@@ -9,6 +9,7 @@
   #define MAX_PATH_SIZE 64
 #endif
 #include "../../src/helpers/ClientACL.cpp"
+#include "../../src/helpers/AtomicFile.cpp"
 
 // src/Identity.cpp needs ed25519; ClientACL only stores keys and asks for a secret.
 mesh::Identity::Identity() { memset(pub_key, 0, sizeof(pub_key)); }
