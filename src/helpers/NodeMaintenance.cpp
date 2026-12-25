@@ -387,6 +387,8 @@ bool NodeMaintenance::handleCommand(uint32_t sender_timestamp, const char* comma
 // Saved in their own small files, not in prefs: no prefs-layout change.
 
 #define PWR_SAVE_FILE "/pwr_save"
+// reply head when a threshold is in force but its file could not be written
+#define PWR_NOT_SAVED "Error: not saved, applies only until reboot:"
 
 #ifdef NODE_PWR_GUARD
 #define PWR_GUARD_FILE "/pwr_guard"
@@ -456,18 +458,18 @@ void NodeMaintenance::pwrBegin() {
 }
 
 #ifdef NODE_PWR_GUARD
-void NodeMaintenance::pwrGuardSave() {
+bool NodeMaintenance::pwrGuardSave() {
   uint16_t v[2] = { _pwr.bootlock(), _pwr.cutoff() };
-  writeStateFile(_fs, PWR_GUARD_FILE, v, sizeof(v));
+  return writeStateFile(_fs, PWR_GUARD_FILE, v, sizeof(v));
 }
 #endif
 
-void NodeMaintenance::pwrSaveStore() {
+bool NodeMaintenance::pwrSaveStore() {
   uint16_t v[4] = {
     _pwr_save.rxgainLow(), _pwr_save.rxgainHigh(),
     _pwr_save.rxpsLow(), _pwr_save.rxpsHigh()
   };
-  writeStateFile(_fs, PWR_SAVE_FILE, v, sizeof(v));
+  return writeStateFile(_fs, PWR_SAVE_FILE, v, sizeof(v));
 }
 
 void NodeMaintenance::pwrApplyRxGain(uint16_t batt_mv) {
@@ -686,13 +688,13 @@ bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command,
       return true;
     }
     uint8_t changed = is_rxgain ? _pwr_save.setRxgain(lo, hi) : _pwr_save.setRxps(lo, hi);
-    pwrSaveStore();
+    const char* head = pwrSaveStore() ? "OK -" : PWR_NOT_SAVED;
     if (changed & BatteryPowerSave::CHANGED_RXGAIN) pwrApplyRxGain(_board.getBattMilliVolts());
     if (changed & BatteryPowerSave::CHANGED_RXPS)   pwrApplyRxPs(_board.getBattMilliVolts());
     if (lo == 0) {
-      sprintf(reply, "OK - %s save off", is_rxgain ? "rxgain" : "rxps");
+      sprintf(reply, "%s %s save off", head, is_rxgain ? "rxgain" : "rxps");
     } else {
-      sprintf(reply, "OK - %s save <%u mV, restore >=%u mV",
+      sprintf(reply, "%s %s save <%u mV, restore >=%u mV", head,
               is_rxgain ? "rxgain" : "rxps", (unsigned) lo, (unsigned) hi);
     }
     return true;
@@ -728,10 +730,10 @@ bool NodeMaintenance::pwrCommand(uint32_t sender_timestamp, const char* command,
     return true;
   }
   _pwr.set(boot, cut);
-  pwrGuardSave();
+  const char* head = pwrGuardSave() ? "OK -" : PWR_NOT_SAVED;
   fmtMv(a, _pwr.bootlock());
   fmtMv(b, _pwr.cutoff());
-  sprintf(reply, "OK - bootlock %s, cutoff %s", a, b);
+  sprintf(reply, "%s bootlock %s, cutoff %s", head, a, b);
   return true;
 #else
   return false;

@@ -372,6 +372,10 @@ cutoff and skips the boot check, a reading under 1 V counts as an ADC glitch.
 The values live in `/pwr_guard`, not in the prefs; without the file the build
 defaults apply (`PWRMGT_BOOTLOCK_DEFAULT`, `PWRMGT_CUTOFF_DEFAULT`).
 
+A `set pwr.*` that cannot write its file answers `Error: not saved, applies only
+until reboot: …`, not `OK - …`: the node runs with the new value (`get pwr`
+shows it) and comes back with the previous one after a reboot.
+
 The wake level is not one of the thresholds: it is the LPCOMP comparing the
 battery divider with 3/8 VDD, ~3.4-3.7 V on the cell per `variant.h`, fixed in
 hardware steps. A bootlock above it means the node wakes, checks, and sleeps

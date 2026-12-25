@@ -102,12 +102,12 @@ private:
   void dfuTick();
   void pwrBegin();
   void pwrTick();
-  void pwrSaveStore();
+  bool pwrSaveStore();   // false: not in flash, the value is gone after a reboot
   void pwrApplyRxGain(uint16_t batt_mv);
   void pwrApplyRxPs(uint16_t batt_mv);
   bool pwrCommand(uint32_t sender_timestamp, const char* command, char* reply);
 #ifdef NODE_PWR_GUARD
-  void pwrGuardSave();
+  bool pwrGuardSave();
   NRF52Board& nrf() { return static_cast<NRF52Board&>(_board); }
 #endif
 

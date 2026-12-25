@@ -228,6 +228,8 @@ Kolik to dá pro váš uzel (deska, firmware, nastavení, provoz, baterie, panel
   Ruční `set radio.rxgain`/`radio.rxps` mezitím jen uloží nastavení, platit
   začne až po zotavení baterie (opakovaný běh Ansiblu úsporu nezruší).
   Napájení z USB a nesmyslné čtení baterie (deska bez článku) se ignorují.
+  Když se práh nepodaří uložit do flash, `set pwr.*` (i `bootlock`/`cutoff`
+  níž) neodpoví `OK`, ale `Error: not saved…` – platí jen do restartu.
 * Podpěťová pojistka při startu (`PWRMGT_VOLTAGE_BOOTLOCK`) je na nRF52
   **vypnutá**, stejně jako v upstreamu od v1.18.0
   ([#2377](https://github.com/meshcore-dev/MeshCore/pull/2377)): pevný práh
@@ -652,6 +654,9 @@ panel): [power calculator](docs/power-calculator.md).
   board without a cell) are ignored. A manual `set radio.rxgain`/`radio.rxps`
   meanwhile only saves the setting; it applies once the battery recovers (an
   inventory re-run does not cancel the saving).
+  A threshold that could not be written to flash is answered `Error: not
+  saved…` instead of `OK` (`bootlock`/`cutoff` below as well): it holds only
+  until the next reboot.
 * The nRF52 boot undervoltage lock (`PWRMGT_VOLTAGE_BOOTLOCK`) is **off**,
   as in upstream since v1.18.0
   ([#2377](https://github.com/meshcore-dev/MeshCore/pull/2377)): its fixed
