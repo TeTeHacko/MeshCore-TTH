@@ -6,43 +6,8 @@
 // is replaced by one that counts.
 
 #include <gtest/gtest.h>
-#include <cstring>
-#include <functional>
 
-#include "Dispatcher.cpp"
-#include "Mesh.cpp"
-#include "helpers/AdvertDataHelpers.cpp"
-#include "helpers/BaseChatMesh.cpp"
-#include "helpers/CommonGpsPrefs.cpp"
-#include "helpers/CommonRadioPrefs.cpp"
-#include "helpers/StaticPoolPacketManager.cpp"
-#include "helpers/TxtDataHelpers.cpp"
-#include "MyMesh.cpp"
-
-TestBoard board;
-TestRadioDriver radio_driver;
-SensorManager sensors;
-TestSerial Serial;
-
-mesh::LocalIdentity radio_new_identity() {
-  mesh::LocalIdentity id;
-  id.pub_key[0] = 0x42;
-  return id;
-}
-
-namespace mesh {
-Identity::Identity() { memset(pub_key, 0, sizeof(pub_key)); }
-bool Identity::verify(const uint8_t*, const uint8_t*, int) const { return true; }
-LocalIdentity::LocalIdentity() { memset(prv_key, 0, sizeof(prv_key)); }
-void LocalIdentity::sign(uint8_t* sig, const uint8_t*, int) const { memset(sig, 0, SIGNATURE_SIZE); }
-void LocalIdentity::calcSharedSecret(uint8_t* secret, const uint8_t*) const { memset(secret, 0x11, PUB_KEY_SIZE); }
-size_t LocalIdentity::writeTo(uint8_t*, size_t) { return 0; }
-void LocalIdentity::readFrom(const uint8_t*, size_t) { }
-bool LocalIdentity::validatePrivateKey(const uint8_t*) { return false; }
-}  // namespace mesh
-
-bool TransportKey::isNull() const { return true; }
-uint16_t TransportKey::calcTransportCode(const mesh::Packet*) const { return 0; }
+#include "CompanionHost.h"
 
 static int contact_saves;
 
@@ -59,6 +24,8 @@ void DataStore::saveChannels(DataStoreHost*) { }
 uint8_t DataStore::getBlobByKey(const uint8_t*, int, uint8_t*) { return 0; }
 bool DataStore::putBlobByKey(const uint8_t*, int, const uint8_t*, uint8_t) { return true; }
 bool DataStore::deleteBlobByKey(const uint8_t*, int) { return true; }
+void DataStore::saveBlobs() { }
+uint32_t DataStore::getBlobsWaitMillis() const { return 0; }
 File DataStore::openRead(const char*) { return File(); }
 File DataStore::openRead(FILESYSTEM*, const char*) { return File(); }
 bool DataStore::removeFile(const char*) { return true; }
@@ -67,58 +34,6 @@ uint32_t DataStore::getStorageUsedKb() const { return 0; }
 uint32_t DataStore::getStorageTotalKb() const { return 0; }
 
 namespace {
-
-class DummyRadio : public mesh::Radio {
-public:
-  int recvRaw(uint8_t*, int) override { return 0; }
-  uint32_t getEstAirtimeFor(int) override { return 10; }
-  float packetScore(float, int) override { return 1.0f; }
-  bool startSendRaw(const uint8_t*, int) override { return true; }
-  bool isSendComplete() override { return true; }
-  void onSendFinished() override { }
-  bool isInRecvMode() const override { return true; }
-};
-
-class DummyRNG : public mesh::RNG {
-public:
-  void random(uint8_t* dest, size_t len) override { memset(dest, 0x42, len); }
-};
-
-class DummyRTC : public mesh::RTCClock {
-public:
-  uint32_t getCurrentTime() override { return 1700000000 + millis() / 1000; }
-  void setCurrentTime(uint32_t) override { }
-};
-
-class App : public BaseSerialInterface {
-public:
-  uint8_t frame[MAX_FRAME_SIZE + 1];
-  size_t frame_len = 0;
-  uint8_t last_code = 0xFF;
-
-  void enable() override { }
-  void disable() override { }
-  bool isEnabled() const override { return true; }
-  bool isConnected() const override { return true; }
-  bool isWriteBusy() const override { return false; }
-  size_t writeFrame(const uint8_t src[], size_t len) override {
-    last_code = src[0];
-    return len;
-  }
-  size_t checkRecvFrame(uint8_t dest[]) override {
-    size_t n = frame_len;
-    memcpy(dest, frame, n);
-    frame_len = 0;
-    return n;
-  }
-};
-
-class Companion : public MyMesh {
-public:
-  using MyMesh::MyMesh;
-  using MyMesh::onAdvertRecv;
-  using MyMesh::onContactPathUpdated;
-};
 
 class ContactSaves : public ::testing::Test {
 protected:
@@ -142,36 +57,9 @@ protected:
     contact_saves = 0;
   }
 
-  static mesh::Identity peer(uint8_t n) {
-    mesh::Identity id;
-    memset(id.pub_key, n, sizeof(id.pub_key));
-    return id;
-  }
-
-  void advert(uint8_t n) {
-    uint8_t data[MAX_ADVERT_DATA_SIZE];
-    AdvertDataBuilder builder(ADV_TYPE_CHAT, "peer", 50.0, 14.0);
-    size_t len = builder.encodeTo(data);
-    mesh::Packet pkt;
-    pkt.header = ROUTE_TYPE_FLOOD | (PAYLOAD_TYPE_ADVERT << PH_TYPE_SHIFT);
-    pkt.path_len = 0;
-    pkt.payload_len = 0;
-    node.onAdvertRecv(&pkt, peer(n), ++advert_time, data, len);
-  }
-
-  void command(uint8_t code, const uint8_t* arg, size_t len) {
-    app.frame[0] = code;
-    memcpy(&app.frame[1], arg, len);
-    app.frame_len = 1 + len;
-    node.loop();
-  }
-
-  void run(uint32_t secs) {
-    for (uint32_t i = 0; i < secs; i++) {
-      g_mock_millis += 1000;
-      node.loop();
-    }
-  }
+  void advert(uint8_t n) { receiveAdvert(node, n, ++advert_time); }
+  void command(uint8_t code, const uint8_t* arg, size_t len) { sendCommand(node, app, code, arg, len); }
+  void run(uint32_t secs) { runFor(node, secs); }
 };
 
 }  // namespace

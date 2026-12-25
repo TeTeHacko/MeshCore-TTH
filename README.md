@@ -202,6 +202,9 @@ Repeater navíc:
   a vypnutím, které dělá firmware sám; výpadek napájení
   mimo ukládání tak vrátí nejvýš poslední hodinu. Nový kontakt, změna
   z aplikace, smazání a nová cesta se ukládají jako dřív po 5 s.
+  Stejně čekají (nRF52) uložené adverty pro sdílení a export kontaktu: až 32
+  jich je v RAM, aplikace je dostane hned, a když se místo zaplní dřív než za
+  hodinu, zapíšou se dřív. Advert nového kontaktu se zapíše ihned.
 * RSSI každého paketu se zaznamená při příjmu.
 * Přehnaně dlouhý `set radio …` se odmítne, místo aby přepsal zásobník.
 * Kontakt, který aplikace přidá bez polohy, už nedostane jako polohu smetí ze
@@ -644,6 +647,9 @@ The repeater also has:
   hour, and before a reboot or power-off the firmware does itself; a power loss
   outside a save takes back the last hour of it at most. A new contact, a change
   from the app, a removal and a new path are written after 5 s as before.
+  The stored adverts used to share and export a contact wait the same way
+  (nRF52): up to 32 in RAM, where the app gets them at once, and written earlier
+  when there is no room for more. The advert of a new contact is written at once.
 * Per-packet RSSI captured at RX.
 * An overlong `set radio ...` is refused instead of overwriting the stack.
 * A contact the app adds without a location no longer gets stack garbage as
