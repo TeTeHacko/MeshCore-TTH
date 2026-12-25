@@ -774,6 +774,8 @@ also runs in continuous RX.
 
 > **Note:** Added in firmware v1.15.0
 
+The limit is a long-term average. Airtime that was not used is saved, up to one hour's worth (6 minutes at 10%), and may be spent at once; the node also starts with a full hour's worth. A single hour can therefore reach twice the limit. With a queue that is always full the node transmits exactly the limit, whatever the packet length.
+
 **Notes:** Refer to the node's manual for the correct settings to use.
 **Setting a value too high may violate the laws in your country.**
 
