@@ -209,7 +209,10 @@ private:
     return _store->getBlobByKey(key, key_len, dest_buf);
   }
   bool putBlobByKey(const uint8_t key[], int key_len, const uint8_t src_buf[], int len) override {
-    return _store->putBlobByKey(key, key_len, src_buf, len);
+    bool success = _store->putBlobByKey(key, key_len, src_buf, len);
+    if (contact_added) _store->saveBlobs();   // the advert of a new contact does not wait
+    contact_added = false;
+    return success;
   }
 
   void checkCLIRescueCmd();
@@ -246,6 +249,7 @@ private:
   unsigned long dirty_contacts_expiry;
   unsigned long adverts_dirty_since;
   bool adverts_dirty;
+  bool contact_added;     // the next putBlobByKey() is its advert
 
   TransportKey send_scope;
 

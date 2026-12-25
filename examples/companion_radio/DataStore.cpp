@@ -4,8 +4,10 @@
 
 #if defined(EXTRAFS) || defined(QSPIFLASH)
   #define MAX_BLOBRECS 100
+  #define ADV_BLOB_QUEUE 32   // adverts that wait in RAM for saveBlobs(), 180 B each
 #else
   #define MAX_BLOBRECS 20
+  #define ADV_BLOB_QUEUE 1    // = written at once
 #endif
 
 DataStore::DataStore(FILESYSTEM& fs, mesh::RTCClock& clock) : _fs(&fs), _fsExtra(nullptr), _clock(&clock),
@@ -165,6 +167,7 @@ bool DataStore::removeFile(FILESYSTEM* fs, const char* filename) {
 
 bool DataStore::formatFileSystem() {
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  _num_blobs = 0;
   if (_fsExtra == nullptr) {
     return _fs->format();
   } else {
@@ -379,6 +382,10 @@ struct BlobRec {
   uint8_t  data[MAX_ADVERT_PKT_LEN];
 };
 
+// A change of one record makes LittleFS rewrite the file from there to its end, so
+// many at a time cost the flash about as much as one. getBlobByKey() sees them here.
+static BlobRec blob_queue[ADV_BLOB_QUEUE];
+
 void DataStore::checkAdvBlobFile() {
   if (!_getContactsChannelsFS()->exists("/adv_blobs")) {
     File file = openWrite(_getContactsChannelsFS(), "/adv_blobs");
@@ -502,6 +509,12 @@ void DataStore::migrateToSecondaryFS() {
 }
 
 uint8_t DataStore::getBlobByKey(const uint8_t key[], int key_len, uint8_t dest_buf[]) {
+  for (int i = 0; i < _num_blobs; i++) {   // newer than the one in the file
+    if (memcmp(key, blob_queue[i].key, sizeof(blob_queue[i].key)) == 0) {
+      memcpy(dest_buf, blob_queue[i].data, blob_queue[i].len);
+      return blob_queue[i].len;
+    }
+  }
   File file = openRead(_getContactsChannelsFS(), "/adv_blobs");
   uint8_t len = 0;  // 0 = not found
   if (file) {
@@ -520,40 +533,71 @@ uint8_t DataStore::getBlobByKey(const uint8_t key[], int key_len, uint8_t dest_b
 
 bool DataStore::putBlobByKey(const uint8_t key[], int key_len, const uint8_t src_buf[], uint8_t len) {
   if (len < PUB_KEY_SIZE+4+SIGNATURE_SIZE || len > MAX_ADVERT_PKT_LEN) return false;
+  int i = 0;
+  while (i < _num_blobs && memcmp(key, blob_queue[i].key, sizeof(blob_queue[i].key)) != 0) i++;
+  if (i == _num_blobs && _num_blobs++ == 0) _blobs_since = millis();
+
+  BlobRec& rec = blob_queue[i];
+  memcpy(rec.key, key, sizeof(rec.key));  // just record 7 byte prefix of key
+  memcpy(rec.data, src_buf, len);
+  rec.len = len;
+  rec.timestamp = _clock->getCurrentTime();
+
+  if (_num_blobs == ADV_BLOB_QUEUE) saveBlobs();   // no room for the next one
+  return true;
+}
+
+uint32_t DataStore::getBlobsWaitMillis() const {
+  return _num_blobs > 0 ? millis() - _blobs_since : 0;
+}
+
+static void readBlobRec(File& file, BlobRec& rec) {
+  if (file.read((uint8_t *) &rec, sizeof(rec)) != sizeof(rec)) memset(&rec, 0, sizeof(rec));  // past the end: a free one
+}
+
+void DataStore::saveBlobs() {
+  if (_num_blobs == 0) return;
   checkAdvBlobFile();
-  File file = _getContactsChannelsFS()->open("/adv_blobs", FILE_O_WRITE);
-  if (file) {
-    uint32_t pos = 0, found_pos = 0;
-    uint32_t min_timestamp = 0xFFFFFFFF;
-
-    // search for matching key OR evict by oldest timestamp
+  File file = openRead(_getContactsChannelsFS(), "/adv_blobs");
+  File out = _getContactsChannelsFS()->open("/adv_blobs", FILE_O_WRITE);
+  if (file && out) {
+    uint8_t slot[ADV_BLOB_QUEUE];   // the record in the file that each one replaces
+    int first = MAX_BLOBRECS, last = 0;
     BlobRec tmp;
-    file.seek(0);
-    while (file.read((uint8_t *) &tmp, sizeof(tmp)) == sizeof(tmp)) {
-      if (memcmp(key, tmp.key, sizeof(tmp.key)) == 0) {  // only match by 7 byte prefix
-        found_pos = pos;
-        break;
-      }
-      if (tmp.timestamp < min_timestamp) {
-        min_timestamp = tmp.timestamp;
-        found_pos = pos;
-      }
+    for (int i = 0; i < _num_blobs; i++) {
+      uint32_t min_timestamp = 0xFFFFFFFF;
+      slot[i] = 0;
 
-      pos += sizeof(tmp);
+      // search for matching key OR evict by oldest timestamp
+      file.seek(0);
+      for (int pos = 0; pos < MAX_BLOBRECS; pos++) {
+        readBlobRec(file, tmp);
+        if (memchr(slot, pos, i)) continue;   // taken by a previous one
+        if (memcmp(blob_queue[i].key, tmp.key, sizeof(tmp.key)) == 0) {  // only match by 7 byte prefix
+          slot[i] = pos;
+          break;
+        }
+        if (tmp.timestamp < min_timestamp) {
+          min_timestamp = tmp.timestamp;
+          slot[i] = pos;
+        }
+      }
+      if (slot[i] < first) first = slot[i];
+      if (slot[i] > last) last = slot[i];
     }
 
-    memcpy(tmp.key, key, sizeof(tmp.key));  // just record 7 byte prefix of key
-    memcpy(tmp.data, src_buf, len);
-    tmp.len = len;
-    tmp.timestamp = _clock->getCurrentTime();
-
-    file.seek(found_pos);
-    file.write((uint8_t *) &tmp, sizeof(tmp));
-
-    file.close();
-    return true;
+    // in one piece: a seek or a read between two writes would rewrite the rest every time
+    file.seek(first * sizeof(tmp));
+    out.seek(first * sizeof(tmp));
+    for (int pos = first; pos <= last; pos++) {
+      readBlobRec(file, tmp);
+      const uint8_t* s = (const uint8_t *) memchr(slot, pos, _num_blobs);
+      out.write((const uint8_t *) (s ? &blob_queue[s - slot] : &tmp), sizeof(tmp));
+    }
   }
-  return false; // error
+  if (file) file.close();
+  if (out) out.close();
+  _num_blobs = 0;
 }
 bool DataStore::deleteBlobByKey(const uint8_t key[], int key_len) {
   return true; // this is just a stub on NRF52/STM32 platforms

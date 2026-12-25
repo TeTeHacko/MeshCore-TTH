@@ -22,6 +22,8 @@ class DataStore {
   void loadPrefsInt(const char *filename, NodePrefs& prefs);
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
   void checkAdvBlobFile();
+  int _num_blobs = 0;       // adverts that are not in the file yet
+  uint32_t _blobs_since;    // when the first of them came
 #endif
 
 public:
@@ -43,6 +45,13 @@ public:
   uint8_t getBlobByKey(const uint8_t key[], int key_len, uint8_t dest_buf[]);
   bool putBlobByKey(const uint8_t key[], int key_len, const uint8_t src_buf[], uint8_t len);
   bool deleteBlobByKey(const uint8_t key[], int key_len);
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  void saveBlobs();         // writes the adverts that wait in RAM
+  uint32_t getBlobsWaitMillis() const;   // how long the first of them waits, 0 = none
+#else
+  void saveBlobs() { }      // a file for each advert, written by putBlobByKey()
+  uint32_t getBlobsWaitMillis() const { return 0; }
+#endif
   File openRead(const char* filename);
   File openRead(FILESYSTEM* fs, const char* filename);
   bool removeFile(const char* filename);

@@ -399,6 +399,7 @@ void MyMesh::onDiscoveredContact(ContactInfo &contact, bool is_new, uint8_t path
 }
 
 void MyMesh::onContactAdded(const ContactInfo& contact) {
+  contact_added = true;
   contactsChanged();
 }
 
@@ -926,6 +927,7 @@ MyMesh::MyMesh(mesh::Radio &radio, mesh::RNG &rng, mesh::RTCClock &rtc, SimpleMe
   sign_data = NULL;
   dirty_contacts_expiry = 0;
   adverts_dirty = false;
+  contact_added = false;
   memset(advert_paths, 0, sizeof(advert_paths));
   memset(send_scope.key, 0, sizeof(send_scope.key));
   send_unscoped = false;
@@ -2144,6 +2146,7 @@ void MyMesh::saveContacts() {
 
 void MyMesh::saveDirtyContacts() {
   if (dirty_contacts_expiry || adverts_dirty) saveContacts();
+  _store->saveBlobs();
 }
 
 void MyMesh::enterCLIRescue() {
@@ -2725,9 +2728,12 @@ void MyMesh::loop() {
   if (adverts_dirty && (uint32_t)(_ms->getMillis() - adverts_dirty_since) >= ADVERT_CONTACTS_WRITE_INTERVAL) {
     saveContacts();
   }
+  if (_store->getBlobsWaitMillis() >= ADVERT_CONTACTS_WRITE_INTERVAL) {
+    _store->saveBlobs();
+  }
 }
 
-// To check if there is pending work. Not adverts_dirty: the node sleeps meanwhile
+// To check if there is pending work. Not the adverts: the node sleeps meanwhile
 bool MyMesh::hasPendingWork() const {
   return _mgr->getOutboundTotal() > 0 || dirty_contacts_expiry != 0;
 }
