@@ -136,6 +136,12 @@ Repeater navíc:
   s rozhozenými hodinami nezamkl admina. Ukládá se jen u adminů: host smí
   jen číst a s prázdným guest heslem se jím stane kdokoli, takže by každý
   jeho dotaz znamenal zápis do flash. Klientů se to nijak netýká.
+  Hned se zapisuje všechno, co může uzel změnit (příkazy, login). Admin
+  požadavky, které jen čtou (status, telemetrie, statistiky, `get …`),
+  zapisují nejvýš jednou za 24 h (`ACL_TS_LAZY_SECS`) a kusy firmwaru vůbec:
+  jeden zápis stojí 4 mazání stránky a 40KiB OTA jich dělala přes tisíc.
+  Po výpadku napájení jde tedy znovu přehrát jen čtení z posledního dne –
+  uzel na ně jednou znovu odpoví adminovi, zašifrovaně.
 * **Hesla nejde hádat přes éter plnou rychlostí.** Upstream kontroluje každý
   login bez omezení a na špatné heslo ani neodpoví. Po 4 špatných heslech
   během 3 minut (`LOGIN_FAIL_MAX`, `LOGIN_FAIL_SECS`) se hesla do konce okna
@@ -541,6 +547,12 @@ The repeater also has:
   clock cannot lock its admin out. Only admins are stored: a guest can only
   read, and with the empty guest password anybody is one, so its every
   request would be a flash write. Nothing changes for clients.
+  Whatever may change the node (commands, logins) is written at once. Admin
+  requests that only read (status, telemetry, stats, `get ...`) write at most
+  once in 24 h (`ACL_TS_LAZY_SECS`), firmware chunks never: one write costs 4
+  page erases, and a 40 KiB OTA made over a thousand of them. So after a power
+  cut only the last day's reads can be replayed -- the node answers each once
+  more, encrypted to the admin.
 * **Passwords can no longer be guessed over the air at full speed.** Upstream
   checks every login without a limit and does not even answer a wrong one.
   After 4 wrong passwords within 3 minutes (`LOGIN_FAIL_MAX`,

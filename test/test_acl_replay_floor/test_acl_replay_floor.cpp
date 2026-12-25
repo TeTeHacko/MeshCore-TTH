@@ -225,6 +225,100 @@ TEST(AclReplayFloor, ShortWriteDoesNotRotateSlot) {
   EXPECT_EQ(c->last_timestamp, NOW - 20);
 }
 
+// --- flash wear: only what may change the node writes on every packet ---------
+
+namespace {
+
+// What the repeater does on an authenticated binary request / CLI command.
+bool acceptReq(Node& n, ClientInfo* c, uint8_t type, uint32_t ts, uint32_t now) {
+  if (ts <= c->last_req_timestamp) return false;
+  n.acl->persistReq(c, type, ts, now);
+  c->last_req_timestamp = ts;
+  return true;
+}
+bool acceptCli(Node& n, ClientInfo* c, const char* cmd, uint32_t ts, uint32_t now) {
+  if (ts <= c->last_timestamp) return false;
+  n.acl->persistCommand(c, cmd, ts, now);
+  c->last_timestamp = ts;
+  return true;
+}
+const uint8_t READS[] = { 0x01, 0x03, 0x04, 0x05, 0x06, 0x07, 0xF1 };
+
+}  // namespace
+
+TEST(AclReplayFloor, ReadsWriteOncePerDay) {
+  Node n;
+  ClientInfo* c = n.admin(1);
+  int writes = n.fs.writes;
+  uint32_t t = NOW;
+  for (int i = 0; i < 3 * 24 * 60; i++, t += 60) {   // one read a minute for three days
+    if (i % 2) ASSERT_TRUE(acceptReq(n, c, READS[i % sizeof(READS)], t, t));
+    else       ASSERT_TRUE(acceptCli(n, c, "get radio", t, t));
+  }
+  EXPECT_EQ(n.fs.writes - writes, 3);
+}
+
+TEST(AclReplayFloor, FirmwareChunksWriteNothing) {
+  Node n;
+  ClientInfo* c = n.admin(1);
+  ASSERT_TRUE(acceptCli(n, c, "fw begin 40960 7", NOW, NOW));
+  int writes = n.fs.writes;
+  for (uint32_t i = 1; i <= 2000; i++) {
+    n.acl->persistReq(c, 0xF0, NOW + i, NOW + 2 * 86400);   // not even past the daily window
+    n.acl->persistCommand(c, "fw w 96 AAAA", NOW + i, NOW + 2 * 86400);
+    n.acl->persistCommand(c, "01|fw w 96 AAAA", NOW + i, NOW + 2 * 86400);
+  }
+  EXPECT_EQ(n.fs.writes, writes);
+}
+
+TEST(AclReplayFloor, WhatChangesTheNodeIsWrittenAtOnce) {
+  Node n;
+  ClientInfo* c = n.admin(1);
+  uint32_t ts = NOW;
+  ASSERT_TRUE(acceptReq(n, c, 0x01, ts, ts));   // the daily write is spent
+  for (const char* cmd : { "reboot", "set tx 22", "01|set repeat off", "fw begin 40960 7", "fw apply",
+                           "password x", "advert", "ver", "getx", "  erase", "" }) {
+    int writes = n.fs.writes;
+    ++ts;
+    ASSERT_TRUE(acceptCli(n, c, cmd, ts, ts));
+    EXPECT_EQ(n.fs.writes, writes + 1) << cmd;
+    EXPECT_EQ(c->saved_timestamp, ts) << cmd;
+  }
+  for (int type = 0; type < 256; type++) {      // unknown request types included
+    if (type == 0xF0 || memchr(READS, type, sizeof(READS))) continue;
+    int writes = n.fs.writes;
+    ++ts;
+    ASSERT_TRUE(acceptReq(n, c, type, ts, ts));
+    EXPECT_EQ(n.fs.writes, writes + 1) << type;
+  }
+}
+
+// The repeater keeps separate floors for requests and commands. A command sent
+// BEFORE a read whose write was skipped, but heard after it, must still be written.
+TEST(AclReplayFloor, CommandOlderThanASkippedReadIsStillProtected) {
+  Node n;
+  ClientInfo* c = n.admin(1);
+  ASSERT_TRUE(acceptReq(n, c, 0x01, NOW, NOW));
+  ASSERT_TRUE(acceptReq(n, c, 0x01, NOW + 100, NOW + 100));     // skipped
+  ASSERT_TRUE(acceptCli(n, c, "reboot", NOW + 50, NOW + 101));
+  n.acl->save(&n.fs);
+  n.boot();
+  c = n.acl->getClient(idFor(1).pub_key, PUB_KEY_SIZE);
+  EXPECT_FALSE(acceptCli(n, c, "reboot", NOW + 50, NOW + 200));
+  // All a power cut opens: the skipped read is answered once more.
+  EXPECT_TRUE(acceptReq(n, c, 0x01, NOW + 100, NOW + 200));
+  EXPECT_FALSE(acceptReq(n, c, 0x01, NOW + 100, NOW + 201));
+}
+
+TEST(AclReplayFloor, ClockSetBackDoesNotStopTheDailyWrite) {
+  Node n;
+  ClientInfo* c = n.admin(1);
+  ASSERT_TRUE(acceptReq(n, c, 0x01, NOW, NOW));
+  int writes = n.fs.writes;
+  ASSERT_TRUE(acceptReq(n, c, 0x01, NOW + 1, NOW - 3600));
+  EXPECT_EQ(n.fs.writes, writes + 1);
+}
+
 int main(int argc, char** argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
