@@ -100,7 +100,7 @@ MultiSerialInterface interface_manager;
       LockedLFS ExtraFS(0xD4000, 0x19000, 128);
       // ExtraFS covers the usual place of the page journal (boards/*_extrafs.ld). Its own
       // pages are written directly: contacts and adverts would wear the journal out in weeks.
-      asm(".global __flash_journal_start\n .set __flash_journal_start, 0xD2000");  // HW-UNVERIFIED: page journal, power cut during a save
+      asm(".global __flash_journal_start\n .set __flash_journal_start, 0xD2000");
       asm(".global __flash_journal_from\n .set __flash_journal_from, 0xED000");    // InternalFS: identity and settings
       DataStore store(InternalFS, ExtraFS, rtc_clock);
     #else

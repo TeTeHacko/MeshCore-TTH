@@ -20,7 +20,7 @@ MEMORY
 /* Two pages for the page journal of flash_nrf5x.c (our Arduino core): every
  * filesystem page is written there first, so that a power loss during a save
  * does not take the whole filesystem. A core without the journal ignores it. */
-PROVIDE(__flash_journal_start = 0xEB000); /* HW-UNVERIFIED: page journal, power cut during a save */
+PROVIDE(__flash_journal_start = 0xEB000); /* page journal of our core */
 
 SECTIONS
 {

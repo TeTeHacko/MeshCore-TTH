@@ -22,7 +22,7 @@ MEMORY
  * does not take the whole filesystem. Below InternalFS; the companion mounts
  * ExtraFS there, defines the symbol itself and gets the two pages below 0xD4000.
  * A core without the journal ignores it. */
-PROVIDE(__flash_journal_start = 0xEB000); /* HW-UNVERIFIED: page journal, power cut during a save */
+PROVIDE(__flash_journal_start = 0xEB000); /* page journal of our core */
 
 SECTIONS
 {
