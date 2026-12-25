@@ -434,6 +434,7 @@ class CommonCLI {
   // it has to outlive buildAdvertData(), hence a member and not a local.
   char _adv_name[sizeof(NodePrefs::node_name) + 8];
   uint8_t _batt_level = 0;  // hysteresis state, see BatteryIcon.h
+  bool _save_failed = false;   // CUSTOM (TeTeHacko): see SaveReport
 
   mesh::RTCClock* getRTCClock() { return _rtc; }
   const char* advertName(size_t budget);
@@ -453,4 +454,22 @@ public:
   bool savePrefs(FILESYSTEM* _fs);
   void handleCommand(uint32_t sender_timestamp, char* command, char* reply);
   uint8_t buildAdvertData(uint8_t node_type, uint8_t* app_data);
+
+  // CUSTOM (TeTeHacko): a command must not answer OK for a value that did not
+  // reach flash. savePrefs() records a failed write itself, the other saves
+  // call saveFailed(); SaveReport, declared by the node's command handler,
+  // then replaces the reply. "Err..." is what tools read as a failure.
+  void saveFailed() { _save_failed = true; }
+  class SaveReport {
+    CommonCLI& _cli;
+    char* _reply;
+  public:
+    SaveReport(CommonCLI& cli, char* reply) : _cli(cli), _reply(reply) { cli._save_failed = false; }
+    ~SaveReport() {
+      if (!_cli._save_failed) return;
+      // a value that waits for a reboot is lost by it, not in force until then
+      strcpy(_reply, strstr(_reply, "reboot to apply") ? "Error: not saved"
+                                                     : "Error: not saved, applies only until reboot");
+    }
+  };
 };

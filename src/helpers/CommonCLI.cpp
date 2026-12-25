@@ -152,9 +152,11 @@ void CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename) {  // Legacy 
 }
 
 bool CommonCLI::savePrefs(FILESYSTEM* fs) {
-  return AtomicFile::write(fs, "/prefs.json", [&](File& file) {
+  bool ok = AtomicFile::write(fs, "/prefs.json", [&](File& file) {
     return _prefs->saveSerial(file);
   });
+  if (!ok) saveFailed();   // CUSTOM (TeTeHacko): see SaveReport
+  return ok;
 }
 
 #define MIN_LOCAL_ADVERT_INTERVAL   60
@@ -1306,7 +1308,7 @@ void CommonCLI::handleRegionCmd(char* command, char* reply) {
     if (strcmp(parts[2], "<null>") == 0) {
       _region_map->setDefaultRegion(NULL);
       _callbacks->onDefaultRegionChanged(NULL);
-      _callbacks->saveRegions();  // persist in one atomic step
+      if (!_callbacks->saveRegions()) saveFailed();  // persist in one atomic step
       sprintf(reply, " default scope is now <null>");
     } else {
       auto def = _region_map->findByNamePrefix(parts[2]);
@@ -1317,7 +1319,7 @@ void CommonCLI::handleRegionCmd(char* command, char* reply) {
         def->flags = 0;   // make sure allow flood enabled
         _region_map->setDefaultRegion(def);
         _callbacks->onDefaultRegionChanged(def);
-        _callbacks->saveRegions();  // persist in one atomic step
+        if (!_callbacks->saveRegions()) saveFailed();  // persist in one atomic step
         sprintf(reply, " default scope is now %s", def->name);
       } else {
         strcpy(reply, "Err - region table full");

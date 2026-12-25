@@ -67,6 +67,35 @@ inline char* ltoa(long v, char* buf, int base) {
 #define LPP_CURRENT 117
 #define LPP_ALTITUDE 121
 #define LPP_POWER 128
+// the rest of the types: `get`/`sensor` formatting in the real CommonCLI.cpp
+#define LPP_DIGITAL_INPUT 0
+#define LPP_DIGITAL_OUTPUT 1
+#define LPP_ANALOG_INPUT 2
+#define LPP_ANALOG_OUTPUT 3
+#define LPP_GENERIC_SENSOR 100
+#define LPP_LUMINOSITY 101
+#define LPP_PRESENCE 102
+#define LPP_ACCELEROMETER 113
+#define LPP_FREQUENCY 118
+#define LPP_PERCENTAGE 120
+#define LPP_CONCENTRATION 125
+#define LPP_DISTANCE 130
+#define LPP_ENERGY 131
+#define LPP_DIRECTION 132
+#define LPP_UNIXTIME 133
+#define LPP_GYROMETER 134
+#define LPP_COLOUR 135
+#define LPP_GPS 136
+#define LPP_SWITCH 142
+#define LPP_GPS_SIZE 9
+
+// --- chip registers `get chip` reads ----------------------------------------
+struct HostFicr { struct { uint32_t PART, VARIANT; } INFO; };
+struct HostUicr { uint32_t APPROTECT; };
+inline HostFicr host_ficr = {{0x52840, 0x41414630}};
+inline HostUicr host_uicr = {0xFFFFFFFF};
+#define NRF_FICR (&host_ficr)
+#define NRF_UICR (&host_uicr)
 
 class CayenneLPP {
   uint8_t _buf[1] = {0};

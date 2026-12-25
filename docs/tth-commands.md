@@ -250,6 +250,19 @@ make a unit read exactly, measure the battery with a multimeter and set
 default (`0` = default). Nodes without their own setting read ~1 % lower after
 the upgrade than at the former 3.0.
 
+## A value that did not reach flash (repeater, room server, sensor)
+
+A command that saves answers `OK` only when the write succeeded. Otherwise the
+whole reply is replaced, and starts with `Err` as tools expect from a failure:
+
+| reply | when | what holds |
+|---|---|---|
+| `Error: not saved, applies only until reboot` | the preferences (`set …`, `password`, `set radio.silence`, `filter …`, `region save`), the ACL (`setperm`) or the default region (`region default`) | the value is in force; a reboot brings back the previous one, or the default if the file was left incomplete |
+| `Error: not saved` | a value that waits for a reboot (`set radio`, `set freq`, a new private key) | nothing changed for good; do not reboot expecting the new value |
+
+`setperm` writes `/s_contacts` before it answers (it used to wait 5 s). Not
+covered: `ble on|off` (its marker file) and `log start`.
+
 ## Diagnostics
 
 | command | where | what |

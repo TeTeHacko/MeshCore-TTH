@@ -16,11 +16,27 @@
 
 // Preferences, regions, identity files and the board commands are not what the
 // role tests are about: a node with defaults, no regions and nothing saved.
+// A test that is about them compiles the real CommonCLI.cpp
+// (HOST_REAL_COMMONCLI) and brings its own maintenance hook (HOST_OWN_MAINT).
+#ifndef HOST_REAL_COMMONCLI
 void CommonCLI::loadPrefs(FILESYSTEM*) {}
 bool CommonCLI::savePrefs(FILESYSTEM*) { return true; }
 void CommonCLI::handleCommand(uint32_t, char*, char* reply) { strcpy(reply, "Unknown command"); }
 uint8_t CommonCLI::buildAdvertData(uint8_t, uint8_t*) { return 0; }
-bool IdentityStore::save(const char*, const mesh::LocalIdentity&) { return true; }
+#else
+// what the real CommonCLI.cpp links against beyond what a role does
+bool mesh::LocalIdentity::validatePrivateKey(const uint8_t[64]) { return true; }
+void mesh::LocalIdentity::readFrom(const uint8_t*, size_t) {}
+size_t mesh::LocalIdentity::writeTo(uint8_t*, size_t) { return 0; }
+RegionEntry* RegionMap::findByNamePrefix(const char*) { return nullptr; }
+size_t RegionMap::exportTo(char*, size_t) const { return 0; }
+void RegionMap::setHomeRegion(const RegionEntry*) {}
+void RegionMap::setDefaultRegion(const RegionEntry*) {}
+bool RegionMap::removeRegion(const RegionEntry&) { return false; }
+#endif
+inline bool host_identity_save_fails = false;
+inline bool host_region_save_fails = false;
+bool IdentityStore::save(const char*, const mesh::LocalIdentity&) { return !host_identity_save_fails; }
 
 bool TransportKey::isNull() const {
   for (uint8_t b : key) if (b) return false;
@@ -30,7 +46,7 @@ uint16_t TransportKey::calcTransportCode(const mesh::Packet*) const { return 1; 
 
 RegionMap::RegionMap(TransportKeyStore& store) : _store(&store) { num_regions = 0; default_id = home_id = 0; }
 bool RegionMap::load(FILESYSTEM*, const char*) { return false; }
-bool RegionMap::save(FILESYSTEM*, const char*) { return true; }
+bool RegionMap::save(FILESYSTEM*, const char*) { return !host_region_save_fails; }
 bool RegionMap::is_name_char(uint8_t c) { return c > ' '; }
 RegionEntry* RegionMap::putRegion(const char*, uint16_t, uint16_t) { return nullptr; }
 RegionEntry* RegionMap::findMatch(mesh::Packet*, uint8_t) { return nullptr; }
@@ -42,7 +58,9 @@ int RegionMap::getTransportKeysFor(const RegionEntry&, TransportKey*, int) { ret
 int RegionMap::exportNamesTo(char* dest, int, uint8_t, bool) { dest[0] = 0; return 0; }
 
 extern "C" void nrf52WakeFromISR(void) {}
+#ifndef HOST_OWN_MAINT
 bool maintHandleCommand(uint32_t, const char*, char*) { return false; }
+#endif
 int maintHandleRequest(bool, const uint8_t*, int, uint8_t*, int) { return 0; }
 uint8_t maintPwrSaveFlags() { return 0; }
 bool identHandleCommand(const char*, char*) { return false; }
