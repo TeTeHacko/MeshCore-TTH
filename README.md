@@ -205,6 +205,12 @@ Repeater navíc:
   Stejně čekají (nRF52) uložené adverty pro sdílení a export kontaktu: až 32
   jich je v RAM, aplikace je dostane hned, a když se místo zaplní dřív než za
   hodinu, zapíšou se dřív. Advert nového kontaktu se zapíše ihned.
+* Limit vysílání (`set dutycycle`) platí i pro dlouhé pakety. Uzel s plnou
+  frontou dřív při nastavených 10 % vysílal až 16 % času, protože se paket smí
+  začít vysílat, i když na něj zbývá jen část rozpočtu, a rozdíl se odpouštěl.
+  Teď ho uzel před dalším paketem dočeká. Po klidnější době smí uzel rozpočet
+  ušetřený za poslední hodinu utratit najednou, takže jediná hodina může mít
+  až dvojnásobek limitu.
 * RSSI každého paketu se zaznamená při příjmu.
 * Přehnaně dlouhý `set radio …` se odmítne, místo aby přepsal zásobník.
 * Kontakt, který aplikace přidá bez polohy, už nedostane jako polohu smetí ze
@@ -650,6 +656,12 @@ The repeater also has:
   The stored adverts used to share and export a contact wait the same way
   (nRF52): up to 32 in RAM, where the app gets them at once, and written earlier
   when there is no room for more. The advert of a new contact is written at once.
+* The transmit limit (`set dutycycle`) holds for long packets too. At a setting
+  of 10 % a node with a full queue used to transmit up to 16 % of the time: a
+  packet may start when only a part of its airtime is left in the budget, and
+  the difference was forgiven. Now the node waits for it before the next packet.
+  After a quieter time a node may spend the budget saved in the last hour at
+  once, so a single hour can reach twice the limit.
 * Per-packet RSSI captured at RX.
 * An overlong `set radio ...` is refused instead of overwriting the stack.
 * A contact the app adds without a location no longer gets stack garbage as

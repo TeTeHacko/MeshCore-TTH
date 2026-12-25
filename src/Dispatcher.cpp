@@ -35,7 +35,7 @@ void Dispatcher::begin() {
 
   duty_cycle_window_ms = getDutyCycleWindowMs();
   float duty_cycle = 1.0f / (1.0f + getAirtimeBudgetFactor());
-  tx_budget_ms = (unsigned long)(duty_cycle_window_ms * duty_cycle);
+  tx_budget_ms = (long)(duty_cycle_window_ms * duty_cycle);
   last_budget_update = _ms->getMillis();
 
   _radio->begin();
@@ -51,12 +51,14 @@ void Dispatcher::updateTxBudget() {
   unsigned long elapsed = now - last_budget_update;
 
   float duty_cycle = 1.0f / (1.0f + getAirtimeBudgetFactor());
-  unsigned long max_budget = (unsigned long)(getDutyCycleWindowMs() * duty_cycle);
+  long max_budget = (long)(getDutyCycleWindowMs() * duty_cycle);
   float refill = elapsed * duty_cycle + tx_budget_carry;   // keep the fraction, truncating it lost up to 1 ms per call
 
+  if (refill > max_budget) refill = max_budget;   // weeks without a send must not overflow the signed budget
+
   if (refill >= 1.0f) {
-    tx_budget_ms += (unsigned long)refill;
-    tx_budget_carry = refill - (unsigned long)refill;
+    tx_budget_ms += (long)refill;
+    tx_budget_carry = refill - (long)refill;
     if (tx_budget_ms > max_budget) {
       tx_budget_ms = max_budget;
     }
@@ -103,11 +105,11 @@ void Dispatcher::loop() {
 
       updateTxBudget();
 
-      if (t > tx_budget_ms) {
-        tx_budget_ms = 0;
-      } else {
-        tx_budget_ms -= t;
-      }
+      // The budget may go negative: a packet starts on half of the longest airtime, what it
+      // used above that is paid back before the next one. A late or jumped clock can not
+      // charge more than the longest time this send was allowed to take.
+      long max_t = outbound_expiry - outbound_start;
+      tx_budget_ms -= t < max_t ? t : max_t;
 
       if (tx_budget_ms < MIN_TX_BUDGET_RESERVE_MS) {
         float duty_cycle = 1.0f / (1.0f + getAirtimeBudgetFactor());
@@ -316,9 +318,10 @@ void Dispatcher::checkSend() {
   updateTxBudget();
   
   uint32_t est_airtime = _radio->getEstAirtimeFor(MAX_TRANS_UNIT);
-  if (tx_budget_ms < est_airtime / MIN_TX_BUDGET_AIRTIME_DIV) {
+  long min_budget = est_airtime / MIN_TX_BUDGET_AIRTIME_DIV;
+  if (tx_budget_ms < min_budget) {
     float duty_cycle = 1.0f / (1.0f + getAirtimeBudgetFactor());
-    unsigned long needed = est_airtime / MIN_TX_BUDGET_AIRTIME_DIV - tx_budget_ms;
+    unsigned long needed = min_budget - tx_budget_ms;
     next_tx_time = futureMillis((unsigned long)(needed / duty_cycle));
     return;
   }

@@ -139,7 +139,7 @@ class Dispatcher {
   uint32_t n_sent_flood, n_sent_direct;
   uint32_t n_recv_flood, n_recv_direct;
   uint32_t n_tx_start_fail, n_tx_timeout;   // CUSTOM (TeTeHacko): TX failure tallies (see MESH_TX_RETRIES)
-  unsigned long tx_budget_ms;
+  long tx_budget_ms;    // negative: airtime still to be paid back
   float tx_budget_carry;
   unsigned long last_budget_update;
   unsigned long duty_cycle_window_ms;
@@ -198,7 +198,7 @@ public:
 
   unsigned long getTotalAirTime() const { return total_air_time; }
   unsigned long getReceiveAirTime() const {return rx_air_time; }
-  unsigned long getRemainingTxBudget() const { return tx_budget_ms; }
+  unsigned long getRemainingTxBudget() const { return tx_budget_ms > 0 ? tx_budget_ms : 0; }
   uint16_t getErrFlags() const { return _err_flags; }
   long getNextTxDelayMs() const { return (long)(next_tx_time - _ms->getMillis()); }
   uint32_t getNumSentFlood() const { return n_sent_flood; }
