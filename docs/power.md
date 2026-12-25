@@ -355,6 +355,21 @@ admin over the mesh:
 Every way off (`poweroff`, cutoff, bootlock) puts the LoRa radio to sleep and stops the
 GPS before SYSTEMOFF; both keep their supply there and would otherwise keep running.
 
+The check before the radio start was run on a SenseCAP Solar with its own cell
+(~4.1 V) on 25 Dec 2026, USB unplugged once. A test insert, not part of the
+tree, logged every boot and set the values while the node ran on the cell:
+
+* bootlock 3600 mV, reboot: boots, radio up; `set pwr.bootlock 4200` refused.
+* `set adc.multiplier 2.5` (the node reads 3438 mV), reboot: asleep before
+  `radio_init()`, so the saved calibration is in force that early. It stayed
+  asleep for 11 minutes, without BLE.
+* USB plugged in: woke (`RESETREAS` VBUS) and skipped the check, while the
+  reading was still below the threshold; `get pwr` said `off: Boot Protection`,
+  and `set pwr.bootlock off` turned the lock off.
+
+Not tried: the LPCOMP wake by a recovering cell (the cell stayed above the
+reference), the current drawn while asleep, a radio that is really dead.
+
 Adaptive power-saving thresholds live in `/pwr_save` (separate from `/pwr_guard`
 and prefs) and never overwrite the user's `radio.rxgain` or `radio.rxps` prefs
 (`get radio.rxgain` reports `> on (effective: off)` while throttled, and
