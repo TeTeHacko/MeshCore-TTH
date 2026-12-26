@@ -103,8 +103,12 @@ struct Node {
 
   Node() { maint.begin(&fs, &prefs, nullptr); }
   const char* cli(const char* command) {
+    // handleCommand() compares fixed lengths with memcmp(), like on the node it
+    // needs the command in a buffer longer than the text.
+    char buf[160] = "";
+    strncpy(buf, command, sizeof(buf) - 1);
     reply[0] = 0;
-    EXPECT_TRUE(maint.handleCommand(0, command, reply)) << command;
+    EXPECT_TRUE(maint.handleCommand(0, buf, reply)) << command;
     return reply;
   }
 };
