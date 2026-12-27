@@ -14,7 +14,9 @@ from loop_task() and compares the deepest one with
 
 Calls through a pointer are not in the disassembly. Those that matter are listed
 in EDGES by method name; the reserve is for the rest (display drivers, RadioLib).
-A chain through a function that calls itself is counted once.
+A function that calls itself, directly or through others (littlefs), is counted once
+in a chain; the result does not depend on the order of the functions in the image.
+Test: .tth/tools/test_stack_check.py
 
 As a PlatformIO script ([nrf52_base] extra_scripts) it runs after linking and
 fails the build. By hand:
@@ -39,6 +41,8 @@ MUST_REACH = r"mesh::Mesh::onRecvPacket$"  # else EDGES no longer match the sour
 LOOP_STACK = 4096  # bytes; the PlatformIO script reads it from the core
 SWITCH = 208  # exception frame 108 + s16-s31, r4-r11, lr pushed by PendSV
 RESERVE = 256
+MAX_CYCLE = 12  # functions calling each other in a circle: up to here every way through is
+# tried (littlefs has 3), a bigger circle is counted whole, never too little
 
 # (caller, callee) of calls through a vtable or a function pointer; names without
 # arguments, regular expressions, searched
@@ -132,18 +136,59 @@ def parse(lines: list[str]) -> dict[int, Func]:
     return funcs
 
 
-def deepest(funcs: dict[int, Func], start: int, skip: set[int]) -> tuple[int, list[int]]:
-    memo: dict[int, tuple[int, list[int]]] = {}
+def cycles(funcs: dict[int, Func], start: int, skip: set[int]) -> dict[int, frozenset[int]]:
+    """Every function reachable from start -> those it is in a call cycle with, itself
+    included (Tarjan's strongly connected components)."""
+    index: dict[int, int] = {}
+    low: dict[int, int] = {}
+    stack: list[int] = []
+    group: dict[int, frozenset[int]] = {}
 
-    def walk(a: int, path: frozenset[int]) -> tuple[int, list[int]]:
-        if a in memo:
-            return memo[a]
+    def visit(a: int) -> None:
+        index[a] = low[a] = len(index)
+        stack.append(a)
+        for c in funcs[a].calls - skip:
+            if c not in index:
+                visit(c)
+                low[a] = min(low[a], low[c])
+            elif c not in group:
+                low[a] = min(low[a], index[c])
+        if low[a] == index[a]:
+            at = stack.index(a)
+            members = frozenset(stack[at:])
+            del stack[at:]
+            for m in members:
+                group[m] = members
+
+    visit(start)
+    return group
+
+
+def deepest(funcs: dict[int, Func], start: int, skip: set[int]) -> tuple[int, list[int]]:
+    """The most expensive chain from start, no function in it twice. A depth is remembered
+    only together with what it was computed for: the functions of the cycle already on the
+    chain. Without them it depended on where the cycle was entered first, that is on the
+    order of the functions in the image, and could come out too low."""
+    group = cycles(funcs, start, skip)
+    memo: dict[tuple[int, frozenset[int]], tuple[int, list[int]]] = {}
+
+    def walk(a: int, used: frozenset[int]) -> tuple[int, list[int]]:
+        """used: functions of a's cycle that are on the chain above it"""
+        if (a, used) in memo:
+            return memo[a, used]
+        members = group[a]
         best: tuple[int, list[int]] = (0, [])
-        for c in funcs[a].calls:
-            if c not in path and c not in skip:
-                best = max(best, walk(c, path | {a}))
-        memo[a] = (funcs[a].frame + best[0], [a, *best[1]])
-        return memo[a]
+        if len(members) > MAX_CYCLE:
+            # too many ways through: all of it once, then the deepest way out
+            for c in set().union(*(funcs[m].calls for m in members)) - members - skip:
+                best = max(best, walk(c, frozenset()))
+            rest = sorted(members - {a})
+            best = (best[0] + sum(funcs[m].frame for m in rest), [*rest, *best[1]])
+        else:
+            for c in funcs[a].calls - skip - used:
+                best = max(best, walk(c, used | {a} if c in members else frozenset()))
+        memo[a, used] = (funcs[a].frame + best[0], [a, *best[1]])
+        return memo[a, used]
 
     return walk(start, frozenset())
 
