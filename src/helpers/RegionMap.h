@@ -52,7 +52,11 @@ public:
   // CUSTOM (TeTeHacko): `region put <name>` for each name of a comma-separated
   // list (flood allowed, parent = wildcard). Returns how many it put.
   int putDefaults(const char* csv);
-  void resetFrom(const RegionMap& src) { num_regions = 0; next_id = src.next_id; }
+  void resetFrom(const RegionMap& src) {   // everything except the region list
+    num_regions = 0;
+    next_id = src.next_id; home_id = src.home_id; default_id = src.default_id;
+    wildcard = src.wildcard;
+  }
   int getCount() const { return num_regions; }
   const RegionEntry* getByIdx(int i) const { return &regions[i]; }
   const RegionEntry* getRoot() const { return &wildcard; }
