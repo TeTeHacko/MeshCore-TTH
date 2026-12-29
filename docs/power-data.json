@@ -16,6 +16,11 @@
   ],
   "schema": 1,
   "sources": {
+    "protocol-2026-12-29": {
+      "url": "measurements/2026-12-29-xiao-variants/result.md",
+      "en": "measurement 29. 12. 2026 (two XIAO boards on 3V3, settings, image variants, TX)",
+      "cs": "měření 29. 12. 2026 (dvě desky XIAO na 3V3, nastavení, varianty obrazu, vysílání)"
+    },
     "protocol-2026-12-04": {
       "url": "measurements/2026-12-04-stock-vs-tth/protocol.md",
       "en": "measurement protocol 4. 12. 2026 (stock vs this fork, k = 2)",
@@ -283,8 +288,8 @@
     {
       "kind": "delta", "option": "powersaving", "from": "off", "to": "on",
       "board": "xiao", "firmware": "tth",
-      "value": -2.7, "unit": "mA", "date": "2026-11",
-      "source": "power-summary", "measured": true
+      "value": [-3.64, -3.53], "unit": "mA", "voltage": 3.28, "date": "2026-12-29",
+      "source": "protocol-2026-12-29", "measured": true
     },
     {
       "kind": "delta", "option": "rxps", "from": "off", "to": "balanced",
@@ -398,6 +403,34 @@
       "cs": "DC/DC regulátor vypnutý (všechny firmwary ho mají zapnutý)",
       "value": 0.6, "unit": "mA", "voltage": 3.3, "date": "2026-11",
       "source": "power-nrf52", "measured": true
+    },
+    {
+      "kind": "info", "option": "led", "board": "xiao", "firmware": "tth",
+      "en": "BLE advertising LED blinking (RPT_BLE_CONN_LED, off by default)",
+      "cs": "blikající LED BLE advertisingu (RPT_BLE_CONN_LED, výchozí zhasnutá)",
+      "value": 0.06, "unit": "mA", "voltage": 3.28, "date": "2026-12-29",
+      "source": "protocol-2026-12-29", "measured": true
+    },
+    {
+      "kind": "info", "option": "companion", "board": "xiao", "firmware": "tth",
+      "en": "companion BLE image instead of the repeater with powersaving on",
+      "cs": "companion BLE místo repeateru s powersaving on",
+      "value": 0.91, "unit": "mA", "voltage": 3.28, "date": "2026-12-29",
+      "source": "protocol-2026-12-29", "measured": true
+    },
+    {
+      "kind": "info", "option": "ota", "board": "xiao", "firmware": "tth",
+      "en": "OTA updates built in (FW_OTA): no measurable difference",
+      "cs": "zabudované OTA (FW_OTA): bez měřitelného rozdílu",
+      "value": 0, "unit": "mA", "voltage": 3.28, "date": "2026-12-29",
+      "source": "protocol-2026-12-29", "measured": true
+    },
+    {
+      "kind": "info", "option": "poweroff", "board": "xiao", "firmware": "tth",
+      "en": "whole node after `poweroff` (radio asleep, 3V3 fed)",
+      "cs": "celý uzel po `poweroff` (rádio spí, napájení do 3V3)",
+      "value": 0.02, "unit": "mA", "voltage": 3.28, "date": "2026-12-29",
+      "source": "protocol-2026-12-29", "measured": true
     }
   ],
   "traffic": {
@@ -418,13 +451,16 @@
       "cs": "proud navíc po dobu příjmu paketu (rádio drženo v RX, MCU vzhůru)"
     },
     "tx_current": {
-      "_comment": "radio current in TX by output power; the page interpolates linearly in dBm. 14 and 22 dBm are datasheet figures, the rest a guess.",
+      "_comment": "current the node adds while transmitting, by configured output power; the page interpolates linearly in dBm. Measured 29. 12. 2026 on XIAO nRF52840 + Wio-SX1262 (3V3 feed, plateau minus the idle current with the CPU awake, 180 B packets); radiated power was not measured.",
       "unit": "mA", "voltage": 3.3,
       "points": [
-        { "dbm": -9, "value": 15, "measured": false, "source": "estimate" },
-        { "dbm": 0, "value": 20, "measured": false, "source": "estimate" },
-        { "dbm": 14, "value": 45, "measured": false, "source": "sx1262-datasheet" },
-        { "dbm": 22, "value": 118, "measured": false, "source": "sx1262-datasheet" }
+        { "dbm": -9, "value": 10.5, "measured": true, "source": "protocol-2026-12-29" },
+        { "dbm": 0, "value": 16.4, "measured": true, "source": "protocol-2026-12-29" },
+        { "dbm": 7, "value": 29.0, "measured": true, "source": "protocol-2026-12-29" },
+        { "dbm": 14, "value": 52.0, "measured": true, "source": "protocol-2026-12-29" },
+        { "dbm": 17, "value": 65.2, "measured": true, "source": "protocol-2026-12-29" },
+        { "dbm": 20, "value": 77.6, "measured": true, "source": "protocol-2026-12-29" },
+        { "dbm": 22, "value": 85.9, "measured": true, "source": "protocol-2026-12-29" }
       ]
     }
   },

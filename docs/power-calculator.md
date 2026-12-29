@@ -21,8 +21,8 @@ power.md.</noscript></div>
   estimate; the result says how much of the total is measured.
 - **Traffic:** packets × LoRa time on air (Semtech formula) × radio current.
   The presets are 30/10, 120/60 and 600/300 received/transmitted packets per
-  hour; exact numbers, packet length, modulation and the (estimated) TX and RX
-  currents are under *Advanced*.
+  hour; exact numbers, packet length, modulation and the TX current (measured
+  on a XIAO) and RX current (measured upper bound) are under *Advanced*.
 - **I2C sensors:** what the chip draws between reads (telemetry is read only
   when asked), from its datasheet. This fork puts every sensor to sleep between
   reads; upstream leaves the INA219/226/260/3221 converting (0.3-0.7 mA each)
