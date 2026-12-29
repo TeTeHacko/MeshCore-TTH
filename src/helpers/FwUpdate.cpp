@@ -4,6 +4,7 @@
 
 #include "FwUpdate.h"
 #include "FwPatch.h"
+#include "FwSettings.h"
 
 #if defined(NRF52_PLATFORM)
 
@@ -364,7 +365,7 @@ RAMFUNC static void copy_and_reset(Inflate *s, CopyCtx *c) {
   // 1) the bootloader learns the new CRC before a single app byte changes
   wdt_feed();
   nvmc_erase(BL_SETTINGS);
-  nvmc_write(BL_SETTINGS, (const uint8_t *)c->settings, PAGE);
+  fwu_write_settings(nvmc_write, BL_SETTINGS, (const uint8_t *)c->settings, PAGE);
   // 2) inflate over the running image
   inf_run(s);
   // 3) whatever happened, reset; a CRC mismatch keeps the node in the bootloader
@@ -397,7 +398,7 @@ RAMFUNC static void patch_and_reset(fwp_job *j, const uint32_t *settings) {
   // 1) the bootloader learns the new CRC before a single app byte changes
   wdt_feed();
   nvmc_erase(BL_SETTINGS);
-  nvmc_write(BL_SETTINGS, (const uint8_t *)settings, PAGE);
+  fwu_write_settings(nvmc_write, BL_SETTINGS, (const uint8_t *)settings, PAGE);
   // 2) patch the running image in place
   fwp_run(j);
   // 3) whatever happened, reset; a CRC mismatch keeps the node in the bootloader

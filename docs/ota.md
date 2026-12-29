@@ -73,7 +73,9 @@ What the node checks before it touches its own image:
 4. `fw apply`: battery at 3.8 V or more unless the node runs on USB. The
    bootloader settings get the new image's CRC **first**, so a power cut during
    the rewrite leaves the node in the bootloader (back with USB/BLE DFU), not
-   in half an image.
+   in half an image. In the settings page itself, the word with the CRC is
+   written **last**: a cut before it leaves the old application, which a 0.11.0
+   bootloader starts (older ones wait in DFU).
 
 ## When an update goes wrong
 

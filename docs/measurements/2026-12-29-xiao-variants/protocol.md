@@ -135,5 +135,64 @@ word `0x70f50001` to `0xFF000`, leave the rest of the page `0xFF`, reset.
 CFSR `0x00008200`, HFSR `0x40000000`, the same after another reset. Controls: an
 erased page boots the old application; a complete page with a wrong CRC goes to
 ordinary DFU. The window is about two word writes in a write of about 20 s.
-Not fixed here. Possible fixes: the bootloader bounds `bank_0_size` to the
-application region, or `fw apply` writes the size before `bank_0`.
+
+**Fixed in the firmware, bootloader unchanged.** Both RAM routines
+(`copy_and_reset`, `patch_and_reset`) now write words 1–1023 of the erased page
+first and word 0 (`bank_0` + CRC) last (`src/helpers/FwSettings.h`, host test
+`test/test_fwsettings`, which fails with the old order). Until word 0 is written,
+`bank_0` reads `0xFFFF` and the bootloader checks the vector table of the
+application, which is still the old one.
+
+Page states built by hand over SWD (x5, `0.11.0-tth3`, old application in flash):
+
+| page state | bootloader |
+|---|---|
+| erased | old application |
+| word 1 only | old application |
+| words 1 and 2 | old application |
+| all but word 0 | old application |
+| word 0 half written, CRC only (`0xc360ffff`) | old application |
+| word 0 half written, `bank_0` only (`0xffff0001`) | stays in DFU |
+| complete page (CRC of the new image), old application | stays in DFU |
+| old order, word 0 only (`0x70f50001`), control | HardFault (`CFSR 0x8200`) |
+
+A half-programmed halfword keeps every 1 bit of its final value, so it reads 0
+(which would skip the CRC check) only if the final CRC is 0, and `fw apply`
+refuses such an image. A half-programmed `bank_0` could read as a value not
+tried here; the old order programmed the same word.
+
+**Real `fw apply`** with write watchpoints on `0xFF004`, `0xFF008` and
+`0xFF000`, once as a delta (observer-ota) and once as a full image (the plain
+`-ota` variant: the observer-ota full package, 332 273 B, does not fit the
+319 488 B free): word 1, then the size, then word 0, with the application still
+untouched when word 0 appeared. Both booted the new image and the flash equalled
+it. The same watchpoints on the old code saw word 0 written first, with the size
+still `0xFFFFFFFF`.
+
+**Resets during the settings write:** 27 immediate SWD resets (`SYSRESETREQ`),
+19 at a watchpoint after a chosen word (words 1–7, 145, 590, 829, 875, 1023 and
+word 0) and 8 timed 0–130 ms after the page erase started. 24 left word 0 erased
+and booted the old application, 3 had the complete page and went to DFU. No
+HardFault, application untouched in all. An earlier series of 19 with `reset
+run`, where a halted core runs on for a moment so the position is not exact, gave
+the same two outcomes.
+
+**Not verified:**
+
+- A real power loss at any point of the settings write. A SWD reset does not
+  leave a half-erased page or a half-programmed word.
+- A loss during the page erase (about 85 ms). Resets 0–55 ms after its start
+  left a fully erased page, so they do not show what an unfinished erase leaves.
+  It could leave a valid `bank_0` with a damaged size, which would end in the same
+  HardFault; the bootloader's own settings save erases the same page. Only a
+  bound on `bank_0_size` in the bootloader would cover it.
+- Bootloaders 0.9.2 and 0.10.0 have no fallback for `bank_0 = 0xFFFF`: after a
+  cut they should wait in DFU, as before (read from the source).
+- `tth4` and a SenseCAP board: not tried.
+
+## 7. Radio runs (not evaluated yet)
+
+The first run started on 29 Dec at 21:31 and was killed at 21:51, after cell g1,
+when the process group that had started it was torn down. The unfinished cell g2
+was discarded. The settings of all three boards were read back, and the run was
+restarted at 22:36 from g2 as a systemd user unit, writing to new output files.
