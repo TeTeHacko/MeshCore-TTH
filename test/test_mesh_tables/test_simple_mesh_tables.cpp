@@ -97,6 +97,16 @@ TEST(SimpleMeshTables, Clear_RemovesSeenPacket) {
     EXPECT_FALSE(t.wasSeen(&p));
 }
 
+// a shared contact's advert is marked when received and again when sent
+TEST(SimpleMeshTables, Clear_RemovesPacketMarkedTwice) {
+    SimpleMeshTables t;
+    Packet p = makeFloodPacket(0x01);
+    t.markSeen(&p);
+    t.markSeen(&p);
+    t.clear(&p);
+    EXPECT_FALSE(t.wasSeen(&p));
+}
+
 // ── markSeen is idempotent ───────────────────────────────────────────
 //
 // The send paths (Mesh::sendFlood, sendDirect, sendZeroHop) call markSeen()
@@ -116,17 +126,6 @@ TEST(SimpleMeshTables, MarkSeen_Repeated_DoesNotEvictOlderEntries) {
 
     EXPECT_TRUE(t.wasSeen(&older));   // must not have been pushed out of the ring
     EXPECT_TRUE(t.wasSeen(&resent));
-}
-
-TEST(SimpleMeshTables, MarkSeen_Repeated_StillClearsInOneCall) {
-    SimpleMeshTables t;
-    Packet p = makeFloodPacket(0x01);
-
-    t.markSeen(&p);
-    t.markSeen(&p);
-    t.clear(&p);   // clear() removes the first match only
-
-    EXPECT_FALSE(t.wasSeen(&p));
 }
 
 int main(int argc, char** argv) {
