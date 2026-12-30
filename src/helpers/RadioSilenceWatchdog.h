@@ -115,11 +115,13 @@ private:
 // "Is something waiting to be sent?" for the TX stall watchdog. A packet that
 // expired in the queue (MAX_PACKET_QUEUE_AGE_MS) left it without having been
 // sent, so an empty queue right after that must not end a stall. Held for one
-// watchdog step: a reboot takes longer than that, so one burst dropped for duty
-// cycle on an otherwise quiet site cannot cause one.
+// minimum watchdog step less one minute. Counted from queueing, the hold ends
+// after 60 s in the queue + 4 min = 5 min, and the earliest reboot (threshold
+// 1 min + step 5 min) is at 6 min: one burst dropped for duty cycle on an
+// otherwise quiet site cannot cause a reboot at any threshold.
 class TxWaiting {
 public:
-  static constexpr uint32_t HOLD_MS = RadioSilenceWatchdog::MIN_STEP_MS;
+  static constexpr uint32_t HOLD_MS = RadioSilenceWatchdog::MIN_STEP_MS - 60000;
 
   bool poll(uint32_t now, int queued, uint32_t expired, uint32_t sent) {
     if (sent != _sent) {

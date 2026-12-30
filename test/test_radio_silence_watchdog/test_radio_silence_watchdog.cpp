@@ -253,18 +253,42 @@ TEST(TxStallWatchdog, FrozenSentWithExpiringPacketsStillReboots) {
 }
 
 // One burst dropped for duty cycle on a quiet site: nothing left to send, no reboot.
+// A packet is dropped once it is OLDER than 60 s, and a burst is queued over a
+// few seconds: both push the end of the hold towards the reboot.
 TEST(TxStallWatchdog, OneExpiredBurstThenQuietNeverReboots) {
-    for (uint16_t minutes : {1, 15}) {
+    const uint32_t STEP = 100, AGE = MIN + STEP, APART = 2000;
+    for (uint16_t minutes : {1, 2, 15}) {
         A wd;
         TxWaiting w;
-        wd.begin(0, 0, 0);
+        wd.begin(0, 7, 0);   // the sent counter as it is now, or the first poll restarts the quiet time
         wd.setMinutes(minutes);
-        for (uint32_t t = 0; t < 24 * 60 * MIN; t += 1000) {
-            int queued = t < MIN ? 5 : 0;
-            uint32_t expired = t < MIN ? 0 : 5;
-            EXPECT_NE(txStallPass(wd, w, t, queued, expired, 7), A::REBOOT) << minutes << " min, t=" << t;
+        for (uint32_t t = 0; t < 60 * MIN; t += STEP) {
+            int queued = 0;
+            uint32_t expired = 0;
+            for (uint32_t i = 0; i < 5; i++) {
+                if (t >= i * APART + AGE) expired++;
+                else if (t >= i * APART) queued++;
+            }
+            ASSERT_NE(txStallPass(wd, w, t, queued, expired, 7), A::REBOOT) << minutes << " min, t=" << t;
         }
     }
+}
+
+// The lowest threshold still catches a real stall: packets keep coming, none leaves.
+TEST(TxStallWatchdog, FrozenSentAtOneMinuteStillReboots) {
+    const uint32_t EVERY = 5000, AGE = MIN + 1000;
+    A wd;
+    TxWaiting w;
+    wd.begin(0, 3444, 0);
+    wd.setMinutes(1);
+    uint32_t rebooted = 0;
+    for (uint32_t t = 0; t < 30 * MIN && !rebooted; t += 1000) {
+        uint32_t made = t / EVERY + 1;
+        uint32_t expired = t < AGE ? 0 : (t - AGE) / EVERY + 1;
+        if (txStallPass(wd, w, t, (int)(made - expired), expired, 3444) == A::REBOOT) rebooted = t;
+    }
+    EXPECT_GE(rebooted, 6 * MIN);
+    EXPECT_LT(rebooted, 7 * MIN);
 }
 
 int main(int argc, char** argv) {

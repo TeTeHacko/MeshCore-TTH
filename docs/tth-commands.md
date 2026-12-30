@@ -222,7 +222,7 @@ The bootloader keeps feeding it while it waits for a DFU image.
 | `get radio.silence` | threshold, current multiplier, quiet time, stage |
 | `set radio.silence <minutes>` | deaf receiver: re-arm RX, then reboot after `minutes` (1..1440) without a received frame (CRC errors count as heard); each such reboot doubles the threshold for the next boot (up to 16x), the first frame clears it. `0` or `off` = off. Saved. Default: off |
 | `get radio.txstall` | threshold, queue, time without TX, stage |
-| `set radio.txstall <minutes>` | repeater only: packets queued and nothing sent for `minutes` (1..1440) -> re-arm, then reboot. An empty queue never counts, except for 5 minutes after a packet was dropped unsent (60 s in the queue). `0` or `off` = off. Not saved: a reboot returns to the build value. Default: 15 (`RADIO_TXSTALL_MIN`) |
+| `set radio.txstall <minutes>` | repeater only: packets queued and nothing sent for `minutes` (1..1440) -> re-arm, then reboot. An empty queue never counts, except for 4 minutes after a packet was dropped unsent (60 s in the queue). `0` or `off` = off. Not saved: a reboot returns to the build value. Default: 15 (`RADIO_TXSTALL_MIN`) |
 | `get radio.reboots` | reboots done by the watchdogs, survives power loss |
 | `get boot` | reset reason and the hardfault record (also printed at boot) |
 | `dfu [uf2\|serial\|ota]` | *local only*, nRF52: reboot into the bootloader -- UF2 drive (default), CDC port for `adafruit-nrfutil`, or BLE DFU |
