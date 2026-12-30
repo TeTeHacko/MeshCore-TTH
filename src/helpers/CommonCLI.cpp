@@ -221,7 +221,8 @@ uint8_t CommonCLI::buildAdvertData(uint8_t node_type, uint8_t* app_data) {
     AdvertDataBuilder builder(node_type);
     builder.setName(advertName(builder.nameBudget()));
     return builder.encodeTo(app_data);
-  } else if (_prefs->advert_loc_policy == ADVERT_LOC_SHARE) {
+  } else if (_prefs->advert_loc_policy == ADVERT_LOC_SHARE && (_sensors->node_lat != 0 || _sensors->node_lon != 0)) {
+    // No GPS fix yet (or no GPS in this build) leaves 0,0: fall back to the configured position.
     AdvertDataBuilder builder(node_type, NULL, _sensors->node_lat, _sensors->node_lon);
     builder.setName(advertName(builder.nameBudget()));
     return builder.encodeTo(app_data);
@@ -587,6 +588,7 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
       _prefs->node_lon = _sensors->node_lon;
       _prefs->getGpsPrefs()->applyGuardReference(*_sensors);
       savePrefs();
+      _callbacks->onNodeConfigChanged();
       strcpy(reply, "OK");
     } else if (memcmp(command, "gps advert", 10) == 0) {
       if (strlen(command) == 10) {
@@ -752,6 +754,7 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
     if (isValidName(&config[5])) {
       StrHelper::strncpy(_prefs->node_name, &config[5], sizeof(_prefs->node_name));
       savePrefs();
+      _callbacks->onNodeConfigChanged();
       // Přejmenování může vytlačit zapnutou ikonku z advertu, a to je změna,
       // kterou by nikdo neviděl: `set batt.icon` i `get batt.icon` na to
       // upozorňují, ale rename je ta cesta, kterou operátor jde později --
@@ -775,6 +778,7 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       _prefs->node_lat = v;
       _prefs->getGpsPrefs()->applyGuardReference(*_sensors);
       savePrefs();
+      _callbacks->onNodeConfigChanged();
       strcpy(reply, "OK");
     } else {
       strcpy(reply, "Error, must be -90..90");
@@ -785,6 +789,7 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       _prefs->node_lon = v;
       _prefs->getGpsPrefs()->applyGuardReference(*_sensors);
       savePrefs();
+      _callbacks->onNodeConfigChanged();
       strcpy(reply, "OK");
     } else {
       strcpy(reply, "Error, must be -180..180");
