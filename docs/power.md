@@ -645,6 +645,25 @@ Radiated power was not measured; 22 dBm draws well under the SX1262 datasheet's
 118 mA. The 3V3 rail that also fed the other board and a camera dropped from
 3.29 V to 3.21 V at most, without a restart.
 
+**`radio.rxps` on the same two boards** (night of 29./30. 12., SF7, `powersaving
+on`; [protocol §7](measurements/2026-12-29-xiao-variants/protocol.md#7-radio-runs-radiorxps-over-a-night),
+[result](measurements/2026-12-29-xiao-variants/result-c.md)):
+
+| whole node, idle + RX | board A | board B |
+|---|---|---|
+| `rxps off` | 6.33 mA | 6.54 mA |
+| `rxps balanced` | −1.6 to −1.7 mA | −1.8 mA |
+| `rxps max` | −1.9 mA | −2.3 mA |
+
+The earlier XIAO figures (−1.8 to −2.0 mA `balanced`, −2.3 to −2.5 mA `max`)
+stand: board B is at their lower end. Board A saves 0.2 to 0.6 mA less on the
+cell means because of blocks of continuous receive (6 % of its night, cause not
+known); by the median minute it saves 1.8 and 2.3 mA. With `balanced` over 9 h
+each board received all 756 packets of the sender, without a restart or an error
+counter. The signal was strong (about −45 dBm, SNR +12), so this adds nothing on
+weak signals, where the question of 4. and 12. 12.
+([rxps](#rx-duty-cycle-rxps)) stays open.
+
 ## Measuring this yourself — two traps
 
 1. **A solar node measured on its USB side measures the CHARGER.** With a

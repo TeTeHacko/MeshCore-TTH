@@ -1,0 +1,8 @@
+# cell	m0	m1	tx_preamble	x4_rxps	x8_rxps	x6_queued	x4_recv	x8_recv	x4_recv_errors	x8_recv_errors	x4_rxps_err_fail	x8_rxps_err_fail
+g1	1798576549.4	1798577152.3	32	off	balanced	35	35	35	0	0	0/0	0/0
+g2	1798580427.4	1798581030.3	32	balanced	off	35	35	35	0	0	0/0	0/0
+g3	1798581420.4	1798582023.3	32	off	max	35	35	35	0	0	0/0	0/0
+g4	1798582374.4	1798582977.4	32	max	off	35	35	35	0	0	0/0	0/0
+g5	1798583441.4	1798584044.3	16	off	balanced	35	35	35	0	0	0/0	0/0
+g6	1798584348.4	1798584951.4	16	balanced	off	35	35	35	0	0	0/0	0/0
+c2	1798585249.6	1798617774.8	32	balanced	balanced

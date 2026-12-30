@@ -21,6 +21,11 @@
       "en": "measurement 29. 12. 2026 (two XIAO boards on 3V3, settings, image variants, TX)",
       "cs": "měření 29. 12. 2026 (dvě desky XIAO na 3V3, nastavení, varianty obrazu, vysílání)"
     },
+    "radio-2026-12-30": {
+      "url": "measurements/2026-12-29-xiao-variants/result-c.md",
+      "en": "measurement 29./30. 12. 2026 (two XIAO boards, radio.rxps over a night)",
+      "cs": "měření 29./30. 12. 2026 (dvě desky XIAO, radio.rxps přes noc)"
+    },
     "protocol-2026-12-04": {
       "url": "measurements/2026-12-04-stock-vs-tth/protocol.md",
       "en": "measurement protocol 4. 12. 2026 (stock vs this fork, k = 2)",
@@ -302,6 +307,22 @@
       "board": "xiao", "firmware": "tth",
       "value": [-2.5, -2.3], "unit": "mA", "date": "2026-11",
       "source": "power-rxps", "measured": true
+    },
+    {
+      "kind": "delta", "option": "rxps", "from": "off", "to": "balanced",
+      "board": "xiao", "firmware": "tth",
+      "value": [-1.82, -1.6], "unit": "mA", "voltage": 3.28, "date": "2026-12-30",
+      "note_en": "two boards, SF7, strong signal; the calculator uses the row above",
+      "note_cs": "dvě desky, SF7, silný signál; kalkulačka počítá s řádkem výše",
+      "source": "radio-2026-12-30", "measured": true
+    },
+    {
+      "kind": "delta", "option": "rxps", "from": "off", "to": "max",
+      "board": "xiao", "firmware": "tth",
+      "value": [-2.28, -1.94], "unit": "mA", "voltage": 3.28, "date": "2026-12-30",
+      "note_en": "two boards, one cell each, SF7; the calculator uses the row above",
+      "note_cs": "dvě desky, po jedné buňce, SF7; kalkulačka počítá s řádkem výše",
+      "source": "radio-2026-12-30", "measured": true
     },
     {
       "kind": "delta", "option": "rxgain", "from": "on", "to": "off",

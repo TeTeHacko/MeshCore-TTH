@@ -4,7 +4,7 @@
 |---|---|
 | date | 29.–30. 12. 2026 |
 | object | 2× XIAO nRF52840 + Wio-SX1262 (bench boards x4 and x8), this fork's repeater firmware |
-| question | idle current with powersaving on/off, the price of the BLE LED, of FW_OTA and of the companion role, current powered off and while transmitting; does a node survive power cuts |
+| question | idle current with powersaving on/off, the price of the BLE LED, of FW_OTA and of the companion role, current powered off and while transmitting; does a node survive power cuts; `radio.rxps` over a night |
 | data | `ina_fast.tsv.gz` (x4, 1 s windows), `sensors.tsv.gz` (both boards, ~1 sample/s), `cells.tsv` (windows), `compute.py` (all idle numbers), `result.md` (its output) |
 
 ## 1. Setup
@@ -190,9 +190,71 @@ the same two outcomes.
   cut they should wait in DFU, as before (read from the source).
 - `tth4` and a SenseCAP board: not tried.
 
-## 7. Radio runs (not evaluated yet)
+## 7. Radio runs: `radio.rxps` over a night
 
-The first run started on 29 Dec at 21:31 and was killed at 21:51, after cell g1,
-when the process group that had started it was torn down. The unfinished cell g2
-was discarded. The settings of all three boards were read back, and the run was
-restarted at 22:36 from g2 as a systemd user unit, writing to new output files.
+**Question.** Does `radio.rxps` lose packets on a strong signal over hours, and
+what does it save on these two boards. Data: `c-cells.tsv` (cells and their
+packet counts), `c-stats.tsv` (counters of all three boards), `c-ina_fast.tsv.gz`
+and `c-sensors.tsv.gz` (current, same readouts as above), `compute_c.py` (all
+numbers here), `result-c.md` (its output).
+
+**Setup.** x4 and x8 as above (image R0, 869.85 MHz / 62.5 kHz / SF7 / CR5,
+−9 dBm, `powersaving on`), set over BLE. A third XIAO (x6, on USB, same image,
+`rxps` off) sends `bench tx` trains of zero-hop raw packets. `balanced` is level 6
+(25.3 ms listening, 11.9 ms sleep), `max` level 8 (23.3 / 16.0 ms); both assume
+a 16-symbol preamble.
+
+- **C1:** six cells of 10 min, 35 packets of 30 B from x6 every 16 s, with `rxps`
+  off on one board and on on the other, then swapped; the sender's preamble 32
+  symbols (the SF7 default) in four cells and 16 in two.
+- **C2:** 9 h with `rxps balanced` on both. Every 10 min x6 sends 14 × 30 B, then
+  x4 and x8 2 × 20 B each; counters are read every 30 min.
+
+Counters are cleared at the start. A receive counter does not say who sent, so in
+C2 each board's `recv` is compared with the `sent` of the two others. In C1 the
+sender's counter was not read; 35 queued and 35 received on both boards.
+
+**Interruption.** The first run started on 29 Dec at 21:31 and was killed at
+21:51, after cell g1, when the process group that had started it was torn down.
+The unfinished cell g2 was discarded. The settings of all three boards were read
+back, and the run was restarted at 22:36 from g2 as a systemd user unit, writing
+to new output files. It finished on 30 Dec at 9:07.
+
+**Reception: nothing lost.**
+
+| | sent | lost | 95 % upper bound |
+|---|---|---|---|
+| C1, one cell of one board (any `rxps` setting) | 35 | 0 | 8.2 % |
+| C1, `balanced` / `max`, both boards, preamble 32 | 70 each | 0 | 4.2 % |
+| C1, `balanced`, both boards, preamble 16 | 70 | 0 | 4.2 % |
+| C2, x6 → x4 and x6 → x8, `balanced` | 756 each | 0 | 0.40 % |
+| C2, x4 ↔ x8 and both → x6 | 108 each | 0 | 2.7 % |
+
+`max` was not run with a 16-symbol sender. In C2 the counts agreed at all 19
+snapshots; no restart (uptime only grew), `recv_errors`, `tx_start_fail` and
+`tx_timeout` 0 on all three, `rxps` armed with `err=0, fail=0` at every snapshot.
+
+**Current.**
+
+| whole node, mA | x4 | x8 |
+|---|---|---|
+| `rxps off` (3 cells) | 6.33 | 6.54 |
+| `balanced`, saving (2 cells) | −1.67 / −1.60 (−26 %) | −1.78 / −1.82 (−28 %) |
+| `max`, saving (1 cell) | −1.94 (−31 %) | −2.28 (−35 %) |
+| C2, mean of 9 h, `balanced` | 4.67 | 4.77 |
+
+The `off` cells of a board agree within 0.03 mA. Over C2 the hourly means stayed
+within 4.63–4.73 (x4) and 4.73–4.80 mA (x8) while the measuring board cooled from
+33 to 28 °C. Noise floor, median: −108 (x4), −106 (x8), −109 dBm (x6).
+
+**Seen on x4 only, cause not identified:** 57 blocks of 10–62 s at 6.2–6.3 mA,
+the level of continuous receive, 6.4 % of C2; x8 did not rise at those times. The
+counters show nothing (no error, `rxps` armed when read). The blocks are part of
+the x4 means: its median minute in C2 is 4.50 mA against the mean of 4.67, and by
+the median minute of the C1 cells x4 saves 1.80 mA with `balanced` and 2.27 mA
+with `max`.
+
+**Limits.** A strong signal (RSSI −43 to −50 dBm, SNR +11 to +12.5), −9 dBm,
+SF7 at 62.5 kHz, one sender at a time and no other traffic received. So the run
+says nothing about sensitivity, weak signals, collisions or a busy channel. Two
+boards of one type, one night.
