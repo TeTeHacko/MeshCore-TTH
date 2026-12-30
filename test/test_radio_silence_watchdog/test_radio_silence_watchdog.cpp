@@ -170,14 +170,18 @@ TEST(RadioSilenceWatchdog, PacedToCheckInterval) {
 }
 
 // The TX stall watchdog (NodeMaintenance::txStallTick) drives the same class:
-// begin() on every pass while the outbound queue is empty, poll() with the sent
-// counter while something waits. Mirror of that glue, one pass per ms.
-static A::Action txStallPass(A& wd, uint32_t now, int queued, uint32_t sent) {
-    if (queued <= 0) {
+// begin() on every pass while TxWaiting says nothing waits, poll() with the sent
+// counter while something does. Mirror of that glue.
+static A::Action txStallPass(A& wd, TxWaiting& w, uint32_t now, int queued, uint32_t expired, uint32_t sent) {
+    if (!w.poll(now, queued, expired, sent)) {
         wd.begin(now, sent, 0);
         return A::NONE;
     }
     return wd.poll(now, sent);
+}
+static A::Action txStallPass(A& wd, uint32_t now, int queued, uint32_t sent) {
+    TxWaiting w;   // nothing ever expires
+    return txStallPass(wd, w, now, queued, 0, sent);
 }
 
 TEST(TxStallWatchdog, IdleQueueNeverActs) {
@@ -229,6 +233,38 @@ TEST(TxStallWatchdog, FrozenSentKicksThenReboots) {
     EXPECT_EQ(second, A::REBOOT);
     EXPECT_GE(t1, 15 * MIN);
     EXPECT_GE(t2 - t1, 5 * MIN);   // step = max(15/4, 5) min
+}
+
+// A stalled node drops what it can not send after a minute: the queue is empty
+// between packets, and the stall still has to be seen.
+TEST(TxStallWatchdog, FrozenSentWithExpiringPacketsStillReboots) {
+    A wd;
+    TxWaiting w;
+    wd.begin(0, 0, 0);
+    wd.setMinutes(15);
+    uint32_t expired = 0, rebooted = 0;
+    for (uint32_t t = 0; t < 60 * MIN && !rebooted; t += 1000) {
+        int queued = (t % (4 * MIN)) < MIN ? 1 : 0;   // one packet every 4 min
+        if (t % (4 * MIN) == MIN) expired++;          // dropped after a minute
+        if (txStallPass(wd, w, t, queued, expired, 3444) == A::REBOOT) rebooted = t;
+    }
+    EXPECT_GE(rebooted, 20 * MIN);
+    EXPECT_LT(rebooted, 30 * MIN);
+}
+
+// One burst dropped for duty cycle on a quiet site: nothing left to send, no reboot.
+TEST(TxStallWatchdog, OneExpiredBurstThenQuietNeverReboots) {
+    for (uint16_t minutes : {1, 15}) {
+        A wd;
+        TxWaiting w;
+        wd.begin(0, 0, 0);
+        wd.setMinutes(minutes);
+        for (uint32_t t = 0; t < 24 * 60 * MIN; t += 1000) {
+            int queued = t < MIN ? 5 : 0;
+            uint32_t expired = t < MIN ? 0 : 5;
+            EXPECT_NE(txStallPass(wd, w, t, queued, expired, 7), A::REBOOT) << minutes << " min, t=" << t;
+        }
+    }
 }
 
 int main(int argc, char** argv) {

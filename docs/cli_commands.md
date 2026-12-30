@@ -203,6 +203,9 @@ in order of preference:
 | 2 | `ERR_EVENT_CAD_TIMEOUT` | After waiting 4 seconds for a gap, a packet was transmitted into a busy network. |
 | 4 | `ERR_EVENT_STARTRX_TIMEOUT` | The radio was out of receive mode for more than 8 seconds. |
 | 8 | `ERR_EVENT_WATCHDOG_RESET` | nRF52 only: the watchdog restarted the node. Shown in the app's repeater status, not by `stats-core`. |
+| 16 | `ERR_EVENT_PKT_EXPIRED` | A packet waited more than 60 s to be sent (for example out of duty cycle) and was dropped. |
+| 32 | `ERR_EVENT_TX_TIMEOUT` | A transmission was started but its completion never arrived. |
+| 16384 | `ERR_EVENT_TX_START_FAIL` | The radio refused to start a transmission. Was 16 in this fork before 16 became `ERR_EVENT_PKT_EXPIRED`. |
 
 Flags stay set until the node reboots or `clear stats` is run. `clear stats` doesn't clear `ERR_EVENT_WATCHDOG_RESET`.
 
@@ -498,7 +501,7 @@ so the icon and the Grafana percentage tell one story.
 - `set prv.key <private_key>`
 
 **Parameters:**
-- `private_key`: Private key in hex format (64 hex characters)
+- `private_key`: Private key in hex format (128 hex characters, the 64-byte key)
 
 **Serial Only:**
 - `get prv.key`: Yes
@@ -867,7 +870,7 @@ To keep a quiet site out of a reboot loop, each such reboot doubles the threshol
 **Parameters:**
 - `minutes`: 1-1440, or `0`/`off` to disable. Not saved: the build default (`RADIO_TXSTALL_MIN`) is back after a reboot.
 
-**Description:** Recovers a node that still receives but no longer transmits. If packets wait in the outbound queue and the sent counter does not move for `minutes`, the radio is re-armed (IRQs cleared, back to standby); if still nothing goes out within a further quarter of the threshold (at least 5 minutes), the node reboots. An empty queue never counts, so a quiet site cannot trigger it. `get radio.txstall` shows the threshold, the queue (in total and due now), how long nothing has been sent and the stage (0 healthy, 1 re-armed). Its reboots are counted in `get radio.reboots` and are logged with the queue numbers.
+**Description:** Recovers a node that still receives but no longer transmits. If packets wait in the outbound queue and the sent counter does not move for `minutes`, the radio is re-armed (IRQs cleared, back to standby); if still nothing goes out within a further quarter of the threshold (at least 5 minutes), the node reboots. An empty queue never counts, so a quiet site cannot trigger it. A packet dropped unsent after 60 s in the queue still counts for the next 5 minutes, so a stall is seen even though the queue drains. `get radio.txstall` shows the threshold, the queue (in total and due now), how long nothing has been sent and the stage (0 healthy, 1 re-armed). Its reboots are counted in `get radio.reboots` and are logged with the queue numbers.
 
 **Default:** `15`
 

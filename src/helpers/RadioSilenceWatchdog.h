@@ -111,3 +111,31 @@ private:
   uint8_t _stage = 0;
   bool _backoff_cleared = false;
 };
+
+// "Is something waiting to be sent?" for the TX stall watchdog. A packet that
+// expired in the queue (MAX_PACKET_QUEUE_AGE_MS) left it without having been
+// sent, so an empty queue right after that must not end a stall. Held for one
+// watchdog step: a reboot takes longer than that, so one burst dropped for duty
+// cycle on an otherwise quiet site cannot cause one.
+class TxWaiting {
+public:
+  static constexpr uint32_t HOLD_MS = RadioSilenceWatchdog::MIN_STEP_MS;
+
+  bool poll(uint32_t now, int queued, uint32_t expired, uint32_t sent) {
+    if (sent != _sent) {
+      _sent = sent;
+      _held = false;
+    }
+    if (expired > _expired) {   // lower = `clear stats`
+      _held = true;
+      _expired_at = now;
+    }
+    _expired = expired;
+    if (_held && (uint32_t)(now - _expired_at) >= HOLD_MS) _held = false;
+    return queued > 0 || _held;
+  }
+
+private:
+  uint32_t _sent = 0, _expired = 0, _expired_at = 0;
+  bool _held = false;
+};

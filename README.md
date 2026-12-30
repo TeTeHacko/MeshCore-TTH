@@ -90,7 +90,8 @@ Repeater, room server i senzor (všechno s textovou konzolí) mají:
     běžné ticho na místě.
   * **Zaseknuté vysílání** (jen repeater): pakety čekají ve frontě a čítač
     odeslaných se nehýbe → znovu nahodí rádio, pak restart. Prázdná fronta se
-    nepočítá. **Zapnutý, 15 min** (`RADIO_TXSTALL_MIN`); `set radio.txstall
+    nepočítá, jen 5 minut po zahození neodeslaného paketu (60 s ve frontě) ano.
+    **Zapnutý, 15 min** (`RADIO_TXSTALL_MIN`); `set radio.txstall
     <min>|off` platí jen do restartu.
   * `get radio.reboots` – kolik restartů watchdogy udělaly (přežije i výpadek
     napájení); `get boot` – proč se deska naposledy resetovala a záznam
@@ -543,7 +544,8 @@ Repeater, room server and sensor (everything with a text console) have:
     well above the longest normal quiet spell of the site.
   * **Stalled TX** (repeater only): packets wait in the queue and the sent
     counter does not move -> re-arm the radio, then reboot. An empty queue
-    never counts. **On, 15 min** (`RADIO_TXSTALL_MIN`); `set radio.txstall
+    never counts, except for 5 minutes after a packet was dropped unsent (60 s
+    in the queue). **On, 15 min** (`RADIO_TXSTALL_MIN`); `set radio.txstall
     <min>|off` holds until the next reboot.
   * `get radio.reboots` -- reboots done by the watchdogs (survives power
     loss); `get boot` -- why the board last reset, and the hardfault record

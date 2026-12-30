@@ -111,7 +111,8 @@ typedef uint32_t  DispatcherAction;
 #define ERR_EVENT_CAD_TIMEOUT       (1 << 1)
 #define ERR_EVENT_STARTRX_TIMEOUT   (1 << 2)
 #define ERR_EVENT_WATCHDOG_RESET    (1 << 3)
-#define ERR_EVENT_TX_START_FAIL     (1 << 4)   // CUSTOM (TeTeHacko): startSendRaw() returned error (radio busy/SPI hiccup)
+#define ERR_EVENT_PKT_EXPIRED       (1 << 4)
+#define ERR_EVENT_TX_START_FAIL     (1 << 14)  // CUSTOM (TeTeHacko): startSendRaw() returned error (radio busy/SPI hiccup); was bit 4
 #define ERR_EVENT_TX_TIMEOUT        (1 << 5)   // CUSTOM (TeTeHacko): send-complete IRQ never came before outbound_expiry
 
 // CUSTOM (TeTeHacko): how many times a failed TX (start fail or send timeout) is
@@ -138,6 +139,7 @@ class Dispatcher {
   bool  prev_isrecv_mode;
   uint32_t n_sent_flood, n_sent_direct;
   uint32_t n_recv_flood, n_recv_direct;
+  uint32_t n_expired;
   uint32_t n_tx_start_fail, n_tx_timeout;   // CUSTOM (TeTeHacko): TX failure tallies (see MESH_TX_RETRIES)
   long tx_budget_ms;    // negative: airtime still to be paid back
   float tx_budget_carry;
@@ -146,6 +148,7 @@ class Dispatcher {
 
   void processRecvPacket(Packet* pkt);
   void updateTxBudget();
+  void expireAgedOutbound();
 
 protected:
   PacketManager* _mgr;
@@ -162,6 +165,7 @@ protected:
     cad_busy_start = 0;
     next_floor_calib_time = next_agc_reset_time = 0;
     _err_flags = 0;
+    n_expired = 0;
     radio_nonrx_start = 0;
     prev_isrecv_mode = true;
     tx_budget_ms = 0;
@@ -171,6 +175,13 @@ protected:
   }
 
   virtual DispatcherAction onRecvPacket(Packet* pkt) = 0;
+
+  /**
+   * \brief  Hook invoked when an outbound packet is dropped (e.g. because it
+   *         sat in the TX queue beyond the max age). Sub-classes can use this
+   *         to update dedup tables so a later copy gets another chance.
+   */
+  virtual void onPacketExpired(Packet* pkt) { }
 
   virtual void logRxRaw(float snr, float rssi, const uint8_t raw[], int len) { }   // custom hook
 
@@ -207,8 +218,10 @@ public:
   uint32_t getNumRecvDirect() const { return n_recv_direct; }
   uint32_t getNumTxStartFail() const { return n_tx_start_fail; }   // CUSTOM (TeTeHacko)
   uint32_t getNumTxTimeout() const { return n_tx_timeout; }        // CUSTOM (TeTeHacko)
+  uint32_t getNumExpired() const { return n_expired; }
   void resetStats() {
     n_sent_flood = n_sent_direct = n_recv_flood = n_recv_direct = 0;
+    n_expired = 0;
     _err_flags = 0;
   }
 

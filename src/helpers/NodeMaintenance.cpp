@@ -131,10 +131,10 @@ void NodeMaintenance::begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks
 }
 
 void NodeMaintenance::loop(int tx_queued, int tx_due, uint16_t err_flags,
-                           unsigned long tx_budget_ms, long next_tx_ms) {
+                           unsigned long tx_budget_ms, long next_tx_ms, uint32_t tx_expired) {
   dfuTick();
   pwrTick();
-  txStallTick(tx_queued, tx_due, err_flags, tx_budget_ms, next_tx_ms);
+  txStallTick(tx_queued, tx_due, err_flags, tx_budget_ms, next_tx_ms, tx_expired);
 #ifdef FW_OTA
   _fw.loop();
 #endif
@@ -171,11 +171,12 @@ void NodeMaintenance::loop(int tx_queued, int tx_due, uint16_t err_flags,
 // flags), then reboot. No persisted backoff: a node that cannot send is useless
 // either way, and the queue-length/due numbers in the log say where it hung.
 void NodeMaintenance::txStallTick(int tx_queued, int tx_due, uint16_t err_flags,
-                                  unsigned long tx_budget_ms, long next_tx_ms) {
+                                  unsigned long tx_budget_ms, long next_tx_ms, uint32_t tx_expired) {
   _tx_queued = tx_queued;
   _tx_due = tx_due;
   uint32_t now = millis();
-  if (tx_queued <= 0) {   // nothing waiting (or not reported): nothing can stall
+  _tx_waiting = _txwait.poll(now, tx_queued, tx_expired, _radio.getPacketsSent());
+  if (!_tx_waiting) {   // nothing waiting (or not reported): nothing can stall
     _txstall.begin(now, _radio.getPacketsSent(), 0);
     return;
   }
@@ -209,7 +210,7 @@ bool NodeMaintenance::txStallCommand(const char* command, char* reply) {
     } else {
       sprintf(reply, "> %u min, queued %d (due %d), no TX for %lu min, stage %u",
               (unsigned) _txstall.minutes(), _tx_queued, _tx_due,
-              _tx_queued > 0 ? (unsigned long) (_txstall.quietMs(millis()) / 60000) : 0UL,
+              _tx_waiting ? (unsigned long) (_txstall.quietMs(millis()) / 60000) : 0UL,
               (unsigned) _txstall.stage());
     }
     return true;

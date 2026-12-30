@@ -72,7 +72,7 @@ public:
   void begin(FILESYSTEM* fs, NodePrefs* prefs, CommonCLICallbacks* callbacks);
   // tx_queued < 0: the role does not report its queue, no TX stall watchdog.
   void loop(int tx_queued = -1, int tx_due = -1, uint16_t err_flags = 0,
-            unsigned long tx_budget_ms = 0, long next_tx_ms = 0);
+            unsigned long tx_budget_ms = 0, long next_tx_ms = 0, uint32_t tx_expired = 0);
 
   // sender_timestamp == 0 means the local console (the same test CommonCLI uses
   // for `erase`); `dfu` refuses anything else.
@@ -108,7 +108,7 @@ private:
   bool dfuCommand(uint32_t sender_timestamp, const char* command, char* reply);
   bool silenceCommand(const char* command, char* reply);
   void txStallTick(int tx_queued, int tx_due, uint16_t err_flags,
-                   unsigned long tx_budget_ms, long next_tx_ms);
+                   unsigned long tx_budget_ms, long next_tx_ms, uint32_t tx_expired);
   bool txStallCommand(const char* command, char* reply);
   void dfuTick();
   void pwrBegin();
@@ -134,6 +134,8 @@ private:
   RadioSilenceWatchdog _silence;
   uint32_t _silence_reboots = 0;
   RadioSilenceWatchdog _txstall;   // same staging, `activity` = packets sent
+  TxWaiting _txwait;
+  bool _tx_waiting = false;
 #ifdef NODE_PWR_GUARD
   LowVoltageGuard _pwr;
 #endif

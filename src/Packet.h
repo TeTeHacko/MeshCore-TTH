@@ -51,6 +51,7 @@ public:
   int8_t _snr;
   int8_t _rssi;   // CUSTOM (TeTeHacko): last-hop RSSI (dBm) captured at RX, for the passive mesh analyzer
   uint8_t _tx_attempts;   // CUSTOM (TeTeHacko): failed TX tries so far (RAM only; Dispatcher requeues instead of dropping)
+  uint32_t queued_at;   // (transient, not serialized) millis when enqueued for outbound TX
 
   /**
    * \brief calculate the hash of payload + type
