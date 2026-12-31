@@ -1,0 +1,121 @@
+# Companion as an LDFU sender (experimental)
+
+A companion with an SX1262 sends a whole firmware image to a node that runs an
+[LDFU bootloader](https://github.com/mesh-cz/ldfu-bootloader), so no separate
+LDFU updater board is needed. The host (a PC, later an app) keeps the image and
+streams it while the companion sends it: 456 KB do not fit into the free flash
+of an nRF52840 companion.
+
+Radio protocol: [LDFU PROTOCOL.md](https://github.com/mesh-cz/LDFU/blob/main/docs/PROTOCOL.md),
+version 2 (bootloader 1.1.0+). Version 1 bootloaders send the token in clear and
+are refused.
+
+## Build
+
+Off in every environment of the repository. Turn it on with a local
+environment (`platformio.local.ini`):
+
+```ini
+[env:ldfu_companion_ble]
+extends = env:Xiao_nrf52_companion_radio_ble
+build_flags =
+  ${env:Xiao_nrf52_companion_radio_ble.build_flags}
+  -D WITH_LDFU_SENDER=1
+build_src_filter =
+  ${env:Xiao_nrf52_companion_radio_ble.build_src_filter}
+  +<helpers/ldfu/*.cpp>
+```
+
+SX1262 only. Tried on XIAO nRF52840 + Wio-SX1262. Cost there: about 7 KB of
+flash and 12 KB of RAM (11.5 KB of it the image buffer, `LDFU_BUF_CHUNKS`).
+
+## What happens to the companion meanwhile
+
+- The radio leaves the mesh: GFSK on the LDFU frequency. The companion sends
+  and receives **nothing** on the mesh until the session ends (about 2-3
+  minutes for a repeater image). Messages for it are not received.
+- It transmits with the companion's own TX power setting.
+- The host link keeps working, but only commands an app uses on connect are
+  accepted (device query, app start, contacts, channels, time, battery, stored
+  messages, reboot). Anything else returns `ERR_CODE_BAD_STATE`.
+- When the session ends for any reason, the radio is set up as at boot and
+  with the stored settings. No setting is written; after a reset the node
+  starts with them anyway.
+
+## Before the transfer
+
+Put the target into radio DFU with `start ldfu ota [MHz] [token]` (console or
+remote admin). The reply names the node id and the token. The companion needs
+both.
+
+## Commands
+
+All numbers little endian. `CMD_LDFU` = `0x70`, second byte = subcommand. Every
+command is answered with a status frame (below), except on a companion without
+LDFU, which answers `RESP_CODE_ERR` / `ERR_CODE_UNSUPPORTED_CMD`.
+
+Everything but STATUS needs an authenticated transport (paired BLE; on builds
+without BLE, USB), as for the other sensitive commands.
+
+| sub | name | payload after the two bytes |
+|---|---|---|
+| 1 | BEGIN | flags u8 (0), freq u32 Hz (0 = 869525000), node id u32, token 8 B (zeros: none), image size u32, image CRC32 u32, image SHA-256 32 B, init length u8, init packet (`.dat`, ≤ 64 B) |
+| 2 | DATA | offset u32, image bytes (up to 170 in one frame) |
+| 3 | STATUS | – |
+| 4 | CANCEL | – |
+
+The image is the application `.bin` of the DFU package (`adafruit-nrfutil`
+`.zip`), the init packet its `.dat`.
+
+## Status frame (43 bytes)
+
+Reply: first byte `0x70`, second the subcommand. Push: first byte `0xB0`,
+second 0; sent on each change of state and after each window.
+
+| offset | size | field |
+|---|---|---|
+| 2 | 1 | result: 0 ok, 1 busy, 2 bad argument, 3 no session, 4 transport not authenticated, 5 DATA ahead of `have` |
+| 3 | 1 | state: 0 idle, 1 scanning, 2 START, 3 erasing, 4 data, 5 FINISH, 6 FINISH unanswered, 7 aborting, 8 done, 9 failed |
+| 4 | 1 | reason: 0 none, 1 no answer, 2 node status, 3 node lost, 4 host stopped, 5 cancelled, 6 bootloader too old, 7 probably done, 8 node still beacons, 9 radio |
+| 5 | 1 | last status of the node (PROTOCOL.md 2.6) |
+| 6 | 4 | `have`: image offset the companion expects next |
+| 10 | 4 | `limit`: offset it can buffer up to |
+| 14 | 2+2 | chunks the node holds, chunks in total |
+| 18 | 1+1 | RSSI of the node here, of us at the node (dBm, signed) |
+| 20 | 2+4+1 | board id, bootloader version, beacon flags |
+| 27 | 4+4 | frames sent, data frames sent |
+| 35 | 4 | own air time, ms (computed) |
+| 39 | 4 | session time, ms |
+
+## Flow control
+
+The host sends DATA from `have`, never beyond `limit`, and takes `have` and
+`limit` from every reply or push:
+
+- `limit` is 0 until the node accepted START (the offset to start at is not
+  known before: a suspended session resumes in the middle).
+- `have` may jump forward (resumed session): the host continues there.
+- Result 5 (a frame was lost on the host link): go back to `have`.
+- The companion holds 48 chunks (11 520 B). A few DATA frames in flight are
+  enough; replies give the pace.
+- While `limit` = `have` (buffer full) nothing needs to be sent; a STATUS every
+  second shows the host is still there.
+
+## How a session ends
+
+| what | node afterwards |
+|---|---|
+| done | runs the new image, settings kept |
+| CANCEL | session aborted: application erased, waits in radio DFU for a new START |
+| the host sends no data for 15 s (or nothing at all for 60 s), or the companion resets | keeps what it has, offers to resume after 60 s; a new BEGIN with the same image continues |
+| wrong token | unchanged, back to its application after 10 minutes |
+
+**A node whose transfer did not finish has no application** and stays in radio
+DFU until a transfer finishes (see the LDFU documentation). Keep the image and
+the token.
+
+## Sources
+
+The session and radio code is derived from the LDFU updater 1.2.2
+([mesh-cz/ldfu-updater](https://github.com/mesh-cz/ldfu-updater), MIT,
+Copyright (c) 2026 MeshCore Czech (mesh-cz)).

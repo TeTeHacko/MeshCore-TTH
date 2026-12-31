@@ -1079,6 +1079,26 @@ void MyMesh::startInterface(BaseSerialInterface &serial) {
   serial.enable();
 }
 
+#ifdef WITH_LDFU_SENDER
+// CUSTOM (TeTeHacko): while the radio sends an LDFU image, only what an app reads
+// on connect (and a reboot): nothing that transmits or changes the radio.
+static bool allowedDuringLdfu(uint8_t cmd) {
+  return cmd == CMD_DEVICE_QUERY || cmd == CMD_APP_START || cmd == CMD_GET_DEVICE_TIME ||
+         cmd == CMD_SET_DEVICE_TIME || cmd == CMD_GET_CONTACTS || cmd == CMD_GET_CHANNEL ||
+         cmd == CMD_SYNC_NEXT_MESSAGE || cmd == CMD_GET_BATT_AND_STORAGE ||
+         cmd == CMD_GET_CUSTOM_VARS || cmd == CMD_REBOOT;
+}
+
+// The sender reset the chip into GFSK: LoRa as at boot, then the node's settings.
+void MyMesh::restoreMeshRadio() {
+  if (!radio_init()) board.reboot();   // a restart brings the stored settings back too
+  radio_driver.begin();
+  radio_driver.setParams(_prefs.freq, _prefs.bw, _prefs.sf, _prefs.cr);
+  radio_driver.setTxPower(_prefs.tx_power_dbm);
+  radio_driver.setRxBoostedGainMode(_prefs.rx_boosted_gain);
+}
+#endif
+
 void MyMesh::handleCmdFrame(size_t len) {
 #ifdef LOCKED_NODE
   // CUSTOM (TeTeHacko): a locked companion serves only paired BLE. USB, a UART
@@ -1087,6 +1107,16 @@ void MyMesh::handleCmdFrame(size_t len) {
   // the board or sits on the LAN. docs/locked-bootloader.md, point 4.
   if (!_serial->isConnectionSecure() && cmd_frame[0] != CMD_DEVICE_QUERY) {
     writeDisabledFrame();
+    return;
+  }
+#endif
+#ifdef WITH_LDFU_SENDER
+  if (cmd_frame[0] == CMD_LDFU) {
+    _ldfu.handleCommand(cmd_frame, len, *_serial);
+    return;
+  }
+  if (_ldfu.active() && !allowedDuringLdfu(cmd_frame[0])) {
+    writeErrFrame(ERR_CODE_BAD_STATE);
     return;
   }
 #endif
@@ -2704,6 +2734,15 @@ void MyMesh::checkSerialInterface() {
 }
 
 void MyMesh::loop() {
+#ifdef WITH_LDFU_SENDER
+  // CUSTOM (TeTeHacko): true while the radio is in GFSK for an LDFU session. The
+  // mesh stands still (nothing sent, nothing received), the host is still served.
+  if (_ldfu.loop(*_serial, radio_driver.isInRecvMode(), _prefs.tx_power_dbm)) {
+    checkSerialInterface();
+    return;
+  }
+  if (_ldfu.takeRadioRestore()) restoreMeshRadio();
+#endif
   BaseChatMesh::loop();
 
   if (_cli_rescue) {
@@ -2731,5 +2770,8 @@ void MyMesh::loop() {
 
 // To check if there is pending work. Not the adverts: the node sleeps meanwhile
 bool MyMesh::hasPendingWork() const {
+#ifdef WITH_LDFU_SENDER
+  if (_ldfu.active()) return true;   // CUSTOM (TeTeHacko): no sleeping during a session
+#endif
   return _mgr->getOutboundTotal() > 0 || dirty_contacts_expiry != 0;
 }
