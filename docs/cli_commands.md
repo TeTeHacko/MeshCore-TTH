@@ -127,6 +127,27 @@ in order of preference:
 
 ---
 
+### Start a radio firmware update through an LDFU bootloader (nRF52 only)
+**Usage:**
+- `start ldfu ota [MHz] [token]`
+
+**Parameters:**
+- `MHz`: frequency the LDFU updater listens on (430-440, 863-870 or 902-928 MHz, at most 3 decimals). Default: 869.525
+- `token`: session token, 16 hex digits, not all zero. Without one, the node makes a random one
+
+**Notes:**
+- Needs the [LDFU](https://github.com/mesh-cz/LDFU) bootloader (`get bootloader.ver` starts with `ldfu-`); otherwise the reply is `ERR: bootloader is not LDFU`.
+- Frequency and token may come in any order. The reply is `OK: LDFU id <id> f <MHz> token <16 hex>`; two seconds later the node restarts into the bootloader, which beacons on that frequency and accepts an update only from an LDFU updater that knows the token. Without an update it returns to the firmware after 10 minutes.
+- With your own token (for example from the LDFU updater's page), a reply lost on the way does not matter. Use a new token for every update.
+- `start ota` on an LDFU bootloader replies `ERR: LDFU bootloader, use: start ldfu ota`.
+
+**Limits of the LDFU bootloader 1.1.0** (measured on XIAO nRF52840 boards with this firmware):
+- It recovers only an image it considers invalid. A valid image that crashes at start never enters radio DFU (a hung one neither, going by the bootloader code): that node needs physical access.
+- An interrupted radio update still asks for its token. An interrupted [`fw apply`](ota.md) (`-ota` images) asks for the token from the `fw apply` reply. Any other way to an invalid application holds no token, and the node then accepts **any** LDFU updater in range.
+- A reset during a radio transfer drops the progress: the node waits in radio DFU and the transfer starts over.
+
+---
+
 ### Erase/Factory Reset
 **Usage:**
 - `erase`

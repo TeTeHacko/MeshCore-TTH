@@ -100,6 +100,11 @@ Repeater, room server i senzor (všechno s textovou konzolí) mají:
     po hodinách za posledních 24 h; jedno pole se vejde do odpovědi přes mesh.
 * `dfu [uf2|serial|ota]` – spolehlivý reboot do bootloaderu (jen z lokální
   konzole); `i2c` – sken sběrnice.
+* `start ldfu ota [MHz] [token]` (nRF52, i přes mesh jako admin) – předá uzel
+  bootloaderu [LDFU](https://github.com/mesh-cz/LDFU), který přijme celý obraz
+  rádiem z LDFU updateru; jinému bootloaderu odpoví `ERR`. Padající, ale platný
+  obraz tím nezachráníš. Po přerušeném `fw apply` (`-ota`) chce token z odpovědi.
+  Podrobnosti: [docs/tth-commands.md](docs/tth-commands.md).
 
 Repeater navíc:
 
@@ -407,7 +412,8 @@ v USB nebo BLE konzoli, nebo **přes mesh jako vzdálené admin CLI**. Bez změn
 bootloaderu a bez druhé banky: uzel si balíček uloží do volné flash,
 zkontroluje ho celý (podpis, hashe, nanečisto provedená delta) a přepíše se
 až na `fw apply`, rutinou běžící z RAM. Když během přepisu vypadne napájení,
-zůstane v bootloaderu a vrátí se přes USB/BLE DFU.
+zůstane v bootloaderu a vrátí se přes USB/BLE DFU. S bootloaderem LDFU se vrátí
+rádiem a chce token, který `fw apply` vypsal (nebo vlastní: `fw apply <16 hex>`).
 
 * V releasu je ke každému `*-ota` obrazu plný balíček
   `<deska>_<role>-ota-<release>.mcfw` (jen přes USB/BLE) a delta
@@ -554,6 +560,13 @@ Repeater, room server and sensor (everything with a text console) have:
     airtime per hour over the last 24 h; one field fits a reply over the mesh.
 * `dfu [uf2|serial|ota]` -- a deterministic reboot into the bootloader (local
   console only); `i2c` -- bus scan.
+* `start ldfu ota [MHz] [token]` (nRF52, also over the mesh as admin) -- hands
+  the node over to the [LDFU](https://github.com/mesh-cz/LDFU) bootloader, which
+  takes a whole image over the radio from an LDFU updater; with another
+  bootloader the reply is `ERR`. It does not rescue a crashing but valid image.
+  After an interrupted `fw apply` (`-ota`) it asks for the token from the reply.
+  Details:
+  [docs/tth-commands.md](docs/tth-commands.md).
 
 The repeater also has:
 
@@ -875,7 +888,9 @@ sensor) is in the release once more as an **experimental** `*-ota` /
 CLI**. No bootloader change, no second bank: the node stores the package in
 free flash, checks all of it (signature, hashes, the delta applied dry) and
 rewrites itself only on `fw apply`, from a routine running in RAM. A power
-cut during the rewrite leaves it in the bootloader, back via USB/BLE DFU.
+cut during the rewrite leaves it in the bootloader, back via USB/BLE DFU. With
+an LDFU bootloader it comes back over the radio and asks for the token
+`fw apply` printed (or your own: `fw apply <16 hex>`).
 
 * Each `*-ota` image comes with a full package
   `<board>_<role>-ota-<release>.mcfw` (USB/BLE only) and a delta

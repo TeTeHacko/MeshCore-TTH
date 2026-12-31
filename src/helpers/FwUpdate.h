@@ -23,8 +23,9 @@
 //   fw w <offset> <base64>     one chunk, offset a multiple of FW_OTA_CHUNK
 //   fw missing                 first missing chunk offsets (for resending)
 //   fw verify                  signature + hashes + dry-run inflate
-//   fw apply [force] [downgrade]  battery gate, then copy and reboot; both
-//                              arguments local only (no downgrade over the mesh)
+//   fw apply [force] [downgrade] [token]  battery gate, then copy and reboot; force
+//                              and downgrade local only (no downgrade over the mesh);
+//                              token: LDFU bootloader only, see cmdApply
 //   fw ver                     target and build epoch a package for this image needs
 //   fw abort                   forget the staged package
 //   fw bl                      print the bootloader settings page
@@ -136,6 +137,8 @@ private:
   char _err[64] = { 0 };
   unsigned long _apply_at = 0;
   bool _apply_force = false;
+  uint8_t _ldfu_token[8] = { 0 }; // LDFU bootloader: token for a cut copy
+  bool _ldfu_record = false;      // ... written with the new settings
   char _apply_err[40] = { 0 }; // why loop() refused the queued apply
   static constexpr uint32_t MAX_UNITS = (0xED000 - 0x27000) / FW_OTA_UNIT + 1; // whole stage
   uint8_t _have[(MAX_UNITS + 7) / 8];

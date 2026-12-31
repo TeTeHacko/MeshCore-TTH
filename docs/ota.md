@@ -52,7 +52,7 @@ fw begin <bytes> [sid]     start a transfer
 fw w <offset> <base64>     one 96 B chunk (text)
 fw missing                 what is still missing
 fw verify                  queue the full check, poll fw status
-fw apply                   battery gate, then rewrite and reboot
+fw apply [token]           battery gate, then rewrite and reboot (token: LDFU only)
 fw apply downgrade         local console only: an older (or the same) image
 fw abort
 ```
@@ -76,6 +76,17 @@ What the node checks before it touches its own image:
    in half an image. In the settings page itself, the word with the CRC is
    written **last**: a cut before it leaves the old application, which a 0.11.0
    bootloader starts (older ones wait in DFU).
+
+On an [LDFU](https://github.com/mesh-cz/LDFU) bootloader a cut rewrite ends in
+its radio DFU, and `fw apply` protects it: the reply ends with
+`LDFU token <16 hex>`, and only an LDFU updater with that token may write the
+node. Over the mesh, where a reply can get lost, give your own
+(`fw apply <16 hex>`, not all zero). The new image drops the token at its first
+start.
+`tools/ota_mesh_push.py`, `tools/ota_push.py` and the Ansible module do that on
+their own: `fw bl` of such a node ends with `ldfu-token`, they save a token of
+their own first (`~/.local/state/meshcore-ota/ldfu-tokens/`, `--token-dir`),
+send `fw apply <token>` and delete the file once the node runs the new image.
 
 ## When an update goes wrong
 

@@ -5,6 +5,7 @@
 #include "FwUpdate.h"
 #include "FwPatch.h"
 #include "FwSettings.h"
+#include "LdfuHandover.h"
 
 #if defined(NRF52_PLATFORM)
 
@@ -13,6 +14,7 @@
 #include <flash/flash_nrf5x.h>
 #include <nrf.h>
 #include <nrf_sdm.h>
+#include "NRF52Board.h"
 
 #ifndef FW_OTA_PUBKEY
 #error "FW_OTA_PUBKEY (64 hex chars) must be defined for FwUpdate"
@@ -938,7 +940,11 @@ fail:
 void FwUpdate::cmdBootloader(char *reply) {
   const volatile uint16_t *s16 = (const volatile uint16_t *)BL_SETTINGS;
   const volatile uint32_t *s32 = (const volatile uint32_t *)BL_SETTINGS;
-  sprintf(reply, "> bank0=%04X crc=%04X bank1=%04X size=%lu", s16[0], s16[1], s16[2], (unsigned long)s32[2]);
+  int n = sprintf(reply, "> bank0=%04X crc=%04X bank1=%04X size=%lu", s16[0], s16[1], s16[2], (unsigned long)s32[2]);
+  // LDFU bootloader: tells a client that `fw apply <16 hex>` takes its token.
+  // Older firmware ignores the argument, so a client must not guess.
+  char bl[32];
+  if (_board.getBootloaderVersion(bl, sizeof(bl)) && Ldfu::isLdfuBootloader(bl)) strcpy(reply + n, " ldfu-token");
 }
 
 void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply) {
@@ -976,12 +982,34 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
     sprintf(reply, "ERR: %s%s", why, mv < 2000 ? ", fw apply force (local)" : "");
     return;
   }
+  // LDFU bootloader: a cut copy ends in its radio DFU, which takes any updater unless
+  // the settings page holds a token record. loop() writes one with the new settings.
+  // The admin's own token survives a lost reply, a random one is only in this reply.
+  char bl[32];
+  _ldfu_record = _board.getBootloaderVersion(bl, sizeof(bl)) && Ldfu::isLdfuBootloader(bl);
+  if (_ldfu_record) {
+    bool own;
+    if (!Ldfu::parseApplyArgs(arg, _ldfu_token, &own)) {
+      strcpy(reply, "ERR: bad token (16 hex digits, not all zero)");
+      return;
+    }
+    if (!own) {
+      do {
+        ldfu_random(_ldfu_token, sizeof(_ldfu_token));
+      } while (!Ldfu::tokenUsable(_ldfu_token));
+    }
+  }
   _apply_force = force;
   _apply_err[0] = 0;
   _apply_at = millis() + 2000; // let the reply go out first
   if (_apply_at == 0) _apply_at = 1;
-  sprintf(reply, "OK applying %s in 2 s (batt %umV%s), back in ~20 s", _version, mv,
-          _board.isExternalPowered() ? ", USB" : "");
+  int n = sprintf(reply, "OK applying %s in 2 s (batt %umV%s), back in ~20 s", _version, mv,
+                  _board.isExternalPowered() ? ", USB" : "");
+  if (_ldfu_record) {
+    const uint8_t *t = _ldfu_token;
+    sprintf(reply + n, ", LDFU token %02X%02X%02X%02X%02X%02X%02X%02X", t[0], t[1], t[2], t[3], t[4], t[5],
+            t[6], t[7]);
+  }
 }
 
 void FwUpdate::loop() {
@@ -1032,6 +1060,11 @@ void FwUpdate::loop() {
   s16[1] = _crc;           // bank_0_crc
   s16[2] = 0x00FF;         // bank_1 = BANK_INVALID_APP
   settings[2] = _raw_size; // bank_0_size
+  if (_ldfu_record) {
+    Ldfu::Record rec;
+    Ldfu::fillRecord(rec, _ldfu_token);
+    memcpy((uint8_t *)settings + Ldfu::RECORD_OFFSET, &rec, sizeof(rec));
+  }
 
   static fwp_job j;
   if (_format == 2) {
