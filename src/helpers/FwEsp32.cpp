@@ -112,6 +112,13 @@ void tick(bool rx) {
 }
 
 bool pending() { return trial; }
+
+// A repeater may otherwise light-sleep for 30 s between two battery
+// samples or while the writer is running. A lost session must not keep
+// a solar node awake indefinitely.
+static uint32_t lastActivity;
+void activity() { lastActivity = millis(); }
+bool stayAwake() { return trial || (active && (uint32_t)(millis() - lastActivity) < 30000); }
 bool available() { return task && !trial && !web; }
 bool wifi() {
   if (active || trial) return false;

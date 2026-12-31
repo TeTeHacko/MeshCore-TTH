@@ -153,6 +153,7 @@ int request(const uint8_t *in, int n, uint8_t *out, int auth) { return fw.compan
 void command(const char *in, char *out, int remote) { assert(fw.handleCommand(remote, in, out)); }
 int binary(const uint8_t *in, int n, uint8_t *out) { return fw.handleBinary(in, n, out, 150); }
 void tick(int ms, int mv) { now += ms; battery = mv; fw.loop(); }
+int awake() { return FwEsp32::stayAwake(); }
 int steps() { return step; }
 int chosen() { return selected; }
 int matches(const void *data, int n) { return !memcmp(other, data, n); }

@@ -166,6 +166,15 @@ def tests(tmp, key, lib, real=None):
         n = lib.binary(data, len(data), buf)
         return buf.raw[:n]
 
+    reset()
+    cli("fw begin 512")
+    assert lib.awake()
+    lib.tick(30001, 4000)
+    assert not lib.awake()
+    binary(b"\xf0m")
+    assert lib.awake()
+    cli("fw abort")
+    assert not lib.awake()
     for pkg, expected in ((whole, b"full image"), (signed(epoch=9), b"not newer"), (delta, b"ready")):
         reset()
         assert cli("fw begin 57345").startswith(b"ERR")

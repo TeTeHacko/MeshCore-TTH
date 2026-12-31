@@ -82,6 +82,12 @@ public:
 #endif
 
   void sleep(uint32_t secs) override {
+#ifdef FW_OTA
+    if (FwEsp32::stayAwake()) {
+      delay(1);
+      return;
+    }
+#endif
     // Skip if not allow to sleep
     if (inhibit_sleep) {
       delay(1); // Give MCU to OTA to run

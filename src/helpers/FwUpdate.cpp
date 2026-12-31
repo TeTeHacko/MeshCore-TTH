@@ -642,6 +642,7 @@ const char *FwUpdate::writeAt(uint32_t off, const uint8_t *buf, int len) {
 
 int FwUpdate::handleBinary(const uint8_t *req, int len, uint8_t *reply, int reply_max) {
 #ifdef ESP32_PLATFORM
+  FwEsp32::activity();
   if (_writing && len >= 2 && req[1] == 'w') return 0;
 #endif
   if (len >= 11 && req[1] == 'w') {
@@ -1159,6 +1160,9 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
 }
 
 void FwUpdate::loop() {
+#ifdef ESP32_PLATFORM
+  if (_job != JOB_NONE || _apply_at) FwEsp32::activity();
+#endif
   // sha256 of ~400 kB takes a few hundred ms: once here, right after boot, so
   // `fw status` (the first command of every transfer) never runs it in a handler
   if (!_base_known) baseSha();
@@ -1276,6 +1280,7 @@ bool FwUpdate::handleCommand(uint32_t sender_timestamp, const char *command, cha
   while (*arg == ' ')
     arg++;
 #ifdef ESP32_PLATFORM
+  FwEsp32::activity();
   if (!FwEsp32::base && !strcmp(arg, "base")) {
     strcpy(reply, "ERR: OTA unavailable");
     return true;
@@ -1364,7 +1369,10 @@ bool FwUpdate::handleCommand(uint32_t, const char *command, char *reply) {
   strcpy(reply, "ERR: not an nRF52 board");
   return true;
 }
-void FwUpdate::loop() {}
+void FwUpdate::loop() {
+#ifdef ESP32_PLATFORM
+  if (_job != JOB_NONE || _apply_at) FwEsp32::activity();
+#endif}
 
 #endif
 

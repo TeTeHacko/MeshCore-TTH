@@ -47,7 +47,9 @@ keep its session ID and query missing units before resending.
 On `fw verify` the node checks the signature, target, base, epoch and
 payload. A FreeRTOS task on CPU0 uses the existing dry patch reader or
 deflate decoder to write one sector at a time, yielding between sectors.
-Each erase can still stall cached code. The task verifies the ESP image and
+Each erase can still stall cached code. Repeater light sleep pauses
+during verification and apply, and for 30 seconds after transfer activity.
+An abandoned session can then sleep while retaining staging. The task verifies the ESP image and
 the SHA256 read back from flash. Only `fw apply` selects the app, after
 the normal power gate (minimum of five samples at least 3800 mV, or USB
 CDC connected). A USB charger alone may not assert CDC. Confirm that D0

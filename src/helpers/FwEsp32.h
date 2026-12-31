@@ -17,6 +17,8 @@ void begin();
 void tick(bool rx);
 bool available();
 bool pending();
+void activity();
+bool stayAwake();
 bool wifi();
 bool claim();
 void release();
