@@ -735,7 +735,7 @@ the node does with it (charge above the sleeping node, 5 V; ×1.29 for 3V3):
 | a packet received and not forwarded | 0.16 mAs or less |
 | a status request or login with its reply | 15–16 mAs |
 | a short packet forwarded (mean of 26) | 12 mAs |
-| the same with `radio.rxps balanced` / `max`, received only | 0.36 / 0.47 mAs |
+| a packet received and not forwarded, with `radio.rxps balanced` / `max` | 0.36 / 0.47 mAs |
 | every restart: the MCU does not sleep for 120 s | 1.6 mAh |
 
 **The expensive part is not the transmitter.** A packet to be sent keeps the MCU

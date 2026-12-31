@@ -538,6 +538,7 @@
         if (k === 'board' || k === 'firmware') self.applyDefaults(k === 'board');
         if (k === 'charger') self.setCharger(t.value);
         if (k === 'chem') self.setChem(t.value);
+        if (k === 'sf') s.preamble = s.sf <= 8 ? 32 : 16; // preambleLengthForSF() of the firmware
         self.build();
         return;
       }

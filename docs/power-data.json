@@ -258,7 +258,7 @@
     {"kind": "info", "option": "block-tx-0dbm", "board": "xiao-s3-5v", "firmware": "tth", "en": "added while transmitting at 0 dBm (whole awake node 68.4 mA)", "cs": "přidáno při vysílání na 0 dBm (celý bdící uzel 68,4 mA)", "value": 13.6, "unit": "mA", "voltage": 5.0, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
     {"kind": "info", "option": "block-tx-10dbm", "board": "xiao-s3-5v", "firmware": "tth", "en": "added while transmitting at 10 dBm (whole awake node 80.0 mA)", "cs": "přidáno při vysílání na 10 dBm (celý bdící uzel 80,0 mA)", "value": 25.0, "unit": "mA", "voltage": 5.0, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
     {"kind": "info", "option": "block-tx-14dbm", "board": "xiao-s3-5v", "firmware": "tth", "en": "added while transmitting at 14 dBm (whole awake node 98.8 mA)", "cs": "přidáno při vysílání na 14 dBm (celý bdící uzel 98,8 mA)", "value": 43.7, "unit": "mA", "voltage": 5.0, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
-    {"kind": "info", "option": "block-restart", "board": "xiao-s3-5v", "firmware": "tth", "en": "a restart with powersaving on: the MCU does not sleep for 120 s after boot (computed from the code and the two cells)", "cs": "restart se zapnutým powersaving: MCU po startu 120 s nespí (spočteno z kódu a obou buněk)", "value": 1.6, "unit": "mAh", "voltage": 5.0, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "info", "option": "block-restart", "board": "xiao-s3-5v", "firmware": "tth", "en": "a restart with powersaving on: the MCU does not sleep for 120 s after boot (computed from the code and the two cells)", "cs": "restart se zapnutým powersaving: MCU po startu 120 s nespí (spočteno z kódu a obou buněk)", "value": 1.6, "unit": "mAh", "voltage": 5.0, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": false},
     {"kind": "info", "option": "block-rx-short", "board": "xiao-s3-5v", "firmware": "stock", "en": "upstream: a short packet received and not forwarded, per packet above the sleeping node", "cs": "upstream: krátký přijatý a nepřeposlaný paket, náboj navíc nad spícím uzlem", "value": 0.13, "unit": "mAs", "voltage": 5.0, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
     {"kind": "info", "option": "block-wifi-ap", "board": "xiao-s3-5v", "firmware": "tth", "en": "start ota: whole node with its Wi-Fi access point up, means 110-127 mA of four uses of 13-17 s, highest sample 416 mA", "cs": "start ota: celý uzel se zapnutým Wi-Fi AP, průměry 110-127 mA ze čtyř použití po 13-17 s, nejvyšší vzorek 416 mA", "value": 120, "approx": true, "unit": "mA", "voltage": 5.0, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
     {"kind": "info", "option": "companion-advertising", "board": "xiao-s3-5v", "firmware": "tth", "en": "companion BLE image, advertising, nothing connected (an ESP32 companion never sleeps)", "cs": "companion BLE, inzeruje, nic není připojené (companion na ESP32 nikdy nespí)", "value": 118.07, "unit": "mA", "voltage": 5.0, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
@@ -546,7 +546,7 @@
     ],
     "defaults": {
       "preset": "normal", "payload": 60,
-      "sf": 7, "bw": 62.5, "cr": 5, "preamble": 16, "tx_dbm": 22
+      "sf": 7, "bw": 62.5, "cr": 5, "preamble": 32, "tx_dbm": 22
     },
     "rx_extra": {
       "value": 0.1, "unit": "mA", "measured": true, "source": "rx-2026-12-12",
