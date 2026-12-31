@@ -31,8 +31,12 @@
 # RP2040 (since 9. 12. 2026, untested on hardware): .uf2 (drag onto RPI-RP2).
 #
 # EXPERIMENTAL -ota images (docs/ota-public-plan.md): every nRF52 env with a
-# text console (OTA_ENVS) is built once more with -D FW_OTA=1 (admin-pushed
-# update, FwUpdate), the observer ones as -observer-ota too. Each comes with a
+# text console (OTA_ENVS) is published ONLY with -D FW_OTA=1 (admin-pushed
+# update, FwUpdate), as <env>-ota and, for OBS_ENVS, <env>-observer-ota -- no
+# image of these without it (31. 12. 2026). The suffix is part of the image's
+# FW_OTA_TARGET: renaming it would make nodes refuse their next package. ENVS
+# holds only what has no OTA build (companions, ESP32, RP2040). Each -ota image
+# comes with its .uf2/.zip (the first flash, over USB or BLE), a
 # full .mcfw package and a delta from the same image of every kept earlier
 # release (its zip's firmware.bin, checked against that release's SHA256SUMS);
 # over the mesh a node takes only deltas, and none older than itself.
@@ -131,7 +135,7 @@ env:
   # release, which builds the same observer image). RAM 37-39 %, flash 41-58 %.
   OBS_ENVS: >-
     Xiao_nrf52_repeater SenseCap_Solar_repeater RAK_4631_repeater t1000e_repeater Heltec_t114_repeater
-  # nRF52 envs with a text console: also released as experimental -ota images
+  # nRF52 envs with a text console: released only as experimental -ota images
   OTA_ENVS: >-
     Xiao_nrf52_repeater Xiao_nrf52_room_server Xiao_nrf52_sensor SenseCap_Solar_repeater
     RAK_4631_repeater RAK_4631_room_server t1000e_repeater Heltec_t114_repeater
@@ -143,12 +147,11 @@ env:
   # grg-runner: 24 cores, up to 8 jobs of its own; 6 builds x 6 compilers
   PARALLEL: 6
   PIO_JOBS: 6
+  # published as they are, without FW_OTA (never an env of OTA_ENVS)
   ENVS: >-
-    Xiao_nrf52_repeater Xiao_nrf52_companion_radio_ble Xiao_nrf52_room_server Xiao_nrf52_sensor
-    SenseCap_Solar_repeater SenseCap_Solar_companion_radio_ble
-    RAK_4631_repeater RAK_4631_companion_radio_ble RAK_4631_room_server
-    t1000e_repeater t1000e_companion_radio_ble
-    Heltec_t114_repeater Heltec_t114_companion_radio_ble
+    Xiao_nrf52_companion_radio_ble SenseCap_Solar_companion_radio_ble
+    RAK_4631_companion_radio_ble t1000e_companion_radio_ble
+    Heltec_t114_companion_radio_ble
     Heltec_v3_repeater Heltec_v3_companion_radio_ble
     waveshare_rp2040_lora_repeater waveshare_rp2040_lora_room_server
     waveshare_rp2040_lora_companion_radio_usb
@@ -344,7 +347,6 @@ jobs:
             spec[$1$3]="$1|$2|$3|${4:-}"
           }
           for env in $ENVS; do add "$env" "" ""; done
-          for env in $OBS_ENVS; do add "$env" "$OBS_FLAGS" "-observer"; done
           for env in $OTA_ENVS; do add "$env" "-D FW_OTA=1" "-ota" ota; done
           for env in $OBS_ENVS; do add "$env" "$OBS_FLAGS -D FW_OTA=1" "-observer-ota" observer-ota; done
           # Builds run PARALLEL at a time: one by one they took 38 of the run's
@@ -408,8 +410,8 @@ jobs:
           for env in "${first[@]}"; do par install "install-$env"; done
           report "install" "${first[@]/#/install-}"
           echo "installed ${#first[@]} platforms in $((SECONDS - t0)) s"
-          # 2) compile, each artifact into its own build dir (one env comes in
-          # up to four flag sets). An env's libraries come with its first
+          # 2) compile, each artifact into its own build dir (an OBS_ENVS env
+          # comes in two flag sets). An env's libraries come with its first
           # build (deps), into its own .pio/libdeps/<env>, while other envs
           # compile; the check fails the build when anything is not exactly
           # platformio.lock.
@@ -582,11 +584,13 @@ jobs:
           - **Výchozí nastavení pro český mesh** ([meshcore.cz](https://meshcore.cz/)): 869,432 MHz / 62,5 kHz / SF7 / CR5;
             repeater a room server: zero-hop advert vypnutý, flood advert á 25 h, duty cycle 10 % (\`get dutycycle\`); repeater:
             regiony \`cz\` a \`cs\`. **Platí jen pro nový nebo smazaný uzel** – nové nahrání ponechá uložené nastavení.
-          - **\`*-observer\`**: repeater s BLE konzolí a buffery \`rxlog\` / \`pktlog\` pro repeater observer. BLE je po nahrání
-            vypnuté: nejdřív \`ble pin\`, pak \`ble on\`.
+          - **Repeater, room server a senzor na nRF52 se vydávají jen s aktualizací firmwaru od admina (\`*-ota\`)**, obrazy
+            bez ní už nejsou. Máš obraz bez OTA? Jednou nahraj \`-ota\` své desky a role přes USB nebo BLE, nastavení zůstane.
+          - **\`*-observer-ota\`**: repeater s BLE konzolí a buffery \`rxlog\` / \`pktlog\` pro repeater observer. BLE je po
+            nahrání vypnuté: nejdřív \`ble pin\`, pak \`ble on\`.
           - **RX duty cycle** (\`set radio.rxps\`, jen SX1262) je zabudovaný a vypnutý.
-          - **EXPERIMENTÁLNÍ \`*-ota\` / \`*-observer-ota\`**: totéž s aktualizací firmwaru od admina (\`fw ...\`, i přes
-            mesh). Ke každému plný balíček \`.mcfw\` (USB/BLE) a delta \`.from-<vydání>.mcfw\` od předchozích vydání –
+          - **Aktualizace od admina je EXPERIMENTÁLNÍ** (\`fw ...\`, i přes
+            mesh). Ke každému \`-ota\` obrazu je plný balíček \`.mcfw\` (USB/BLE) a delta \`.from-<vydání>.mcfw\` od předchozích vydání –
             přes mesh uzel přijme jen deltu a nikdy starší verzi. Balíčky i \`SHA256SUMS\` jsou podepsané klíčem
             \`meshcore-ota@tth-pub\` (\`tools/ota_allowed_signers\`).
           - Ověření: \`ver\` ukáže verzi z řádku *Verze v uzlu* výše. Co fork mění proti upstreamu: [README]($readme).
@@ -598,11 +602,14 @@ jobs:
           - **Czech mesh defaults** ([meshcore.cz](https://meshcore.cz/)): 869.432 MHz / 62.5 kHz / SF7 / CR5; repeater and room
             server: zero-hop advert off, flood advert every 25 h, 10 % duty cycle (\`get dutycycle\`); repeater: regions \`cz\`
             and \`cs\`. **A fresh or erased node only** – a reflash keeps the saved settings.
-          - **\`*-observer\`**: repeater with a BLE console and the \`rxlog\` / \`pktlog\` rings for the repeater observer. BLE
-            is off after flashing: \`ble pin\` first, then \`ble on\`.
+          - **nRF52 repeater, room server and sensor are published only with admin-pushed firmware update (\`*-ota\`)**;
+            the images without it are gone. Running one? Flash the \`-ota\` image of your board and role once over USB or BLE,
+            settings are kept.
+          - **\`*-observer-ota\`**: repeater with a BLE console and the \`rxlog\` / \`pktlog\` rings for the repeater
+            observer. BLE is off after flashing: \`ble pin\` first, then \`ble on\`.
           - **RX duty cycle** (\`set radio.rxps\`, SX1262 only) is built in and off.
-          - **EXPERIMENTAL \`*-ota\` / \`*-observer-ota\`**: the same with admin-pushed firmware update (\`fw ...\`, over the
-            mesh too). Each with a full \`.mcfw\` package (USB/BLE) and a delta \`.from-<release>.mcfw\` from earlier
+          - **The admin-pushed update is EXPERIMENTAL** (\`fw ...\`, over the
+            mesh too). Each \`-ota\` image with a full \`.mcfw\` package (USB/BLE) and a delta \`.from-<release>.mcfw\` from earlier
             releases -- over the mesh a node takes only a delta and never an older version. Packages and \`SHA256SUMS\`
             are signed by \`meshcore-ota@tth-pub\` (\`tools/ota_allowed_signers\`).
           - Check: \`ver\` shows the version from the *Verze v uzlu* (node version) line above. What the fork changes against
