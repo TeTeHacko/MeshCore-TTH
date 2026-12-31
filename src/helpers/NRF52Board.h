@@ -25,6 +25,9 @@ struct PowerMgtConfig {
 };
 #endif
 
+// Random bytes: the SoftDevice's RNG while it runs, else the RNG peripheral.
+void ldfu_random(uint8_t* out, size_t len);
+
 class NRF52Board : public mesh::MainBoard {
 private:
   bool pwrmgt_initialised = false;

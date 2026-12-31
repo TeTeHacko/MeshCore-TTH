@@ -96,6 +96,18 @@ static void disconnect_callback(uint16_t conn_handle, uint8_t reason) {
 void NRF52Board::begin() {
   startup_reason = BD_STARTUP_NORMAL;
 
+  // CUSTOM (TeTeHacko): this image runs, so the token record `fw apply` left for a cut
+  // copy (LDFU bootloader) is used up: zero its magic -- no erase, and the SoftDevice is
+  // not up yet. Left in place it would ask a later, unrelated radio DFU for that token.
+  volatile uint32_t* ldfu_record = (volatile uint32_t*)Ldfu::RECORD_ADDR;
+  if (*ldfu_record == Ldfu::RECORD_MAGIC) {
+    NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Wen;
+    while (!NRF_NVMC->READY) { }
+    *ldfu_record = 0;
+    while (!NRF_NVMC->READY) { }
+    NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Ren;
+  }
+
   // init watchdog timer
   #if defined(WATCHDOG_TIMER_SECONDS) && WATCHDOG_TIMER_SECONDS > 0
   initWatchdogTimer(WATCHDOG_TIMER_SECONDS);
@@ -613,7 +625,7 @@ static bool ldfu_flash_request;
 static SoftwareTimer ldfu_reset_timer;
 
 // Random bytes for the session token: the SoftDevice's RNG while it runs, else the RNG peripheral.
-static void ldfu_random(uint8_t* out, size_t len) {
+void ldfu_random(uint8_t* out, size_t len) {
   uint8_t sd_enabled = 0;
   sd_softdevice_is_enabled(&sd_enabled);
   if (sd_enabled) {

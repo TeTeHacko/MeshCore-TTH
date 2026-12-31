@@ -143,7 +143,7 @@ in order of preference:
 
 **Limits of the LDFU bootloader 1.1.0** (measured on XIAO nRF52840 boards with this firmware):
 - It recovers only an image it considers invalid. A valid image that crashes at start never enters radio DFU (a hung one neither, going by the bootloader code): that node needs physical access.
-- A node whose application became invalid without a radio update in progress (an interrupted `fw apply`) holds no token and accepts **any** LDFU updater in range. An interrupted radio update still asks for its token.
+- An interrupted radio update still asks for its token. An interrupted [`fw apply`](ota.md) (`-ota` images) asks for the token from the `fw apply` reply. Any other way to an invalid application holds no token, and the node then accepts **any** LDFU updater in range.
 - A reset during a radio transfer drops the progress: the node waits in radio DFU and the transfer starts over.
 
 ---

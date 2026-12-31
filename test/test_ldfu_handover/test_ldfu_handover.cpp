@@ -171,6 +171,40 @@ TEST(LdfuHandover, RejectsBadOwnTokens) {
   EXPECT_EQ(memcmp(token, untouched, 8), 0);
 }
 
+TEST(LdfuHandover, TokenRecordAsTheBootloaderReadsIt) {
+  const uint8_t token[8] = {0x1A, 0x2B, 0x3C, 0x4D, 0x5E, 0x6F, 0x77, 0x88};
+  Ldfu::Record r;
+  Ldfu::fillRecord(r, token);
+  // ldfu_record_t of the bootloader: 24 bytes, CRC32 over the first 20
+  EXPECT_EQ(sizeof(r), 24u);
+  EXPECT_EQ(offsetof(Ldfu::Record, crc), 20u);
+  EXPECT_EQ(r.magic, 0x544C444Cu);
+  EXPECT_EQ(r.freq_hz, 0u);
+  EXPECT_EQ(memcmp(r.token, token, 8), 0);
+  EXPECT_EQ(r.crc, Ldfu::crc32(&r, 20));
+  EXPECT_EQ(Ldfu::RECORD_ADDR, 0x000FF800u);
+}
+
+TEST(LdfuHandover, ApplyArguments) {
+  uint8_t token[8];
+  bool has = true;
+  EXPECT_TRUE(Ldfu::parseApplyArgs("", token, &has));
+  EXPECT_FALSE(has);
+  EXPECT_TRUE(Ldfu::parseApplyArgs("force downgrade", token, &has));
+  EXPECT_FALSE(has);
+  EXPECT_TRUE(Ldfu::parseApplyArgs("force 1a2b3c4d5e6f7788", token, &has));
+  EXPECT_TRUE(has);
+  const uint8_t want[8] = {0x1A, 0x2B, 0x3C, 0x4D, 0x5E, 0x6F, 0x77, 0x88};
+  EXPECT_EQ(memcmp(token, want, 8), 0);
+
+  memset(token, 9, sizeof(token));
+  const char* bad[] = {"0000000000000000", "1A2B3C4D5E6F778", "1A2B3C4D5E6F778G", "forced",
+                       "1A2B3C4D5E6F7788 1A2B3C4D5E6F7788", "1A2B3C4D5E6F7788 x"};
+  for (const char* args : bad) EXPECT_FALSE(Ldfu::parseApplyArgs(args, token, &has)) << args;
+  const uint8_t untouched[8] = {9, 9, 9, 9, 9, 9, 9, 9};
+  EXPECT_EQ(memcmp(token, untouched, 8), 0);
+}
+
 int main(int argc, char** argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

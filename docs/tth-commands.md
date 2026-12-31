@@ -226,7 +226,7 @@ The bootloader keeps feeding it while it waits for a DFU image.
 | `get radio.reboots` | reboots done by the watchdogs, survives power loss |
 | `get boot` | reset reason and the hardfault record (also printed at boot) |
 | `dfu [uf2\|serial\|ota]` | *local only*, nRF52: reboot into the bootloader -- UF2 drive (default), CDC port for `adafruit-nrfutil`, or BLE DFU |
-| `start ldfu ota [MHz] [token]` | nRF52 with an [LDFU](https://github.com/mesh-cz/LDFU) bootloader: restart into radio DFU (GFSK, outside the mesh) and wait for an LDFU updater. Admin, also over the mesh. See [cli_commands.md](cli_commands.md). With that bootloader `start ota` answers `ERR: LDFU bootloader, use: start ldfu ota` and `dfu ota` is a plain reboot. It does not rescue a crashing but valid image, and after an interrupted `fw apply` it accepts any updater in range: [limits](cli_commands.md) |
+| `start ldfu ota [MHz] [token]` | nRF52 with an [LDFU](https://github.com/mesh-cz/LDFU) bootloader: restart into radio DFU (GFSK, outside the mesh) and wait for an LDFU updater. Admin, also over the mesh. See [cli_commands.md](cli_commands.md). With that bootloader `start ota` answers `ERR: LDFU bootloader, use: start ldfu ota` and `dfu ota` is a plain reboot. It does not rescue a crashing but valid image: [limits](cli_commands.md). On `-ota` images `fw apply` leaves a token for an interrupted rewrite: [ota.md](ota.md) |
 | `fw <subcommand>` | `-ota` images only: admin-pushed firmware update, see [ota.md](ota.md) |
 
 ## Number arguments of `set` (all, and the companion's serial CLI)

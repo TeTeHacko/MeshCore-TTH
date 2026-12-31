@@ -205,6 +205,56 @@ inline int freeRequestSlot(const uint32_t* area) {
   return -1;
 }
 
+// Token record (PROTOCOL.md section 7.2): 0x800 in the bootloader settings page.
+// While the application is invalid the bootloader's radio DFU asks for this token;
+// `fw apply` writes one with the new settings, for a copy that gets cut.
+static const uint32_t RECORD_OFFSET = 0x800u;       // in the settings page
+static const uint32_t RECORD_ADDR   = 0x000FF000u + RECORD_OFFSET;
+static const uint32_t RECORD_MAGIC  = 0x544C444Cu;  // "LDLT"
+
+struct Record {
+  uint32_t magic;
+  uint32_t freq_hz;             // 0 = bootloader default
+  uint8_t  token[TOKEN_LEN];
+  uint32_t image_crc;           // the bootloader's own resume bookkeeping
+  uint32_t crc;                 // CRC32 of the fields above
+};
+
+inline void fillRecord(Record& r, const uint8_t token[TOKEN_LEN]) {
+  r.magic = RECORD_MAGIC;
+  r.freq_hz = 0;
+  memcpy(r.token, token, TOKEN_LEN);
+  r.image_crc = 0;
+  r.crc = crc32(&r, offsetof(Record, crc));
+}
+
+// Arguments of `fw apply` on an LDFU bootloader: `force`, `downgrade` and the
+// admin's own session token, in any order. false: a word that is none of them,
+// or a second token. token changes only when *has_token is set.
+inline bool parseApplyArgs(const char* args, uint8_t token[TOKEN_LEN], bool* has_token) {
+  uint8_t tok[TOKEN_LEN];
+  *has_token = false;
+  for (const char* p = args;;) {
+    while (*p == ' ') p++;
+    if (*p == 0) break;
+    size_t len = 0;
+    while (p[len] != 0 && p[len] != ' ') len++;
+    if (!(len == 5 && strncmp(p, "force", len) == 0) && !(len == 9 && strncmp(p, "downgrade", len) == 0)) {
+      if (*has_token || len != 2 * TOKEN_LEN) return false;
+      for (size_t i = 0; i < TOKEN_LEN; i++) {
+        const int hi = hexDigit(p[2 * i]), lo = hexDigit(p[2 * i + 1]);
+        if (hi < 0 || lo < 0) return false;
+        tok[i] = (uint8_t)(hi << 4 | lo);
+      }
+      if (!tokenUsable(tok)) return false;
+      *has_token = true;
+    }
+    p += len;
+  }
+  if (*has_token) memcpy(token, tok, TOKEN_LEN);
+  return true;
+}
+
 // True for an LDFU bootloader that takes the request from flash: "ldfu-1.0.0rc.9"
 // and newer ("ldfu-1.0.0", "ldfu-1.0.1rc.1", a "+g<commit>" build of those).
 inline bool takesFlashRequest(const char* version) {
