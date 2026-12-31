@@ -23,6 +23,13 @@ power.md.</noscript></div>
   The presets are 30/10, 120/60 and 600/300 received/transmitted packets per
   hour; exact numbers, packet length, modulation and the TX current (measured
   on a XIAO) and RX current (measured upper bound) are under *Advanced*.
+- **ESP32-S3 with powersaving on:** there a packet costs more than its time on
+  air. The MCU wakes from light sleep and stays awake until a packet to be sent
+  has gone out of the queue, so each transmitted packet adds its mean random
+  delay (1.25 airtimes) at the awake current, and each received one a fixed
+  charge ([measured](power.md#fed-on-its-5-v-pin-what-each-thing-costs)). The
+  entry fed on the 5 V pin also converts to the battery voltage with an ideal
+  converter; a real one takes more.
 - **I2C sensors:** what the chip draws between reads (telemetry is read only
   when asked), from its datasheet. This fork puts every sensor to sleep between
   reads; upstream leaves the INA219/226/260/3221 converting (0.3-0.7 mA each)

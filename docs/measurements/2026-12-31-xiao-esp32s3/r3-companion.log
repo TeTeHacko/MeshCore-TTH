@@ -1,0 +1,65 @@
+1798758714.986 companion radio {'radio_freq': 869.85, 'radio_bw': 62.5, 'radio_sf': 7, 'radio_cr': 5, 'tx_power': 247}
+1798758715.084 companion device {'ver': 'v1.19.0-tth4776f04', 'fw_build': '261231 2148', 'model': 'Xiao S3', 'fw ver': 14, 'repeat': False}
+1798758715.181 companion packets {'recv': 3, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0, 'flood_rx': 0, 'direct_rx': 3, 'recv_errors': 0}
+1798758725.679 00:12:05 cadv_start
+1798758875.744 00:14:35 cadv_end
+1798758882.447 companion radio {'radio_freq': 869.85, 'radio_bw': 62.5, 'radio_sf': 7, 'radio_cr': 5, 'tx_power': -9}
+1798758882.593 companion device {'ver': 'v1.19.0-tth4776f04', 'fw_build': '261231 2148', 'model': 'Xiao S3', 'fw ver': 14, 'repeat': False}
+1798758882.691 companion packets {'recv': 3, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0, 'flood_rx': 0, 'direct_rx': 3, 'recv_errors': 0}
+1798758902.711 00:15:02 cidle_start
+1798759052.810 00:17:32 cidle_end
+1798759052.884 counts after idle {'recv': 3, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0}
+1798759303.714 companion radio {'radio_freq': 869.85, 'radio_bw': 62.5, 'radio_sf': 7, 'radio_cr': 5, 'tx_power': -9}
+1798759303.811 companion device {'ver': 'v1.19.0-tth4776f04', 'fw_build': '261231 2148', 'model': 'Xiao S3', 'fw ver': 14, 'repeat': False}
+1798759303.909 companion packets {'recv': 3, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0, 'flood_rx': 0, 'direct_rx': 3, 'recv_errors': 0}
+1798759320.973 counts before rx {'recv': 3, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0}
+1798759320.973 00:22:00 crx_start
+1798759320.973 ev crx 1
+1798759321.137 x6 send OK
+1798759327.144 ev crx 2
+1798759327.235 x6 send OK
+1798759333.236 ev crx 3
+1798759333.378 x6 send OK
+1798759339.385 ev crx 4
+1798759339.543 x6 send OK
+1798759345.549 ev crx 5
+1798759345.596 x6 send OK
+1798759351.603 ev crx 6
+1798759351.695 x6 send OK
+1798759357.702 ev crx 7
+1798759357.859 x6 send OK
+1798759363.866 ev crx 8
+1798759364.002 x6 send OK
+1798759370.009 00:22:50 crx_end
+1798759370.066 counts after rx {'recv': 11, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0}
+1798759381.718 companion radio {'radio_freq': 869.85, 'radio_bw': 62.5, 'radio_sf': 7, 'radio_cr': 5, 'tx_power': -9}
+1798759381.815 companion device {'ver': 'v1.19.0-tth4776f04', 'fw_build': '261231 2148', 'model': 'Xiao S3', 'fw ver': 14, 'repeat': False}
+1798759381.913 companion packets {'recv': 11, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0, 'flood_rx': 8, 'direct_rx': 3, 'recv_errors': 0}
+1798759392.004 counts before tx {'recv': 11, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0}
+1798759392.004 00:23:12 ctx_start
+1798759392.004 ev ctx 1
+1798759392.102 companion send OK
+1798759398.108 ev ctx 2
+1798759398.196 companion send OK
+1798759404.202 ev ctx 3
+1798759404.290 companion send OK
+1798759410.297 ev ctx 4
+1798759410.384 companion send OK
+1798759416.390 ev ctx 5
+1798759416.478 companion send OK
+1798759422.484 ev ctx 6
+1798759422.572 companion send OK
+1798759428.578 ev ctx 7
+1798759428.666 companion send OK
+1798759434.672 ev ctx 8
+1798759434.760 companion send OK
+1798759440.766 00:24:00 ctx_end
+1798759440.854 counts after tx {'recv': 11, 'sent': 8, 'flood_tx': 8, 'direct_tx': 0}
+1798759481.758 companion radio {'radio_freq': 869.85, 'radio_bw': 62.5, 'radio_sf': 7, 'radio_cr': 5, 'tx_power': -9}
+1798759481.854 companion device {'ver': 'v1.19.0-tth4776f04', 'fw_build': '261231 2148', 'model': 'Xiao S3', 'fw ver': 14, 'repeat': False}
+1798759481.951 companion packets {'recv': 11, 'sent': 8, 'flood_tx': 8, 'direct_tx': 0, 'flood_rx': 8, 'direct_rx': 3, 'recv_errors': 0}
+1798759481.951 00:24:41 poweroff_cmd
+1798759497.063 poweroff -> ERROR {'reason': 'no_event_received'}
+1798759643.904 companion radio {'radio_freq': 869.85, 'radio_bw': 62.5, 'radio_sf': 7, 'radio_cr': 5, 'tx_power': -9}
+1798759644.000 companion device {'ver': 'v1.19.0-tth4776f04', 'fw_build': '261231 2148', 'model': 'Xiao S3', 'fw ver': 14, 'repeat': False}
+1798759644.098 companion packets {'recv': 0, 'sent': 0, 'flood_tx': 0, 'direct_tx': 0, 'flood_rx': 0, 'direct_rx': 0, 'recv_errors': 0}

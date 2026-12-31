@@ -1,0 +1,432 @@
+1798744971.995 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798744972.916 add contact OK
+1798744973.952 login ok, attempt 1 admin
+1798744975.102 $ ver -> v1.19.0-tth764f0be (Build: 261231 1516) [x6 rx snr 11.25]
+1798744976.584 $ fw status -> > idle, batt 6308mV (min 3800), free 2097120 B, base 1219024 bbc26fea, delta [x6 rx snr 12.0]
+1798744977.778 $ fw ver -> > target=Xiao_S3_repeater_ota epoch=1798730206 [x6 rx snr 11.75]
+1798744979.082 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798744980.231 $ get tx -> > -9 [x6 rx snr 12.25]
+1798744981.489 $ get repeat -> > off [x6 rx snr 11.5]
+1798744982.840 $ get advert.interval -> > 0 [x6 rx snr 12.0]
+1798744984.145 $ get flood.advert.interval -> > 0 [x6 rx snr 11.75]
+1798744985.428 $ powersaving -> off [x6 rx snr 11.75]
+1798745272.377 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798745273.704 login ok, attempt 1 admin
+1798745275.190 $ start ota -> Started: http://192.168.4.1/update [x6 rx snr 11.75]
+1798745571.164 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798745572.467 login ok, attempt 1 admin
+1798745573.750 $ ver -> v1.19.0-tth4776f04 (Build: 261231 1915) [x6 rx snr 11.5]
+1798745575.259 $ fw status -> > idle, batt 6308mV (min 3800), free 2097120 B, base 1227376 0c9fb3fa, delta [x6 rx snr 11.75]
+1798745576.563 $ fw ver -> > target=Xiao_S3_repeater_ota epoch=1798744536 [x6 rx snr 11.75]
+1798745577.867 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.75]
+1798745579.015 $ get tx -> > -9 [x6 rx snr 11.5]
+1798745580.254 $ get repeat -> > off [x6 rx snr 11.5]
+1798745581.558 $ get advert.interval -> > 0 [x6 rx snr 11.75]
+1798745583.155 $ get flood.advert.interval -> > 0 [x6 rx snr 12.25]
+1798745584.415 $ powersaving -> off [x6 rx snr 12.0]
+1798745586.084 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.75]
+1798745587.430 $ get boot -> > not recorded on this platform [x6 rx snr 11.75]
+1798745871.320 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798745872.670 login ok, attempt 1 admin
+1798745874.223 $ set radio.rxps off -> OK - off,level=6,preamble=16,rx=65625,sleep=60000 [x6 rx snr 11.5]
+1798745875.618 $ powersaving off -> off [x6 rx snr 12.0]
+1798745876.946 $ powersaving -> off [x6 rx snr 11.25]
+1798745878.295 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.25]
+1798745879.443 $ get tx -> > -9 [x6 rx snr 11.25]
+1798745880.704 $ get repeat -> > off [x6 rx snr 11.5]
+1798745882.008 $ get radio.rxgain -> > on [x6 rx snr 12.25]
+1798745883.678 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.5]
+1798745885.024 $ get advert.interval -> > 0 [x6 rx snr 12.25]
+1798745886.328 $ get flood.advert.interval -> > 0 [x6 rx snr 11.75]
+1798745887.389 dut status {'uptime': 81, 'nb_recv': 12, 'nb_sent': 11, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -106, 'airtime': 2, 'rx_airtime': 2, 'full_evts': 0, 'bat': 6308}
+1798745887.566 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 50, 'rx_air_secs': 57}
+1798745887.566 x6 packets {'recv': 258, 'sent': 250, 'flood_tx': 0, 'direct_tx': 250, 'flood_rx': 3, 'direct_rx': 255, 'recv_errors': 0}
+1798746223.297 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798746224.670 login ok, attempt 1 admin
+1798746225.752 dut status {'uptime': 420, 'nb_recv': 14, 'nb_sent': 13, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -106, 'airtime': 2, 'rx_airtime': 2, 'full_evts': 0, 'bat': 6308}
+1798746225.952 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 50, 'rx_air_secs': 57}
+1798746225.952 x6 packets {'recv': 260, 'sent': 252, 'flood_tx': 0, 'direct_tx': 252, 'flood_rx': 3, 'direct_rx': 257, 'recv_errors': 0}
+1798746241.118 x6 sent 'P0 1' OK
+1798746247.262 x6 sent 'P0 2' OK
+1798746253.358 x6 sent 'P0 3' OK
+1798746259.456 x6 sent 'P0 4' OK
+1798746265.576 x6 sent 'P0 5' OK
+1798746272.710 dut status {'uptime': 467, 'nb_recv': 20, 'nb_sent': 14, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.0, 'noise_floor': -106, 'airtime': 3, 'rx_airtime': 3, 'full_evts': 0, 'bat': 6308}
+1798746272.912 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 51, 'rx_air_secs': 58}
+1798746272.912 x6 packets {'recv': 261, 'sent': 258, 'flood_tx': 5, 'direct_tx': 253, 'flood_rx': 3, 'direct_rx': 258, 'recv_errors': 0}
+1798746272.912 msgs P0 sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798746276.200 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798746277.592 login ok, attempt 1 admin
+1798746278.852 $ powersaving -> off [x6 rx snr 12.25]
+1798746280.157 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.5]
+1798746281.305 $ get tx -> > -9 [x6 rx snr 11.25]
+1798746282.543 $ get repeat -> > off [x6 rx snr 11.5]
+1798746283.894 $ get radio.rxgain -> > on [x6 rx snr 11.25]
+1798746285.538 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.75]
+1798746286.885 $ get advert.interval -> > 0 [x6 rx snr 11.75]
+1798746288.235 $ get flood.advert.interval -> > 0 [x6 rx snr 11.75]
+1798746289.317 dut status {'uptime': 483, 'nb_recv': 30, 'nb_sent': 24, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.0, 'noise_floor': -105, 'airtime': 5, 'rx_airtime': 5, 'full_evts': 0, 'bat': 6308}
+1798746289.518 x6 radio {'noise_floor': -110, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 53, 'rx_air_secs': 60}
+1798746289.518 x6 packets {'recv': 271, 'sent': 268, 'flood_tx': 5, 'direct_tx': 263, 'flood_rx': 3, 'direct_rx': 268, 'recv_errors': 0}
+1798746292.467 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798746293.726 login ok, attempt 1 admin
+1798746295.257 $ set radio.rxps off -> OK - off,level=6,preamble=16,rx=65625,sleep=60000 [x6 rx snr 11.75]
+1798746296.651 $ powersaving on -> on - After 2 minutes [x6 rx snr 11.75]
+1798746297.957 $ powersaving -> on [x6 rx snr 11.75]
+1798746299.352 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.75]
+1798746300.499 $ get tx -> > -9 [x6 rx snr 11.75]
+1798746301.758 $ get repeat -> > off [x6 rx snr 11.25]
+1798746303.109 $ get radio.rxgain -> > on [x6 rx snr 12.25]
+1798746304.776 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.5]
+1798746306.079 $ get advert.interval -> > 0 [x6 rx snr 11.5]
+1798746307.429 $ get flood.advert.interval -> > 0 [x6 rx snr 12.25]
+1798746308.489 dut status {'uptime': 502, 'nb_recv': 42, 'nb_sent': 36, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.25, 'noise_floor': -105, 'airtime': 8, 'rx_airtime': 8, 'full_evts': 0, 'bat': 6308}
+1798746308.667 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 56, 'rx_air_secs': 62}
+1798746308.667 x6 packets {'recv': 283, 'sent': 280, 'flood_tx': 5, 'direct_tx': 275, 'flood_rx': 3, 'direct_rx': 280, 'recv_errors': 0}
+1798746646.200 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798746647.548 login ok, attempt 1 admin
+1798746648.653 dut status {'uptime': 843, 'nb_recv': 44, 'nb_sent': 38, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -104, 'airtime': 8, 'rx_airtime': 8, 'full_evts': 0, 'bat': 6308}
+1798746648.854 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 56, 'rx_air_secs': 63}
+1798746648.854 x6 packets {'recv': 285, 'sent': 282, 'flood_tx': 5, 'direct_tx': 277, 'flood_rx': 3, 'direct_rx': 282, 'recv_errors': 0}
+1798746663.952 x6 sent 'A1 1' OK
+1798746670.003 x6 sent 'A1 2' OK
+1798746676.101 x6 sent 'A1 3' OK
+1798746682.199 x6 sent 'A1 4' OK
+1798746688.320 x6 sent 'A1 5' OK
+1798746695.453 dut status {'uptime': 884, 'nb_recv': 50, 'nb_sent': 39, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.5, 'noise_floor': -105, 'airtime': 9, 'rx_airtime': 9, 'full_evts': 0, 'bat': 6308}
+1798746695.655 x6 radio {'noise_floor': -111, 'last_rssi': -54, 'last_snr': 11.75, 'tx_air_secs': 57, 'rx_air_secs': 63}
+1798746695.655 x6 packets {'recv': 286, 'sent': 288, 'flood_tx': 10, 'direct_tx': 278, 'flood_rx': 3, 'direct_rx': 283, 'recv_errors': 0}
+1798746695.655 msgs A1 sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798746699.233 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798746700.673 login ok, attempt 1 admin
+1798746701.955 $ powersaving -> on [x6 rx snr 11.75]
+1798746703.306 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.5]
+1798746704.453 $ get tx -> > -9 [x6 rx snr 11.75]
+1798746705.803 $ get repeat -> > off [x6 rx snr 11.75]
+1798746707.153 $ get radio.rxgain -> > on [x6 rx snr 11.75]
+1798746708.888 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.75]
+1798746710.236 $ get advert.interval -> > 0 [x6 rx snr 11.5]
+1798746711.587 $ get flood.advert.interval -> > 0 [x6 rx snr 11.25]
+1798746712.693 dut status {'uptime': 907, 'nb_recv': 60, 'nb_sent': 49, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.5, 'noise_floor': -105, 'airtime': 11, 'rx_airtime': 11, 'full_evts': 0, 'bat': 6308}
+1798746712.936 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 59, 'rx_air_secs': 66}
+1798746712.936 x6 packets {'recv': 296, 'sent': 298, 'flood_tx': 10, 'direct_tx': 288, 'flood_rx': 3, 'direct_rx': 293, 'recv_errors': 0}
+1798746716.560 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798746717.931 login ok, attempt 1 admin
+1798746719.506 $ set radio.rxps balanced -> OK - on,level=6,preamble=16,rx=25313,sleep=11882 [x6 rx snr 12.5]
+1798746720.901 $ powersaving on -> on - After 2 minutes [x6 rx snr 11.5]
+1798746722.206 $ powersaving -> on [x6 rx snr 11.75]
+1798746723.556 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.5]
+1798746724.704 $ get tx -> > -9 [x6 rx snr 12.25]
+1798746725.964 $ get repeat -> > off [x6 rx snr 11.0]
+1798746727.314 $ get radio.rxgain -> > on [x6 rx snr 12.0]
+1798746729.004 $ get radio.rxps -> > desired=on,effective=armed,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.5]
+1798746730.353 $ get advert.interval -> > 0 [x6 rx snr 11.75]
+1798746731.703 $ get flood.advert.interval -> > 0 [x6 rx snr 11.25]
+1798746732.784 dut status {'uptime': 927, 'nb_recv': 72, 'nb_sent': 61, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.25, 'noise_floor': -106, 'airtime': 14, 'rx_airtime': 14, 'full_evts': 0, 'bat': 6308}
+1798746732.984 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 62, 'rx_air_secs': 68}
+1798746732.984 x6 packets {'recv': 308, 'sent': 310, 'flood_tx': 10, 'direct_tx': 300, 'flood_rx': 3, 'direct_rx': 305, 'recv_errors': 0}
+1798747068.513 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747069.886 login ok, attempt 1 admin
+1798747070.945 dut status {'uptime': 1265, 'nb_recv': 74, 'nb_sent': 63, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.5, 'noise_floor': -105, 'airtime': 14, 'rx_airtime': 14, 'full_evts': 0, 'bat': 6308}
+1798747071.123 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 12.0, 'tx_air_secs': 62, 'rx_air_secs': 69}
+1798747071.123 x6 packets {'recv': 310, 'sent': 312, 'flood_tx': 10, 'direct_tx': 302, 'flood_rx': 3, 'direct_rx': 307, 'recv_errors': 0}
+1798747086.290 x6 sent 'B 1' OK
+1798747092.387 x6 sent 'B 2' OK
+1798747098.484 x6 sent 'B 3' OK
+1798747104.582 x6 sent 'B 4' OK
+1798747110.702 x6 sent 'B 5' OK
+1798747117.838 dut status {'uptime': 1306, 'nb_recv': 80, 'nb_sent': 64, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.25, 'noise_floor': -105, 'airtime': 14, 'rx_airtime': 15, 'full_evts': 0, 'bat': 6308}
+1798747118.038 x6 radio {'noise_floor': -111, 'last_rssi': -54, 'last_snr': 11.75, 'tx_air_secs': 64, 'rx_air_secs': 69}
+1798747118.038 x6 packets {'recv': 311, 'sent': 318, 'flood_tx': 15, 'direct_tx': 303, 'flood_rx': 3, 'direct_rx': 308, 'recv_errors': 0}
+1798747118.038 msgs B sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798747121.233 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747122.652 login ok, attempt 1 admin
+1798747123.933 $ powersaving -> on [x6 rx snr 11.75]
+1798747125.238 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798747126.386 $ get tx -> > -9 [x6 rx snr 11.75]
+1798747127.646 $ get repeat -> > off [x6 rx snr 12.25]
+1798747128.996 $ get radio.rxgain -> > on [x6 rx snr 11.75]
+1798747130.618 $ get radio.rxps -> > desired=on,effective=armed,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 12.0]
+1798747131.967 $ get advert.interval -> > 0 [x6 rx snr 11.75]
+1798747133.317 $ get flood.advert.interval -> > 0 [x6 rx snr 11.25]
+1798747134.376 dut status {'uptime': 1329, 'nb_recv': 90, 'nb_sent': 74, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.0, 'noise_floor': -106, 'airtime': 17, 'rx_airtime': 17, 'full_evts': 0, 'bat': 6308}
+1798747134.577 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 66, 'rx_air_secs': 71}
+1798747134.577 x6 packets {'recv': 321, 'sent': 328, 'flood_tx': 15, 'direct_tx': 313, 'flood_rx': 3, 'direct_rx': 318, 'recv_errors': 0}
+1798747137.818 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747139.166 login ok, attempt 1 admin
+1798747140.697 $ set radio.rxps off -> OK - off,level=6,preamble=16,rx=25313,sleep=11882 [x6 rx snr 12.0]
+1798747142.114 $ powersaving on -> on - After 2 minutes [x6 rx snr 11.5]
+1798747143.464 $ powersaving -> on [x6 rx snr 11.25]
+1798747144.814 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798747145.962 $ get tx -> > -9 [x6 rx snr 11.0]
+1798747147.312 $ get repeat -> > off [x6 rx snr 12.25]
+1798747148.662 $ get radio.rxgain -> > on [x6 rx snr 12.0]
+1798747150.397 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.5]
+1798747151.790 $ get advert.interval -> > 0 [x6 rx snr 11.5]
+1798747153.140 $ get flood.advert.interval -> > 0 [x6 rx snr 11.5]
+1798747154.246 dut status {'uptime': 1348, 'nb_recv': 102, 'nb_sent': 86, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -105, 'airtime': 19, 'rx_airtime': 20, 'full_evts': 0, 'bat': 6308}
+1798747154.422 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 68, 'rx_air_secs': 74}
+1798747154.422 x6 packets {'recv': 333, 'sent': 340, 'flood_tx': 15, 'direct_tx': 325, 'flood_rx': 3, 'direct_rx': 330, 'recv_errors': 0}
+1798747489.523 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747490.828 login ok, attempt 1 admin
+1798747491.933 dut status {'uptime': 1686, 'nb_recv': 104, 'nb_sent': 88, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -103, 'airtime': 20, 'rx_airtime': 20, 'full_evts': 0, 'bat': 6308}
+1798747492.111 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 12.0, 'tx_air_secs': 68, 'rx_air_secs': 74}
+1798747492.111 x6 packets {'recv': 335, 'sent': 342, 'flood_tx': 15, 'direct_tx': 327, 'flood_rx': 3, 'direct_rx': 332, 'recv_errors': 0}
+1798747507.276 x6 sent 'A2 1' OK
+1798747513.329 x6 sent 'A2 2' OK
+1798747519.472 x6 sent 'A2 3' OK
+1798747525.637 x6 sent 'A2 4' OK
+1798747531.735 x6 sent 'A2 5' OK
+1798747538.825 dut status {'uptime': 1728, 'nb_recv': 110, 'nb_sent': 89, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.25, 'noise_floor': -103, 'airtime': 20, 'rx_airtime': 21, 'full_evts': 0, 'bat': 6308}
+1798747539.026 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 70, 'rx_air_secs': 75}
+1798747539.026 x6 packets {'recv': 336, 'sent': 348, 'flood_tx': 20, 'direct_tx': 328, 'flood_rx': 3, 'direct_rx': 333, 'recv_errors': 0}
+1798747539.026 msgs A2 sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798747542.357 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747543.685 login ok, attempt 1 admin
+1798747544.966 $ powersaving -> on [x6 rx snr 11.75]
+1798747546.271 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798747547.419 $ get tx -> > -9 [x6 rx snr 11.25]
+1798747548.680 $ get repeat -> > off [x6 rx snr 11.5]
+1798747550.030 $ get radio.rxgain -> > on [x6 rx snr 11.75]
+1798747551.698 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.5]
+1798747552.999 $ get advert.interval -> > 0 [x6 rx snr 11.5]
+1798747554.305 $ get flood.advert.interval -> > 0 [x6 rx snr 11.75]
+1798747555.342 dut status {'uptime': 1750, 'nb_recv': 120, 'nb_sent': 99, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.0, 'noise_floor': -106, 'airtime': 23, 'rx_airtime': 23, 'full_evts': 0, 'bat': 6308}
+1798747555.541 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 72, 'rx_air_secs': 77}
+1798747555.541 x6 packets {'recv': 346, 'sent': 358, 'flood_tx': 20, 'direct_tx': 338, 'flood_rx': 3, 'direct_rx': 343, 'recv_errors': 0}
+1798747558.624 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747559.997 login ok, attempt 1 admin
+1798747561.572 $ set radio.rxps max -> OK - on,level=8,preamble=16,rx=23266,sleep=15975 [x6 rx snr 12.0]
+1798747562.990 $ powersaving on -> on - After 2 minutes [x6 rx snr 11.5]
+1798747564.317 $ powersaving -> on [x6 rx snr 11.75]
+1798747565.689 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798747566.838 $ get tx -> > -9 [x6 rx snr 11.75]
+1798747568.187 $ get repeat -> > off [x6 rx snr 11.25]
+1798747569.537 $ get radio.rxgain -> > on [x6 rx snr 11.5]
+1798747571.182 $ get radio.rxps -> > desired=on,effective=armed,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.75]
+1798747572.530 $ get advert.interval -> > 0 [x6 rx snr 11.75]
+1798747573.880 $ get flood.advert.interval -> > 0 [x6 rx snr 11.75]
+1798747574.987 dut status {'uptime': 1769, 'nb_recv': 132, 'nb_sent': 111, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.5, 'noise_floor': -105, 'airtime': 25, 'rx_airtime': 25, 'full_evts': 0, 'bat': 6308}
+1798747575.162 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 74, 'rx_air_secs': 80}
+1798747575.162 x6 packets {'recv': 358, 'sent': 370, 'flood_tx': 20, 'direct_tx': 350, 'flood_rx': 3, 'direct_rx': 355, 'recv_errors': 0}
+1798747911.096 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747912.469 login ok, attempt 1 admin
+1798747913.663 dut status {'uptime': 2108, 'nb_recv': 134, 'nb_sent': 113, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -106, 'airtime': 26, 'rx_airtime': 26, 'full_evts': 0, 'bat': 6308}
+1798747913.865 x6 radio {'noise_floor': -111, 'last_rssi': -54, 'last_snr': 12.0, 'tx_air_secs': 75, 'rx_air_secs': 80}
+1798747913.865 x6 packets {'recv': 360, 'sent': 372, 'flood_tx': 20, 'direct_tx': 352, 'flood_rx': 3, 'direct_rx': 357, 'recv_errors': 0}
+1798747929.007 x6 sent 'C 1' OK
+1798747935.105 x6 sent 'C 2' OK
+1798747941.157 x6 sent 'C 3' OK
+1798747947.210 x6 sent 'C 4' OK
+1798747953.376 x6 sent 'C 5' OK
+1798747960.487 dut status {'uptime': 2150, 'nb_recv': 140, 'nb_sent': 114, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.5, 'noise_floor': -106, 'airtime': 26, 'rx_airtime': 27, 'full_evts': 0, 'bat': 6308}
+1798747960.711 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 76, 'rx_air_secs': 81}
+1798747960.711 x6 packets {'recv': 361, 'sent': 378, 'flood_tx': 25, 'direct_tx': 353, 'flood_rx': 3, 'direct_rx': 358, 'recv_errors': 0}
+1798747960.711 msgs C sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798747964.154 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747965.459 login ok, attempt 1 admin
+1798747966.764 $ powersaving -> on [x6 rx snr 12.0]
+1798747968.114 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.75]
+1798747969.263 $ get tx -> > -9 [x6 rx snr 11.75]
+1798747970.612 $ get repeat -> > off [x6 rx snr 11.75]
+1798747971.962 $ get radio.rxgain -> > on [x6 rx snr 12.0]
+1798747973.607 $ get radio.rxps -> > desired=on,effective=armed,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.75]
+1798747974.955 $ get advert.interval -> > 0 [x6 rx snr 12.0]
+1798747976.306 $ get flood.advert.interval -> > 0 [x6 rx snr 12.0]
+1798747977.411 dut status {'uptime': 2172, 'nb_recv': 150, 'nb_sent': 124, 'recv_errors': 0, 'last_rssi': -54, 'last_snr': 11.5, 'noise_floor': -105, 'airtime': 28, 'rx_airtime': 29, 'full_evts': 0, 'bat': 6308}
+1798747977.633 x6 radio {'noise_floor': -111, 'last_rssi': -54, 'last_snr': 12.0, 'tx_air_secs': 78, 'rx_air_secs': 83}
+1798747977.633 x6 packets {'recv': 371, 'sent': 388, 'flood_tx': 25, 'direct_tx': 363, 'flood_rx': 3, 'direct_rx': 368, 'recv_errors': 0}
+1798747981.525 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798747982.897 login ok, attempt 1 admin
+1798747984.429 $ set radio.rxps off -> OK - off,level=8,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.5]
+1798747985.822 $ powersaving on -> on - After 2 minutes [x6 rx snr 11.75]
+1798747987.127 $ powersaving -> on [x6 rx snr 11.5]
+1798747988.432 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.25]
+1798747989.580 $ get tx -> > -9 [x6 rx snr 12.0]
+1798747990.885 $ get repeat -> > off [x6 rx snr 11.25]
+1798747992.235 $ get radio.rxgain -> > on [x6 rx snr 11.5]
+1798747993.902 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.25]
+1798747995.205 $ get advert.interval -> > 0 [x6 rx snr 11.75]
+1798747996.510 $ get flood.advert.interval -> > 0 [x6 rx snr 12.0]
+1798747997.614 dut status {'uptime': 2192, 'nb_recv': 162, 'nb_sent': 136, 'recv_errors': 0, 'last_rssi': -54, 'last_snr': 11.5, 'noise_floor': -106, 'airtime': 31, 'rx_airtime': 31, 'full_evts': 0, 'bat': 6308}
+1798747997.793 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 12.0, 'tx_air_secs': 80, 'rx_air_secs': 85}
+1798747997.793 x6 packets {'recv': 383, 'sent': 400, 'flood_tx': 25, 'direct_tx': 375, 'flood_rx': 3, 'direct_rx': 380, 'recv_errors': 0}
+1798748334.784 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798748336.044 login ok, attempt 1 admin
+1798748337.126 dut status {'uptime': 2532, 'nb_recv': 164, 'nb_sent': 138, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -103, 'airtime': 32, 'rx_airtime': 32, 'full_evts': 0, 'bat': 6308}
+1798748337.328 x6 radio {'noise_floor': -111, 'last_rssi': -54, 'last_snr': 12.0, 'tx_air_secs': 81, 'rx_air_secs': 86}
+1798748337.328 x6 packets {'recv': 385, 'sent': 402, 'flood_tx': 25, 'direct_tx': 377, 'flood_rx': 3, 'direct_rx': 382, 'recv_errors': 0}
+1798748352.380 x6 sent 'A3 1' OK
+1798748358.478 x6 sent 'A3 2' OK
+1798748364.577 x6 sent 'A3 3' OK
+1798748370.741 x6 sent 'A3 4' OK
+1798748376.793 x6 sent 'A3 5' OK
+1798748383.885 dut status {'uptime': 2573, 'nb_recv': 170, 'nb_sent': 139, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.25, 'noise_floor': -103, 'airtime': 32, 'rx_airtime': 33, 'full_evts': 0, 'bat': 6308}
+1798748384.084 x6 radio {'noise_floor': -111, 'last_rssi': -54, 'last_snr': 12.0, 'tx_air_secs': 82, 'rx_air_secs': 86}
+1798748384.084 x6 packets {'recv': 386, 'sent': 408, 'flood_tx': 30, 'direct_tx': 378, 'flood_rx': 3, 'direct_rx': 383, 'recv_errors': 0}
+1798748384.084 msgs A3 sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798748387.324 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798748388.652 login ok, attempt 1 admin
+1798748389.934 $ powersaving -> on [x6 rx snr 11.5]
+1798748391.239 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798748392.387 $ get tx -> > -9 [x6 rx snr 11.75]
+1798748393.692 $ get repeat -> > off [x6 rx snr 11.75]
+1798748395.042 $ get radio.rxgain -> > on [x6 rx snr 11.75]
+1798748396.709 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.5]
+1798748398.012 $ get advert.interval -> > 0 [x6 rx snr 12.0]
+1798748399.317 $ get flood.advert.interval -> > 0 [x6 rx snr 11.0]
+1798748400.422 dut status {'uptime': 2595, 'nb_recv': 180, 'nb_sent': 149, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.5, 'noise_floor': -105, 'airtime': 34, 'rx_airtime': 35, 'full_evts': 0, 'bat': 6308}
+1798748400.600 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 84, 'rx_air_secs': 88}
+1798748400.600 x6 packets {'recv': 396, 'sent': 418, 'flood_tx': 30, 'direct_tx': 388, 'flood_rx': 3, 'direct_rx': 393, 'recv_errors': 0}
+1798748405.034 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798748406.360 login ok, attempt 1 admin
+1798748407.938 $ set radio.rxps off -> OK - off,level=8,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.75]
+1798748409.285 $ powersaving off -> off [x6 rx snr 11.75]
+1798748410.590 $ powersaving -> off [x6 rx snr 11.5]
+1798748411.941 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.75]
+1798748413.088 $ get tx -> > -9 [x6 rx snr 11.5]
+1798748414.370 $ get repeat -> > off [x6 rx snr 11.75]
+1798748415.676 $ get radio.rxgain -> > on [x6 rx snr 12.0]
+1798748417.321 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.0]
+1798748418.668 $ get advert.interval -> > 0 [x6 rx snr 11.5]
+1798748420.018 $ get flood.advert.interval -> > 0 [x6 rx snr 11.5]
+1798748421.125 dut status {'uptime': 2617, 'nb_recv': 192, 'nb_sent': 161, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -106, 'airtime': 37, 'rx_airtime': 37, 'full_evts': 0, 'bat': 6308}
+1798748421.346 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 86, 'rx_air_secs': 91}
+1798748421.346 x6 packets {'recv': 408, 'sent': 430, 'flood_tx': 30, 'direct_tx': 400, 'flood_rx': 3, 'direct_rx': 405, 'recv_errors': 0}
+1798748756.627 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798748758.000 login ok, attempt 1 admin
+1798748759.082 dut status {'uptime': 2955, 'nb_recv': 194, 'nb_sent': 163, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.25, 'noise_floor': -104, 'airtime': 37, 'rx_airtime': 38, 'full_evts': 0, 'bat': 6308}
+1798748759.282 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 87, 'rx_air_secs': 92}
+1798748759.282 x6 packets {'recv': 410, 'sent': 432, 'flood_tx': 30, 'direct_tx': 402, 'flood_rx': 3, 'direct_rx': 407, 'recv_errors': 0}
+1798748774.335 x6 sent 'P1 1' OK
+1798748780.433 x6 sent 'P1 2' OK
+1798748786.531 x6 sent 'P1 3' OK
+1798748792.697 x6 sent 'P1 4' OK
+1798748798.839 x6 sent 'P1 5' OK
+1798748805.952 dut status {'uptime': 3001, 'nb_recv': 200, 'nb_sent': 164, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -106, 'airtime': 38, 'rx_airtime': 39, 'full_evts': 0, 'bat': 6308}
+1798748806.130 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 88, 'rx_air_secs': 92}
+1798748806.130 x6 packets {'recv': 411, 'sent': 438, 'flood_tx': 35, 'direct_tx': 403, 'flood_rx': 3, 'direct_rx': 408, 'recv_errors': 0}
+1798748806.130 msgs P1 sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798748809.280 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798748810.608 login ok, attempt 1 admin
+1798748811.891 $ powersaving -> off [x6 rx snr 11.5]
+1798748813.240 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.25]
+1798748814.388 $ get tx -> > -9 [x6 rx snr 12.0]
+1798748815.693 $ get repeat -> > off [x6 rx snr 11.75]
+1798748817.043 $ get radio.rxgain -> > on [x6 rx snr 11.75]
+1798748818.666 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.75]
+1798748820.014 $ get advert.interval -> > 0 [x6 rx snr 11.75]
+1798748821.363 $ get flood.advert.interval -> > 0 [x6 rx snr 11.5]
+1798748822.400 dut status {'uptime': 3018, 'nb_recv': 210, 'nb_sent': 174, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.5, 'noise_floor': -106, 'airtime': 40, 'rx_airtime': 41, 'full_evts': 0, 'bat': 6308}
+1798748822.600 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 90, 'rx_air_secs': 94}
+1798748822.600 x6 packets {'recv': 421, 'sent': 448, 'flood_tx': 35, 'direct_tx': 413, 'flood_rx': 3, 'direct_rx': 418, 'recv_errors': 0}
+1798749649.083 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798749650.478 login ok, attempt 1 admin
+1798749651.738 $ ver -> v1.19.0-tth4776f04 (Build: 261231 1934) [x6 rx snr 11.75]
+1798749653.246 $ fw status -> > idle, batt 6308mV (min 3800), free 2097120 B, base 1227376 dbc46f94, delta [x6 rx snr 12.25]
+1798749654.618 $ fw ver -> > target=Xiao_S3_repeater_ota epoch=1798745678 [x6 rx snr 11.5]
+1798749656.059 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.5]
+1798749657.228 $ get tx -> > -9 [x6 rx snr 12.25]
+1798749658.578 $ get repeat -> > off [x6 rx snr 11.5]
+1798749659.928 $ get advert.interval -> > 0 [x6 rx snr 12.0]
+1798749661.278 $ get flood.advert.interval -> > 0 [x6 rx snr 11.5]
+1798749662.652 $ powersaving -> off [x6 rx snr 11.75]
+1798749664.319 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.5]
+1798749947.913 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798749949.308 login ok, attempt 1 admin
+1798749951.041 $ set radio.rxps off -> OK - off,level=8,preamble=16,rx=23266,sleep=15975 [x6 rx snr 11.75]
+1798749952.526 $ powersaving off -> off [x6 rx snr 11.5]
+1798749953.943 $ powersaving -> off [x6 rx snr 12.0]
+1798749955.248 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798749956.396 $ get tx -> > -9 [x6 rx snr 12.75]
+1798749957.656 $ get repeat -> > off [x6 rx snr 12.0]
+1798749959.006 $ get radio.rxgain -> > on [x6 rx snr 11.75]
+1798749960.696 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 12.0]
+1798749962.089 $ get advert.interval -> > 0 [x6 rx snr 11.25]
+1798749963.394 $ get flood.advert.interval -> > 0 [x6 rx snr 11.5]
+1798749964.500 dut status {'uptime': 470, 'nb_recv': 27, 'nb_sent': 25, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.0, 'noise_floor': -104, 'airtime': 5, 'rx_airtime': 5, 'full_evts': 0, 'bat': 6308}
+1798749964.700 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 196, 'rx_air_secs': 104}
+1798749964.700 x6 packets {'recv': 459, 'sent': 667, 'flood_tx': 37, 'direct_tx': 630, 'flood_rx': 7, 'direct_rx': 452, 'recv_errors': 0}
+1798750300.430 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798750301.850 login ok, attempt 1 admin
+1798750302.929 dut status {'uptime': 808, 'nb_recv': 29, 'nb_sent': 27, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.0, 'noise_floor': -105, 'airtime': 6, 'rx_airtime': 5, 'full_evts': 0, 'bat': 6308}
+1798750303.109 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.75, 'tx_air_secs': 196, 'rx_air_secs': 104}
+1798750303.109 x6 packets {'recv': 461, 'sent': 669, 'flood_tx': 37, 'direct_tx': 632, 'flood_rx': 7, 'direct_rx': 454, 'recv_errors': 0}
+1798750318.207 x6 sent 'E 1' OK
+1798750324.326 x6 sent 'E 2' OK
+1798750330.424 x6 sent 'E 3' OK
+1798750336.567 x6 sent 'E 4' OK
+1798750342.734 x6 sent 'E 5' OK
+1798750349.867 dut status {'uptime': 855, 'nb_recv': 35, 'nb_sent': 28, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.75, 'noise_floor': -104, 'airtime': 6, 'rx_airtime': 6, 'full_evts': 0, 'bat': 6308}
+1798750350.067 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 12.0, 'tx_air_secs': 198, 'rx_air_secs': 105}
+1798750350.067 x6 packets {'recv': 462, 'sent': 675, 'flood_tx': 42, 'direct_tx': 633, 'flood_rx': 7, 'direct_rx': 455, 'recv_errors': 0}
+1798750350.067 msgs E sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798750353.150 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798750354.680 login ok, attempt 1 admin
+1798750355.985 $ powersaving -> off [x6 rx snr 11.75]
+1798750357.314 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 11.75]
+1798750358.505 $ get tx -> > -9 [x6 rx snr 11.5]
+1798750359.788 $ get repeat -> > off [x6 rx snr 12.0]
+1798750361.093 $ get radio.rxgain -> > on [x6 rx snr 11.5]
+1798750362.738 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=8,catch=8.2,preamble=16,rx=23266,sleep=15975 [x6 rx snr 12.25]
+1798750364.087 $ get advert.interval -> > 0 [x6 rx snr 11.5]
+1798750365.391 $ get flood.advert.interval -> > 0 [x6 rx snr 11.75]
+1798750366.494 dut status {'uptime': 872, 'nb_recv': 45, 'nb_sent': 38, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.25, 'noise_floor': -104, 'airtime': 8, 'rx_airtime': 8, 'full_evts': 0, 'bat': 6308}
+1798750366.673 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 11.5, 'tx_air_secs': 200, 'rx_air_secs': 107}
+1798750366.673 x6 packets {'recv': 472, 'sent': 685, 'flood_tx': 42, 'direct_tx': 643, 'flood_rx': 7, 'direct_rx': 465, 'recv_errors': 0}
+1798751318.844 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798751320.194 login ok, attempt 1 admin
+1798751321.454 $ ver -> v1.19.0-tth4776f04 (Build: 261231 1935) [x6 rx snr 11.75]
+1798751322.942 $ fw status -> > idle, batt 6308mV (min 3800), free 2097120 B, base 1227376 06da71d0, delta [x6 rx snr 11.75]
+1798751324.314 $ fw ver -> > target=Xiao_S3_repeater_ota epoch=1798745702 [x6 rx snr 11.75]
+1798751325.887 $ set radio.rxps balanced -> OK - on,level=6,preamble=16,rx=25313,sleep=11882 [x6 rx snr 12.5]
+1798751327.372 $ set radio.rxps off -> OK - off,level=6,preamble=16,rx=25313,sleep=11882 [x6 rx snr 12.0]
+1798751329.064 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 12.25]
+1798751330.364 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798751331.512 $ get tx -> > -9 [x6 rx snr 11.75]
+1798751332.750 $ get repeat -> > off [x6 rx snr 11.75]
+1798751334.055 $ get advert.interval -> > 0 [x6 rx snr 11.5]
+1798751335.360 $ get flood.advert.interval -> > 0 [x6 rx snr 12.0]
+1798751336.710 $ powersaving -> off [x6 rx snr 12.0]
+1798751619.003 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798751620.352 login ok, attempt 1 admin
+1798751621.882 $ set radio.rxps off -> OK - off,level=6,preamble=16,rx=25313,sleep=11882 [x6 rx snr 11.75]
+1798751623.232 $ powersaving off -> off [x6 rx snr 11.5]
+1798751624.537 $ powersaving -> off [x6 rx snr 12.0]
+1798751625.887 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798751627.035 $ get tx -> > -9 [x6 rx snr 11.25]
+1798751628.319 $ get repeat -> > off [x6 rx snr 11.5]
+1798751629.668 $ get radio.rxgain -> > on [x6 rx snr 11.75]
+1798751631.312 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 12.25]
+1798751632.660 $ get advert.interval -> > 0 [x6 rx snr 11.5]
+1798751634.010 $ get flood.advert.interval -> > 0 [x6 rx snr 11.5]
+1798751635.092 dut status {'uptime': 445, 'nb_recv': 29, 'nb_sent': 27, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.25, 'noise_floor': -106, 'airtime': 6, 'rx_airtime': 5, 'full_evts': 0, 'bat': 6308}
+1798751635.293 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 12.25, 'tx_air_secs': 306, 'rx_air_secs': 117}
+1798751635.293 x6 packets {'recv': 512, 'sent': 906, 'flood_tx': 44, 'direct_tx': 862, 'flood_rx': 11, 'direct_rx': 501, 'recv_errors': 0}
+1798751972.172 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798751973.544 login ok, attempt 1 admin
+1798751974.625 dut status {'uptime': 784, 'nb_recv': 31, 'nb_sent': 29, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 12.5, 'noise_floor': -106, 'airtime': 6, 'rx_airtime': 5, 'full_evts': 0, 'bat': 6308}
+1798751974.826 x6 radio {'noise_floor': -111, 'last_rssi': -54, 'last_snr': 11.5, 'tx_air_secs': 307, 'rx_air_secs': 118}
+1798751974.826 x6 packets {'recv': 514, 'sent': 908, 'flood_tx': 44, 'direct_tx': 864, 'flood_rx': 11, 'direct_rx': 503, 'recv_errors': 0}
+1798751989.969 x6 sent 'P2 1' OK
+1798751996.022 x6 sent 'P2 2' OK
+1798752002.143 x6 sent 'P2 3' OK
+1798752008.240 x6 sent 'P2 4' OK
+1798752014.338 x6 sent 'P2 5' OK
+1798752021.496 dut status {'uptime': 831, 'nb_recv': 37, 'nb_sent': 30, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.5, 'noise_floor': -106, 'airtime': 7, 'rx_airtime': 7, 'full_evts': 0, 'bat': 6308}
+1798752021.675 x6 radio {'noise_floor': -111, 'last_rssi': -54, 'last_snr': 11.5, 'tx_air_secs': 308, 'rx_air_secs': 118}
+1798752021.675 x6 packets {'recv': 515, 'sent': 914, 'flood_tx': 49, 'direct_tx': 865, 'flood_rx': 11, 'direct_rx': 504, 'recv_errors': 0}
+1798752021.675 msgs P2 sent 5 nb_recv delta 6 (includes the closing status request) recv_errors delta 0
+1798752025.274 x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+1798752026.694 login ok, attempt 1 admin
+1798752027.974 $ powersaving -> off [x6 rx snr 11.5]
+1798752029.280 $ get radio -> > 869.8499755,62.5,7,5 [x6 rx snr 12.0]
+1798752030.427 $ get tx -> > -9 [x6 rx snr 11.75]
+1798752031.665 $ get repeat -> > off [x6 rx snr 12.0]
+1798752033.038 $ get radio.rxgain -> > on [x6 rx snr 11.5]
+1798752034.706 $ get radio.rxps -> > desired=off,effective=continuous,supported=yes,err=0,fail=0,level=6,catch=10.2,preamble=16,rx=25313,sleep=11882 [x6 rx snr 12.0]
+1798752036.007 $ get advert.interval -> > 0 [x6 rx snr 11.25]
+1798752037.312 $ get flood.advert.interval -> > 0 [x6 rx snr 12.25]
+1798752038.393 dut status {'uptime': 848, 'nb_recv': 47, 'nb_sent': 40, 'recv_errors': 0, 'last_rssi': -53, 'last_snr': 11.5, 'noise_floor': -106, 'airtime': 9, 'rx_airtime': 9, 'full_evts': 0, 'bat': 6308}
+1798752038.595 x6 radio {'noise_floor': -111, 'last_rssi': -53, 'last_snr': 12.0, 'tx_air_secs': 310, 'rx_air_secs': 120}
+1798752038.595 x6 packets {'recv': 525, 'sent': 924, 'flood_tx': 49, 'direct_tx': 875, 'flood_rx': 11, 'direct_rx': 514, 'recv_errors': 0}

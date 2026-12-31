@@ -679,16 +679,83 @@ release; no BLE, Wi-Fi off), 869.85 MHz SF7, one INA226
 | `powersaving on`, `rxgain off` | 8.56 ± 0.15 mA | 28 mW | `rxgain off` saves 0.45–0.51 mA |
 
 So on an ESP32-S3 `powersaving` is not a small saving but the difference between
-a node that can live on a cell and one that cannot (−61 mA). `radio.rxps` is in
-the public builds but not in the measured one.
+a node that can live on a cell and one that cannot (−61 mA).
+
+**Second round, the same day** (same wiring, the build with
+`-D WITH_RX_POWERSAVING`, five 300 s cells with `powersaving on`, controls
+between them; [protocol](measurements/2026-12-31-xiao-esp32s3/protocol.md) §8,
+[result](measurements/2026-12-31-xiao-esp32s3/result_r2.md)):
+
+| `powersaving on` | current | against rxps off |
+|---|---|---|
+| `radio.rxps off` | 8.89–8.98 mA | |
+| `radio.rxps balanced` | **7.23 ± 0.39 mA** | **−1.70 ± 0.33 mA** |
+| `radio.rxps max` | **6.53 ± 0.27 mA** | **−2.36 ± 0.24 mA** |
+
+All numbered test messages arrived in every mode, at a strong signal only; see
+the warning about weak signals under [RX duty cycle](#rx-duty-cycle-rxps).
+
+- **80 MHz** (`-D ESP32_CPU_FREQ=80`, `powersaving off`): **44.13 ± 0.57 mA**
+  against 70 mA at 240 MHz. Measured awake and receiving only; not with
+  `powersaving on`, transmitting or at weak signal.
+- **`start ota`** works on this board, but its Wi-Fi access point draws 151 mA on
+  average (173 mA while uploading) with **470 mA peaks**. On the bench's 3V3
+  supply (about 500 mA regulator) the rail fell to 3.105 V. A supply for an
+  ESP32-S3 node has to carry those peaks, or it cannot be updated that way.
+- A change like the rxps build is too big for a signed delta on this board
+  (91 kB against 57 kB of patch area), and a full image does not go over the
+  mesh; the 80 MHz change (23 kB) did.
 
 **Transmitting** (current added to the awake node): 11.0 mA at −9 dBm, 16.9 at 0,
 30.6 at 10, 52.6 at 14 dBm -- within 0.6 mA of the nRF52840 board at −9, 0 and
 14 dBm. Not measured above 14 dBm. **Start-up:** 2.3–2.7 s to the steady current,
 ~40 mA on average.
 
-Not measured: companion (BLE, USB), upstream, the 5 V pin, `poweroff`. The
-protocol lists what to flash for those with the fewest replugs.
+### Fed on its 5 V pin: what each thing costs
+
+Third round, the same day: the board fed into its **5 V pin** (from the 5 V pin
+of a XIAO on the PC's USB), so the on-board regulator, the battery charger and
+its faintly glowing LED are part of every number
+([protocol](measurements/2026-12-31-xiao-esp32s3/protocol.md) §9,
+[result](measurements/2026-12-31-xiao-esp32s3/result_r3.md)).
+
+| repeater, idle + RX, on the 5 V pin | current | power | same image on 3V3 |
+|---|---|---|---|
+| `powersaving on` | **6.83 ± 0.08 mA** | 34.5 mW | 29.3 mW |
+| `powersaving off` | **54.74 ± 0.68 mA** | 272 mW | 228 mW |
+
+Upstream `repeater-v1.19.0` on the same feed: 6.84 mA with `powersaving on` (the
+same) and 56.9 mA with it off (2 mA more than this fork, cause not traced).
+
+With `powersaving on` a packet costs very different amounts, depending on what
+the node does with it (charge above the sleeping node, 5 V; ×1.29 for 3V3):
+
+| what happens | charge |
+|---|---|
+| a packet received and not forwarded | 0.16 mAs or less |
+| a status request or login with its reply | 15–16 mAs |
+| a short packet forwarded (mean of 26) | 12 mAs |
+| the same with `radio.rxps balanced` / `max`, received only | 0.36 / 0.47 mAs |
+| every restart: the MCU does not sleep for 120 s | 1.6 mAh |
+
+**The expensive part is not the transmitter.** A packet to be sent keeps the MCU
+awake until it goes out (the random forward delay, on average 1.25 airtimes, at
+46 mA over sleep); during the transmission itself the MCU sleeps again and the
+radio adds 8.3 mA at −9 dBm (13.6 at 0, 25.0 at 10, 43.7 at 14 dBm, measured
+awake). The sum of these blocks matched a separate series of 40 messages within
+1 %. The [power calculator](power-calculator.md) counts it this way for both
+ESP32-S3 entries.
+
+- **Companion BLE** (same 5 V feed): **118 mA** advertising, **116 mA** with a
+  computer connected. An ESP32 companion never sleeps, and BLE adds about 61 mA
+  to the awake node. A message sent costs 1.9 mAs on top, a received one nothing
+  measurable.
+- **`poweroff`**: below the meter's resolution of 0.25 mA.
+- **`start ota`** on this feed: 110–127 mA with peaks of 416 mA; the 5 V pin
+  dipped to 4.33 V behind about 1–2 Ω of supply path, and all uploads arrived.
+
+Not measured: weak-signal reception, a dropped duplicate, companion over USB,
+upstream forwarding and TX.
 
 ## Measuring this yourself — two traps
 
