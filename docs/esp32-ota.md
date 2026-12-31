@@ -3,6 +3,12 @@
 **HW-UNVERIFIED.** Build from source. No release artifacts or automatic
 deployments. Existing environments keep their settings.
 
+The environments below are bench ones and live in `variants/tth_fleet/platformio.ini`,
+which the public repository does not carry. Elsewhere the same image is the
+upstream environment plus `-D FW_OTA=1`, `-D FW_OTA_PUBKEY='"${ota.pubkey}"'` and
+`pre:tools/build_version.py` in `extra_scripts` (the companion also takes
+`-D ENABLE_USB_INTERFACE`).
+
 | PlatformIO environment | Transfer |
 |---|---|
 | Xiao_S3_repeater_ota | admin CLI and binary mesh chunks, USB console |
