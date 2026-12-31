@@ -255,8 +255,9 @@ caps 0x1f.
    during DATA without removing power and rerun it. A nonzero offset proves
    that reopening the port did not reset the board. Expect verified B while
    INFO still says A. `--cancel` returns to idle.
-2. Run it again with `--apply`, then without a package: it reports the trial
-   boot and waits for the confirmation. INFO then shows the SHA256 of B.
+2. Run it again with `--apply`, then a few seconds later without a package (in
+   the 2 s before the restart it exits with "apply pending"): it reports the
+   trial boot and waits for the confirmation. INFO then shows the SHA256 of B.
 3. Battery-free: powered from a plain charger and driven over BLE (step 5),
    APPLY gives error 14 if D0 reads low, and
    `--apply --confirm-external-power` goes through.

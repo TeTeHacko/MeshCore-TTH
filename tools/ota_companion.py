@@ -117,6 +117,8 @@ async def update(exchange, args):
     print(info.target.decode(), info.version.decode(), info.epoch, info.base.hex(),
           f"{info.mv} mV, state {info.state}, {info.have}/{info.total}, {error(info.reason)}, "
           f"capacity {info.capacity}, caps {info.caps:#x}")
+    if info.state == 6:  # APPLY accepted, restart not happened yet: info.base is still the old image
+        raise ValueError("apply pending, the node is about to restart; run again in a few seconds")
     if not args.package:
         return
     data = args.package.read_bytes()
