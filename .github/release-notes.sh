@@ -9,7 +9,11 @@
 #
 # What a commit puts into the notes (body lines, AGENTS.md "Commit = řádek
 # veřejného changelogu"; .tth/tools/git-hooks/commit-msg enforces them):
-#   Changelog: <English line>   replaces the subject; "Changelog: -" = left out
+#   Changelog: <English line>   replaces the subject; "Changelog: -" = left out;
+#                               on a merge of our branch it leaves out the WHOLE
+#                               branch (a feature merged switched off), listed
+#                               on stderr -- a merge whose commits belong in the
+#                               notes carries no such line
 #   Changelog-cs: <Czech line>  the notes show "<cs> · *<en>*"
 #   Changelog-topic: <slug>     commits with the same topic in one release are
 #                               ONE item: the newest one's text, all links --
@@ -39,13 +43,21 @@ trailer() { git log -1 --format=%b "$1" | sed -n "s/^$2: *//p" | head -1; }
 
 # ours: commits on our main itself (first parent); a merge of one of our own
 # branches (feat/...) is unfolded into the branch's commits, an upstream merge
-# is left to the upstream list below
+# is left to the upstream list below. off: commits of a branch merged with
+# "Changelog: -", straight into main or into the branch being unfolded; what
+# main already had (^$c^1: main merged into a branch) is never among them
 ourc=()
+declare -A off=()
 for c in $(git log --first-parent --format=%H "$base..$sha"); do
 	if git rev-parse -q --verify "$c^2" >/dev/null; then
 		git log -1 --format=%s "$c" | grep -q '^Merge upstream' && continue
 		# ^base: a merge of main into a branch carries what is released already
 		mapfile -t -O "${#ourc[@]}" ourc < <(git log --no-merges --format=%H "$c^1..$c^2" "^$base")
+		for m in "$c" $(git log --merges --format=%H "$c^1..$c^2" "^$base"); do
+			[ "$(trailer "$m" Changelog)" = "-" ] || continue
+			echo "release-notes: left out: $(git log -1 --format='%h %s' "$m")" >&2
+			for o in $(git log --no-merges --format=%H "$m^1..$m^2" "^$c^1" "^$base"); do off[$o]=1; done
+		done
 	else
 		ourc+=("$c")
 	fi
@@ -55,6 +67,7 @@ done
 declare -A text=() links=() isfw=()
 keys=()
 for c in "${ourc[@]}"; do
+	[ -z "${off[$c]:-}" ] || continue
 	en=$(trailer "$c" Changelog)
 	[ "$en" = "-" ] && continue
 	[ -n "$en" ] || en=$(git log -1 --format=%s "$c")
