@@ -52,10 +52,22 @@ during verification and apply, and for 30 seconds after transfer activity.
 An abandoned session can then sleep while retaining staging. The task verifies the ESP image and
 the SHA256 read back from flash. Only `fw apply` selects the app, after
 the normal power gate (minimum of five samples at least 3800 mV, or USB
-CDC connected). A USB charger alone may not assert CDC. Confirm that D0
-really measures half VBAT on the test assembly before relying on its ADC.
-A local console retains the existing explicit force and downgrade options.
-The companion protocol has no battery bypass.
+CDC connected). `Serial` is true only while a host has the CDC port open, a
+USB charger or power bank does not count. D0 is an external divider: confirm
+that it really measures half VBAT before relying on the gate. An unwired D0
+floats and can read as anything, high enough to pass too.
+
+A local console retains the explicit `fw apply force` for a board without a
+battery. The companion has the same as a
+[separate confirmation](companion-fw-update.md#trial-boot-and-power-confirmation-v1-extension):
+only after a BATTERY refusal of the verified package, for one APPLY. A low
+reading is not treated as "no battery" by itself, the firmware cannot tell a
+floating pin from a flat cell. With the client:
+
+```sh
+python tools/ota_companion.py --ble "$MAC" pkg.mcfw --apply
+python tools/ota_companion.py --ble "$MAC" pkg.mcfw --apply --confirm-external-power
+```
 
 ## Rollback prerequisites
 

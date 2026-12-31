@@ -130,11 +130,14 @@ def tests(tmp, key, lib, real=None):
         lib.tick(1, 4000)
         return frame(data)
 
-    args = SimpleNamespace(package=tmp / "delta", apply=False, downgrade=False, cancel=False)
+    args = SimpleNamespace(package=tmp / "delta", apply=False, downgrade=False, cancel=False,
+                           confirm_external_power=False)
     asyncio.run(client.update(transport, args))
     assert not lib.chosen()
     lib.tick(0, 3600)
-    cmd(6, b"\0", 14)
+    cmd(6, b"\2", 3)
+    cmd(6, b"\4", 2)
+    assert cmd(6, b"\0", 14)[4] == 14
     lib.tick(0, 4000)
     cmd(6, b"\0")
     lib.tick(2000, 3600)
@@ -143,7 +146,25 @@ def tests(tmp, key, lib, real=None):
     assert cmd(3)[4] == 14 and not lib.chosen()
     cmd(4)
     assert cmd(3)[3] == 0
-    print("authentication, flow control, resume through Python client, battery OK")
+    reset()
+    send(delta)
+    lib.tick(0, 0)
+    assert cmd(0)[140] & 16
+    cmd(6, b"\2", 3)  # refusal for a cancelled package does not carry over
+    cmd(6, b"\0", 14)
+    assert frame(b"\x71\x06\x02", 0)[2] == 4
+
+    async def charger(data):
+        lib.tick(1, 0)
+        return frame(data)
+
+    args.apply = args.confirm_external_power = True
+    asyncio.run(client.update(charger, args))
+    lib.tick(2000, 0)
+    for _ in range(4):
+        lib.tick(100, 0)
+    assert lib.chosen()
+    print("authentication, flow control, resume, battery and explicit external power OK")
 
     for bad, code in (
         (delta[:192] + bytes(64) + patch, 7), (signed(target="other"), 8),
@@ -158,7 +179,10 @@ def tests(tmp, key, lib, real=None):
     reset()
     send(signed(epoch=10))
     cmd(6, b"\0", 10)
-    cmd(6, b"\1")
+    lib.tick(0, 0)
+    cmd(6, b"\1", 14)
+    cmd(6, b"\2", 10)
+    cmd(6, b"\3")
     print("signature, target, base, damaged delta, size, readback and downgrade OK")
 
     def cli(line):

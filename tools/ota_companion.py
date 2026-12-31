@@ -72,6 +72,9 @@ class Reply:
             raise ValueError("invalid update reply or unsupported protocol")
         self.result, self.state, self.reason = data[2:5]
         if self.result not in (0, 1):
+            if self.result == 14:
+                raise ValueError("battery refused, check power supply. Only for a battery-free "
+                                 "device on stable external power, retry with --confirm-external-power")
             raise ValueError(error(self.result))
         self.have, self.limit, self.total, self.id, self.mv, self.capacity = struct.unpack_from(
             "<III8sHI", data, 6)
@@ -131,6 +134,11 @@ async def update(exchange, args):
     ident = hashlib.sha256(data).digest()[:8]
     if info.state and (info.id != ident or info.total != len(data)):
         raise ValueError("another transfer, use --cancel first")
+    if args.confirm_external_power:
+        if not info.caps & 16 or info.state != 2 or info.reason != 14:
+            raise ValueError("external power confirmation requires a supported device and "
+                             "a previous battery refusal for this verified package")
+        print("confirmed battery-free device on stable external power, skipping voltage checks")
     s = await request(BEGIN, struct.pack("<I8s", len(data), ident))
     retries = 0
     while True:
@@ -161,7 +169,8 @@ async def update(exchange, args):
             raise ValueError("bad receive window")
     print("verified", data[16:48].hex())
     if args.apply:
-        s = await request(APPLY, bytes([int(args.downgrade)]))
+        flags = int(args.downgrade) | (int(args.confirm_external_power) << 1)
+        s = await request(APPLY, bytes([flags]))
         if s.state != 6:
             raise ValueError(error(s.reason or s.result))
         print("apply scheduled, reconnect without a package, wait for trial confirmation "
@@ -176,10 +185,14 @@ def main():
     parser.add_argument("package", nargs="?", type=Path)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--downgrade", action="store_true")
+    parser.add_argument("--confirm-external-power", action="store_true",
+                        help="after battery refusal only, confirm no battery connected and "
+                             "stable independent power throughout the update")
     parser.add_argument("--cancel", action="store_true")
     args = parser.parse_args()
-    if args.cancel and args.package or args.apply and not args.package or args.downgrade and not args.apply:
-        parser.error("use --cancel alone, --apply with package, --downgrade with --apply")
+    if (args.cancel and args.package or args.apply and not args.package
+            or (args.downgrade or args.confirm_external_power) and not args.apply):
+        parser.error("use --cancel alone, --apply with package, confirmation flags with --apply")
 
     async def run():
         async with connect(args) as exchange:

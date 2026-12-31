@@ -86,12 +86,20 @@ int FwUpdate::companion(const uint8_t *frame, size_t len, uint8_t *out, bool tru
     if (_job != JOB_NONE) result = FW_BUSY;
     else if (_state != RECEIVING || _haveBytes != _total) result = STATE;
     else cmdVerify(line);
-  } else if (op == APPLY && len == 3 && frame[2] <= 1) {
-    if (_state != READY) result = STATE;
-    else if (_older && !frame[2]) result = OLDER;
+  } else if (op == APPLY && len == 3 && frame[2] <= 3) {
+    bool downgrade = frame[2] & 1;
+    bool external = frame[2] & 2;
+    if (_state != READY || !_companion || (external && reason() != BATTERY)) result = STATE;
+    else if (_older && !downgrade) result = OLDER;
     else {
-      cmdApply(0, frame[2] ? "downgrade" : "", line);
-      if (!_apply_at) result = BATTERY;
+      // Only a trusted link can acknowledge independent power, and only
+      // after this verified package has failed the normal voltage gate.
+      cmdApply(0, external ? (downgrade ? "force downgrade" : "force") :
+                             (downgrade ? "downgrade" : ""), line);
+      if (!_apply_at) {
+        strcpy(_apply_err, "battery");
+        result = BATTERY;
+      }
     }
   } else result = ARG;
 
@@ -114,7 +122,7 @@ int FwUpdate::companion(const uint8_t *frame, size_t len, uint8_t *out, bool tru
   strncpy((char *)out + 68, FW_OTA_TARGET, 47);
   strncpy((char *)out + 116, FIRMWARE_VERSION, 19);
   memcpy(out + 136, &FwEsp32::size, 4);
-  out[140] = capacity ? 15 : 0;
+  out[140] = capacity ? 31 : 0;
   return 144;
 }
 #endif
