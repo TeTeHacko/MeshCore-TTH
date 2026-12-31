@@ -65,6 +65,14 @@ a different board.
 
 How it works: [docs/ota.md](../docs/ota.md).
 
+## LDFU: a companion sends a whole image (experimental)
+
+| tool | what |
+|---|---|
+| `ldfu_send.py` | send a DFU package to a node with an LDFU bootloader through a `WITH_LDFU_SENDER` companion, over USB (`--port`) or BLE (`--ble`); `--status`, `--cancel`. Test: `.tth/tools/test_ldfu_send.py` |
+
+How it works: [docs/ldfu-companion.md](../docs/ldfu-companion.md).
+
 ## Bench and diagnostics
 
 | tool | what |

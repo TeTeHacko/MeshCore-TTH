@@ -48,6 +48,20 @@ Put the target into radio DFU with `start ldfu ota [MHz] [token]` (console or
 remote admin). The reply names the node id and the token. The companion needs
 both.
 
+## From a PC
+
+`tools/ldfu_send.py` does all of the below, over USB or BLE:
+
+```sh
+tools/ldfu_send.py --port /dev/serial/by-id/usb-... --reply-file reply.txt firmware.zip
+tools/ldfu_send.py --ble AA:BB:CC:DD:EE:FF --target 1A2B3C4D --token-file token firmware.zip
+```
+
+`reply.txt` holds the node's reply to `start ldfu ota` (id, frequency, token;
+`-` reads it from stdin). Without it the token comes from `--token-file` or the
+`LDFU_TOKEN` environment variable; it is never an argument and never printed.
+Ctrl-C sends CANCEL. BLE needs a paired companion.
+
 ## Commands
 
 All numbers little endian. `CMD_LDFU` = `0x70`, second byte = subcommand. Every
