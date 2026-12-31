@@ -55,6 +55,7 @@ NODE_STATUS = [
 DONE, FAILED = STATES.index("done"), STATES.index("failed")
 RESULT_OFFSET = RESULTS.index("offset")
 
+INIT_MAX = 116       # the signed init packet of a locked bootloader; a plain one has 14 bytes
 DATA_MAX = 170       # MAX_FRAME_SIZE 176 - command, subcommand, offset
 IN_FLIGHT = 8        # DATA frames sent and not yet answered
 NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"  # write  (host -> node)
@@ -124,7 +125,7 @@ def load_dfu_zip(path: str) -> Image:
         data, init = z.read(app["bin_file"]), z.read(app["dat_file"])
     if not data or len(data) % 4:
         raise ValueError(f"{path}: image size {len(data)} is not a multiple of 4")
-    if not 0 < len(init) <= 64:
+    if not 0 < len(init) <= INIT_MAX:
         raise ValueError(f"{path}: init packet of {len(init)} bytes")
     return Image(data, init)
 
@@ -274,6 +275,8 @@ class BleTransport:
         await self.client.start_notify(NUS_TX, lambda _h, d: self.queue.put_nowait(bytes(d)))
 
     async def send(self, payload: bytes) -> None:
+        if len(payload) > self.mtu - 3:   # BEGIN with a signed init packet: 176 bytes
+            raise SystemExit(f"BLE MTU {self.mtu} is too small for {len(payload)} bytes")
         await self.client.write_gatt_char(NUS_RX, payload, response=False)
 
     async def recv(self, timeout: float) -> bytes | None:

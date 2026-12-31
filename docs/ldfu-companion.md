@@ -8,7 +8,8 @@ of an nRF52840 companion.
 
 Radio protocol: [LDFU PROTOCOL.md](https://github.com/mesh-cz/LDFU/blob/main/docs/PROTOCOL.md),
 version 2 (bootloader 1.1.0+). Version 1 bootloaders send the token in clear and
-are refused.
+are refused. A node with our [bootloader with every way](nrf52-rollback.md#one-bootloader-with-every-way)
+works the same (it reports version 0.11.0 in its beacons).
 
 ## Build
 
@@ -95,7 +96,7 @@ without BLE, USB), as for the other sensitive commands.
 
 | sub | name | payload after the two bytes |
 |---|---|---|
-| 1 | BEGIN | flags u8 (0), freq u32 Hz (0 = 869525000), node id u32, token 8 B (zeros: none), image size u32, image CRC32 u32, image SHA-256 32 B, init length u8, init packet (`.dat`, ≤ 64 B) |
+| 1 | BEGIN | flags u8 (0), freq u32 Hz (0 = 869525000), node id u32, token 8 B (zeros: none), image size u32, image CRC32 u32, image SHA-256 32 B, init length u8, init packet (`.dat`, ≤ 116 B: 14 B plain, 116 B signed for a locked bootloader) |
 | 2 | DATA | offset u32, image bytes (up to 170 in one frame) |
 | 3 | STATUS | – |
 | 4 | CANCEL | – |
