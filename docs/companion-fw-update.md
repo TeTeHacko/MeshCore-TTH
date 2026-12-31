@@ -90,7 +90,7 @@ image means it was rolled back. A rollback leaves no reason code, the
 node reports idle (state 0) like after any reset.
 
 For a companion **without a battery**, a USB charger or power bank can
-supply stable power without opening USB CDC. An unwired D0 can give
+supply stable power without being a USB host. An unwired D0 can give
 arbitrary readings. Never infer external power from a low or missing
 reading. Attempt normal APPLY first. Only if the device reports BATTERY
 (result 14 or ready with reason 14) and INFO advertises bit 4, offer a

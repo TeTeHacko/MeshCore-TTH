@@ -52,8 +52,10 @@ during verification and apply, and for 30 seconds after transfer activity.
 An abandoned session can then sleep while retaining staging. The task verifies the ESP image and
 the SHA256 read back from flash. Only `fw apply` selects the app, after
 the normal power gate (minimum of five samples at least 3800 mV, or USB
-CDC connected). `Serial` needs a USB host that reads the CDC port, a charger
-or power bank never sets it. D0 is an external divider: confirm
+host connected). `Serial` turns true once a USB host has enumerated the
+board, nothing has to open the port: it follows the host's start-of-frame
+packets. A charger or power bank sends none (from the framework source, not
+tried on a board). D0 is an external divider: confirm
 that it really measures half VBAT before relying on the gate. An unwired D0
 floats and can read as anything, high enough to pass too.
 
@@ -140,7 +142,88 @@ The implementation reuses the repository's [detools and heatshrink](../src/helpe
 It calls ESP-IDF (Apache-2.0) via Arduino-ESP32 (LGPL-2.1). No new vendored
 code. The host harness uses OpenSSL 3 (Apache-2.0) for SHA256 and Ed25519.
 
-## Bench procedure (planned, no hardware results)
+## Bench results (31 December 2026)
+
+One XIAO ESP32-S3 with a Wio-SX1262 and a second node as the sender, at
+869.85 MHz, 62.5 kHz, SF7, CR 4/5, -9 dBm. All images were built from the
+same sources (`764f0be02`) and differ only in the build epoch (plus the
+crash defines and, for one companion image, the voltage threshold). The
+delta sizes below are therefore the floor, not the cost of a real change.
+
+The bootloader read back from flash after a direct upload and after the
+merged image had the pinned SHA256 both times. `fw bl` answered
+`> dual slot, rollback` and `fw status` showed `free 2097120 B`.
+
+**Writing the slot while the radio receives:** the sender posted 18 packets,
+one every 4.1 s. The board received 18 of 18 when idle and 18 of 18 across a
+full USB transfer and `fw verify`, `recv_errors` 0, no reset. The slowest
+console reply in any run was 0.69 s, otherwise 0.09 s or less.
+
+### Transfer and confirmation times
+
+| Role and package | Bytes | Path | Transfer | Verify |
+|---|---:|---|---:|---:|
+| repeater, full | 814271 | USB console | 52-58 s | 12-18 s |
+| room server, full | 790986 | USB console | 56 s | 12 s |
+| sensor, full | 802712 | USB console | 52 s | 12 s |
+| companion, full | 1085525 | companion, USB | 17 s | 23 s |
+| companion, delta | 10122 | companion, BLE (MTU 176) | 29 s with verify | |
+| repeater, delta | 7328 | mesh, 0 hops, companion over BLE, duty 10 % | 147 s (airtime 35 s) | 20 s |
+
+Verify times are upper bounds, the clients poll every 3 to 6 s.
+
+| Path of APPLY | Apply reply to confirmed image |
+|---|---:|
+| USB console (repeater, sensor) | 67 s |
+| companion over USB | 65 s |
+| companion over BLE | 65 s |
+| mesh admin (repeater) | at most 67 s (first asked after a fixed 60 s wait) |
+
+### Rollback and interruptions
+
+All on the repeater unless noted; B is the confirmed image, C the newer one.
+
+| Interruption | Result |
+|---|---|
+| chip reset over USB (RTS) 2 s into verify of B | old image A booted |
+| image panics 0 s after the trial boot (inside `verifyRollbackLater`, before `setup`) | B again |
+| image panics after 10 s, after 45 s | B again |
+| chip reset over USB (RTS) 25 s into the trial of C | B |
+| chip reset over USB (RTS) right after the APPLY reply, before the restart | B |
+| companion USB transfer killed at 393216 B, client rerun | resumed at 399616, no board reset |
+| same delta applied twice (companion, BLE) | second refused, wrong delta base |
+| unpaired BLE client | no data |
+
+During a trial `fw begin` was refused, `fw base` worked and the companion
+reported state 7. Room server, sensor and companion each got one confirmed
+update.
+
+### Found on the bench
+
+* `ota_companion.py` run in the 2 s between APPLY and the restart printed the
+  old image and exited 0. Fixed, it now exits with "apply pending".
+* The voltage gate is skipped whenever a USB host has enumerated the board,
+  also with no program reading the port. This page said otherwise.
+* This board reads 6308 mV on D0, more than any single cell, so the voltage
+  gate alone would pass on it too. Check the D0 wiring before relying on it.
+* First boot after a flash erase, companion builds with and without OTA: a
+  query on USB while SPIFFS is being formatted leaves the companion silent
+  until a reset, and the format does not finish. Without a query it comes up.
+  Not part of the OTA change and not fixed.
+* Rebuilding the companion at the same commit and epoch gave an image that
+  differed in 66 bytes (embedded ELF SHA256 and the appended hash). A delta
+  needs the very `firmware.bin` that was flashed, keep it.
+
+### Not tried
+
+Power cuts (only chip resets over USB), the BATTERY refusal with
+`--confirm-external-power` or `fw apply force`, a board on a plain charger,
+the 180 s deadline without a working receiver, remote refusal of oversized or
+older packages and of `fw apply force`, the Wi-Fi `start ota` path, a mesh
+update over one or more hops, a full image over BLE, a delta between
+different sources, heap and PSRAM headroom. The HW-UNVERIFIED marker stays.
+
+## Bench procedure
 
 The order is by risk: each step can sink the design, so **stop at the first
 failure**. Steps 1-3 use the repeater, which has a console and packet
