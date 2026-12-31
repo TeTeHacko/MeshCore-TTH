@@ -73,6 +73,7 @@ console = importlib.import_module(f"{PKG}.meshcore_console")
 
 MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
 BCHUNK = 96  # binary over USB: base64 of 7 + 96 B fits the 160 B console line
+LDFU_NODE = re.compile(r"\sldfu-token\b")  # `fw bl` of a node that takes `fw apply <token>`
 NO_PACKAGE = 3  # exit code: no package starts from the node's image
 
 
@@ -185,14 +186,26 @@ def send_binary(s, data: bytes, drop: float, sid: int, stale: bytes | None = Non
 
 def apply_on_bench(s, args: argparse.Namespace, pkg, bootloader: str) -> None:
     """`fw apply` of the bench harness; an LDFU node gets a saved token, nothing prints it."""
-    ldfu = importlib.import_module(f"{PKG}.meshcore_ldfu_token")
     line = "fw apply force" if args.force else "fw apply"
-    if ldfu.takes_token(bootloader):
-        token = ldfu.new_token()
-        record = {"node": args.board, "token": token, "package": pkg.name, "version": pkg.version}
-        record["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        print("LDFU token saved to", ldfu.save(args.token_dir, record), "(delete it once the new image runs)")
-        line = f"{line} {token}"
+    if not LDFU_NODE.search(bootloader):  # any other node: no token, a collection without its module will do
+        print("apply:", command(s, line, timeout=10))
+        return
+    name = f"{PKG}.meshcore_ldfu_token"
+    try:
+        ldfu = importlib.import_module(name)
+    except ModuleNotFoundError as e:
+        if e.name != name:
+            raise
+        sys.exit(
+            "NOT applied: the node has an LDFU bootloader, its `fw apply` goes with a saved token, and this "
+            "tth.meshcore collection is too old for that (no meshcore_ldfu_token): update it "
+            "(tools/ota_collection.py says which one is used) and run again"
+        )
+    token = ldfu.new_token()
+    record = {"node": args.board, "token": token, "package": pkg.name, "version": pkg.version}
+    record["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    print("LDFU token saved to", ldfu.save(args.token_dir, record), "(delete it once the new image runs)")
+    line = f"{line} {token}"
     try:
         print("apply:", ldfu.redact(command(s, line, timeout=10)))
     except TimeoutError as e:  # it quotes the line and the node's echo of it

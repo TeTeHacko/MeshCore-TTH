@@ -91,6 +91,9 @@ start.
 their own: `fw bl` of such a node ends with `ldfu-token`, they save a token of
 their own first (`~/.local/state/meshcore-ota/ldfu-tokens/`, `--token-dir`),
 send `fw apply <token>` and delete the file once the node runs the new image.
+That needs a `tth.meshcore` collection with `meshcore_ldfu_token`; without it
+`ota_push.py --binary --apply` stops at such a node before `fw apply`, other
+nodes update as before.
 
 ## When an update goes wrong
 
