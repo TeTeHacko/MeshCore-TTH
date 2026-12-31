@@ -143,6 +143,7 @@
   P.boardById = function (id) { return this.d.boards.filter(function (f) { return f.id === id; })[0] || { en: id }; };
   P.available = function (opt) {
     if (opt === 'gps' && !this.board().gps) return false;
+    if ((this.board().no_options || []).indexOf(opt) >= 0) return false; // not measured on this board
     return this.fw().options.indexOf(opt) >= 0;
   };
 

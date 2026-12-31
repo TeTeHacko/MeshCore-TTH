@@ -664,6 +664,32 @@ counter. The signal was strong (about −45 dBm, SNR +12), so this adds nothing 
 weak signals, where the question of 4. and 12. 12.
 ([rxps](#rx-duty-cycle-rxps)) stays open.
 
+## XIAO ESP32-S3 + Wio-SX1262 (31. 12. 2026)
+
+The same radio module on an ESP32-S3, header modules **without a camera**, fed on
+its 3V3 pin, repeater on an **ESP32 OTA bench build** (`764f0be02`, not a public
+release; no BLE, Wi-Fi off), 869.85 MHz SF7, one INA226
+([protocol](measurements/2026-12-31-xiao-esp32s3/protocol.md),
+[result](measurements/2026-12-31-xiao-esp32s3/result.md)).
+
+| whole node, idle + RX | current | power | XIAO nRF52840, same feed |
+|---|---|---|---|
+| `powersaving off` | **70.15 ± 0.93 mA** at 3.26 V | 229 mW | 10.0–10.2 mA (29. 12.) |
+| `powersaving on` (light sleep) | **8.98 ± 0.16 mA** at 3.29 V | 30 mW | 6.87 ± 0.08 mA (4. 12.) |
+| `powersaving on`, `rxgain off` | 8.56 ± 0.15 mA | 28 mW | `rxgain off` saves 0.45–0.51 mA |
+
+So on an ESP32-S3 `powersaving` is not a small saving but the difference between
+a node that can live on a cell and one that cannot (−61 mA). `radio.rxps` is in
+the public builds but not in the measured one.
+
+**Transmitting** (current added to the awake node): 11.0 mA at −9 dBm, 16.9 at 0,
+30.6 at 10, 52.6 at 14 dBm -- within 0.6 mA of the nRF52840 board at −9, 0 and
+14 dBm. Not measured above 14 dBm. **Start-up:** 2.3–2.7 s to the steady current,
+~40 mA on average.
+
+Not measured: companion (BLE, USB), upstream, the 5 V pin, `poweroff`. The
+protocol lists what to flash for those with the fewest replugs.
+
 ## Measuring this yourself — two traps
 
 1. **A solar node measured on its USB side measures the CHARGER.** With a
