@@ -20,14 +20,14 @@ offsets refer to the **whole package**, including its 256-byte manifest.
 | 3 STATUS | empty |
 | 4 CANCEL | empty |
 | 5 VERIFY | empty |
-| 6 APPLY | flags u8, 0 normally, bit 0 permits an older or equal build only after explicit user confirmation |
+| 6 APPLY | flags u8, 0 normally, bit 0 confirms an older or equal build, bit 1 confirms independent power (see below), all other bits zero |
 
 ## Reply (32 bytes, INFO 144 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
 | 2 | 1 | result of this request, see below |
-| 3 | 1 | state 0 idle, 1 receiving, 2 ready, 3 failed, 4 checking manifest, 5 verifying/writing, 6 applying |
+| 3 | 1 | state 0 idle, 1 receiving, 2 ready, 3 failed, 4 checking manifest, 5 verifying/writing, 6 applying, **7 trial boot** |
 | 4 | 1 | reason of last failure or apply refusal |
 | 5 | 1 | protocol version 1 |
 | 6 | 4 | have, next byte wanted |
@@ -41,7 +41,7 @@ offsets refer to the **whole package**, including its 256-byte manifest.
 | 68 | 48 | target (board and role, e.g. Xiao_S3_companion_ota), NUL-padded ASCII |
 | 116 | 20 | running version, NUL-padded ASCII |
 | 136 | 4 | running app size |
-| 140 | 4 | capabilities, bit 0 full, bit 1 delta, bit 2 resume, bit 3 boot rollback |
+| 140 | 4 | capabilities, bit 0 full, bit 1 delta, bit 2 resume, bit 3 boot rollback, bit 4 independent power confirmation |
 
 Result and reason codes (decimal): 0 OK, 1 busy (poll), 2 invalid argument,
 3 wrong state, 4 unauthenticated, 5 offset or conflicting duplicate,
@@ -70,5 +70,30 @@ STATUS can succeed while reporting a failed operation.
 4. Only on explicit request send APPLY with flags. The reply acknowledges
    scheduling, then the node checks power again and reboots. If still
    connected poll for a refusal (ready with reason). Reconnect, wait for
-   boot confirmation (INFO may be busy), compare INFO SHA256 with manifest
+   boot confirmation as below, then compare INFO SHA256 with manifest
    bytes 16..47. A disconnect alone proves nothing.
+
+
+## Trial boot and power confirmation (v1 extension)
+
+During trial boot **INFO and STATUS return result 1, state 7**. Display
+“Trial boot”, poll every 500 ms and allow 180 s plus reconnect time.
+INFO still identifies the trial image. Capacity and capabilities are zero.
+All other operations return busy with state 7. Confirmation needs 60 s of
+continuous loop and receiver operation, allowing brief transmissions. A
+crash or the 180 s deadline resets into rollback. On disconnect reconnect
+and query INFO again. Never infer success from the trial hash or resend
+APPLY automatically. There is no unsolicited push.
+
+For a companion **without a battery**, a USB charger or power bank can
+supply stable power without opening USB CDC. An unwired D0 can give
+arbitrary readings. Never infer external power from a low or missing
+reading. Attempt normal APPLY first. Only if the device reports BATTERY
+(result 14 or ready with reason 14) and INFO advertises bit 4, offer a
+separate, unchecked confirmation: “I have no battery connected and stable
+external power throughout the update.” This skips the voltage checks for
+one APPLY only. Do not offer this as a remedy for a low battery. A power
+loss during the trial can cause rollback. Send bit 1 only after that
+confirmation, for this same verified package. An unsolicited bit 1 is
+refused with result 3. Downgrade still requires its own confirmation.
+Legacy clients can continue using flags 0 and 1.
