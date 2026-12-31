@@ -456,6 +456,32 @@ TEST(LdfuSender, ResumesASuspendedSessionFromItsBeacon) {
   EXPECT_EQ(b.air.node.flash, b.image);
 }
 
+// Another sender with a wider window left chunks ahead of `base` in the node:
+// they are skipped, whatever the size of the buffer (LDFU_BUF_CHUNKS).
+TEST(LdfuSender, ResumesPastChunksTheNodeAlreadyHolds) {
+  Bench b(60000);
+  ASSERT_TRUE(b.begin());
+  b.run(300000, [&] { return b.sender.progress(b.air.now).base > 120; });
+  b.sender.stop(HOST_TIMEOUT);
+  Node& n = b.air.node;
+  uint32_t held = n.base;
+  for (uint32_t k = held + 1; k <= held + 31; k++) {
+    memcpy(&n.flash[k * CHUNK_LEN], &b.image[k * CHUNK_LEN], CHUNK_LEN);
+    n.got[k] = true;
+    n.bitmap |= 1u << (k - held - 1);
+  }
+  for (int i = 0; i < 70000; i++) {
+    b.air.now++;
+    n.tick(b.air.now, b.air.to_sender);
+  }
+  b.air.to_sender.clear();
+  ASSERT_TRUE(b.begin());
+  b.run(300000);
+  EXPECT_EQ(b.sender.state(), DONE) << (int)b.sender.reason();
+  EXPECT_EQ(n.flash, b.image);
+  EXPECT_EQ(b.sender.progress(b.air.now).data_frames, (60000 + 239) / 240u - held - 31);
+}
+
 TEST(LdfuSender, NodeThatDiesIsReportedLost) {
   Bench b(100000);
   ASSERT_TRUE(b.begin());

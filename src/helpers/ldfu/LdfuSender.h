@@ -39,7 +39,10 @@ constexpr size_t MAC_LEN = 16;
 constexpr size_t SHA_LEN = 32;
 constexpr size_t INIT_MAX = 64;
 constexpr size_t BUF_LEN = LDFU_BUF_CHUNKS * CHUNK_LEN;
-static_assert(LDFU_BUF_CHUNKS > WINDOW_MAX, "the buffer must cover every chunk a window may resend");
+// A window of 1 only ever sends the node's first missing chunk, so a small buffer
+// does; a wider one may resend any of the WINDOW_MAX chunks after it.
+static_assert(LDFU_BUF_CHUNKS > (LDFU_WINDOW > 1 ? WINDOW_MAX : 1),
+              "the buffer must cover every chunk a window may resend");
 
 enum FrameType : uint8_t {
   T_BEACON = 0x01, T_START = 0x10, T_DATA = 0x12, T_DATA_ACKREQ = 0x13,
