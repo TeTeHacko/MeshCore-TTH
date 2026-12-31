@@ -123,15 +123,41 @@ test_fwextflash`) cut the power at every flash operation, on the board only a re
 | backup spoiled during the trial, then a crash | nothing overwritten, the new image runs on, `backup was bad` |
 | bootloader without the marker | `no rollback: bootloader`, `fw apply` as before |
 
+31 December 2026, the same day, one SenseCAP Solar P1 on the bench (on USB), bootloader
+with `APP_ROLLBACK` from `0.11.0-tth4`, console over its own USB, updates pushed as delta
+packages, each case once:
+
+| case (SenseCAP Solar) | result |
+|---|---|
+| `fw status` with the new bootloader and image | `, rollback`: the chip answers |
+| good image | confirmed after 60 s of trial, name, radio, BLE and `owner.info` kept |
+| image that crashes before `main()` | back 62 s after `fw apply`, `crash or reboot` |
+| image that crashes 20 s into the trial | back, `crash or reboot` |
+| image that hangs and keeps feeding channel 0 | back 241 s after `fw apply`, `watchdog` |
+| room server: good image | confirmed, settings kept |
+| room server: image that crashes before `main()` | back 56 s after `fw apply`, `crash or reboot` |
+
+There is no sensor build for this board; the sensor with `FW_ROLLBACK` is only compiled
+(`Xiao_nrf52_sensor`), never run.
+
+### Putting the bootloader in over USB
+
+On a SenseCAP Solar use the **UF2 self-update** of the bootloader alone (`dfu uf2`, copy
+`update-sensecap_solar_p1_bootloader-*_nosd.uf2` to the `SENSECAP` drive): the application
+and its settings stay, and USB stays reachable. The SoftDevice + bootloader package over
+serial DFU erases the application, and this board's bootloader without one comes up in BLE
+OTA only. The self-update stages the new bootloader at `0xE0000`, inside the ExtraFS area:
+harmless for a repeater or a room server, not for a companion that keeps data there. The
+drive and the board ID look alike on a XIAO and a SenseCAP (same VID/PID, the bootloader
+accepts both files), so check `INFO_UF2.TXT` and the file name before copying.
+
 Still to do, the riskiest first:
 
-1. A **real power cut** on a XIAO without a battery: during the backup, the rewrite, the
-   restore and in the first second of the trial, ten times each.
-2. **SenseCAP Solar on the bench**, never tried: `fw status` has to say `, rollback` (the
-   chip answers), then a good, a crashing and a hanging image. The bootloader goes in over
-   SWD or USB first, over BLE only once that works.
-3. The locked bootloader, the room server and the sensor.
-4. An update over the mesh with an admin who sees the trial and the outcome.
-5. A day of running after a confirmed update (180 s watchdog, sleep), and 20 updates in a
+1. A **real power cut**: during the backup, the rewrite, the restore and in the first
+   second of the trial, ten times each. On a board with a cell that means cell **and** USB
+   off, or the cell out and the USB cable pulled.
+2. The locked bootloader, and the sensor on a board.
+3. An update over the mesh with an admin who sees the trial and the outcome.
+4. A day of running after a confirmed update (180 s watchdog, sleep), and 20 updates in a
    row, good and bad ones mixed.
-6. Only then a node on a mast.
+5. Only then a node on a mast.
