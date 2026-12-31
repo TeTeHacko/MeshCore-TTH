@@ -68,6 +68,7 @@ void NRF52Board::initiateShutdown(uint8_t) {}
 float NRF52Board::getMCUTemperature() { return 0; }
 bool NRF52Board::getBootloaderVersion(char*, size_t) { return false; }
 bool NRF52Board::startOTAUpdate(const char*, char*) { return false; }
+bool NRF52Board::startLdfuOTA(const char*, char*) { return false; }
 bool NRF52Board::isExternalPowered() { return false; }
 uint32_t NRF52Board::getResetReason() const { return 0; }
 uint8_t NRF52Board::getShutdownReason() const { return 0; }
