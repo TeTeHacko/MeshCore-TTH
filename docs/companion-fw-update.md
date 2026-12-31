@@ -1,7 +1,7 @@
 # Companion firmware update, wire version 1 (experimental)
 
 Update the connected companion itself with a signed layout 2 .mcfw
-([package](ota-admin.md#package)). No LoRa traffic. Use the normal companion
+([what the node checks in it](ota.md#on-the-node)). No LoRa traffic. Use the normal companion
 framing on physical USB or MITM-paired BLE (NUS, ATT MTU >= 169 for the
 largest frames, write with response, subscribe first). All operations require
 this link, including INFO and STATUS. Replies go only to the requesting

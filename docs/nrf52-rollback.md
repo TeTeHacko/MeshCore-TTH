@@ -57,7 +57,7 @@ hand, no peripheral, no DMA). `src/helpers/FwTrial.cpp` is the application's sid
   the old image, the first bytes of the new one's SHA-256, its version, and flags that are
   written once each. It is valid only together with the settings word that commits the
   update, and that word is written last.
-  The page is shared with an LDFU bootloader ([ota-admin.md](ota-admin.md)), which keeps
+  The page is shared with an LDFU bootloader ([cli_commands.md](cli_commands.md)), which keeps
   its token at `0xFF800` and its requests from `0xFFC00`: `fw apply` replaces the previous
   record and the previous token and leaves the requests alone. The token stays valid
   during the trial (the application may still be rewritten) and is cleared at the first

@@ -39,7 +39,7 @@ application .bin, including the last 32 bytes. IDF 4.4.7
 counts those bytes in image_len. A merged flash dump, the ELF and the
 digest stored at the end of the app all give the wrong base.
 
-The shared [MCFW layout 2](ota-admin.md#package) and admin commands apply.
+The shared MCFW layout 2 and [admin commands](ota.md#on-the-node) apply.
 Only newer deltas of at most 57344 bytes go over the mesh. Repeater,
 room server and sensor all dispatch admin request 0xF0. Writes have no
 reply. Missing-unit queries echo the sender timestamp before the bitmap
