@@ -208,6 +208,8 @@ def bench(args: argparse.Namespace) -> int:
         time.sleep(0.4)
         st = command(s, "fw status")
         print("status:", st)
+        if "trial boot" in st:
+            sys.exit("node: trial boot, wait for confirmation (up to 180 s) and run again")
         base = ota.parse_status(st)
         if base is None:
             print("no base image in `fw status`: not an -ota build")

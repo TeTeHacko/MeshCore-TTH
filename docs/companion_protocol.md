@@ -11,6 +11,9 @@ It is platform-agnostic and can be used for Android, iOS, Python, JavaScript, or
 
 All nodes share one slow radio channel. Before writing an app, bot or bridge that sends packets, read [Sending packets on a MeshCore mesh](./agents/sending_packets.md).
 
+The experimental XIAO S3 build adds [signed companion updates](companion-fw-update.md)
+on command 0x71 over USB and paired BLE.
+
 ## Official Libraries
 
 Please see the following repos for existing MeshCore Companion Protocol libraries.

@@ -2,6 +2,9 @@
 #include <helpers/RoutingPolicy.h>
 #include <helpers/sensors/LPPDataHelpers.h>
 #include <helpers/UTF8Helpers.h>
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+#include <helpers/FwUpdate.h>
+#endif
 
 /* ------------------------------ Config -------------------------------- */
 
@@ -717,15 +720,38 @@ void SensorMesh::onPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
   ClientInfo* from = acl.getClientByIdx(i);
 
   if (type == PAYLOAD_TYPE_REQ) {  // request (from a known contact)
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+    if (len < 5) return;
+#endif
     uint32_t timestamp;
     memcpy(&timestamp, data, 4);
 
-    if (timestamp > from->last_timestamp) {  // prevent replay attacks
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+    // Binary requests have their own clock, as on a repeater. A missing
+    // bitmap query must not raise the replay floor of the next text command.
+    bool fw = data[4] == REQ_TYPE_FW_OTA;
+    uint32_t& last = fw ? from->last_req_timestamp : from->last_timestamp;
+#else
+    uint32_t& last = from->last_timestamp;
+#endif
+    if (timestamp > last) {  // prevent replay attacks
       acl.persistReq(from, data[4], timestamp, getRTCClock()->getCurrentTime());  // before acting
-      uint8_t reply_len = handleRequest(from, timestamp, data[4], &data[5], len - 5);
+      uint8_t reply_len;
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+      if (fw) {
+        extern int maintHandleRequest(bool admin, const uint8_t* req, int len, uint8_t* reply, int reply_max);
+        int n = maintHandleRequest(from->isAdmin(), data + 4, len - 4, reply_data + 4, 150);
+        if (!n) return;  // chunks have no reply
+        memcpy(reply_data, &timestamp, 4);
+        reply_len = 4 + n;
+      } else
+#endif
+      {
+        reply_len = handleRequest(from, timestamp, data[4], &data[5], len - 5);
+      }
       if (reply_len == 0) return;  // invalid command
 
-      from->last_timestamp = timestamp;
+      last = timestamp;
       from->last_activity = getRTCClock()->getCurrentTime();
 
       if (packet->isRouteFlood()) {

@@ -1111,12 +1111,27 @@ void MyMesh::handleCmdFrame(size_t len) {
   }
 #endif
 #ifdef WITH_LDFU_SENDER
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+  // An update confirms itself by 60 s of RX within 180 s; a session (GFSK, minutes)
+  // would have the new image taken back.
+  if (cmd_frame[0] == CMD_LDFU && FwEsp32::pending()) {
+    writeErrFrame(ERR_CODE_BAD_STATE);
+    return;
+  }
+#endif
   if (cmd_frame[0] == CMD_LDFU) {
     _ldfu.handleCommand(cmd_frame, len, *_serial);
     return;
   }
   if (_ldfu.active() && !allowedDuringLdfu(cmd_frame[0])) {
     writeErrFrame(ERR_CODE_BAD_STATE);
+    return;
+  }
+#endif
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+  if (cmd_frame[0] == 0x71) {
+    extern void companionUpdate(const uint8_t *, size_t);
+    companionUpdate(cmd_frame, len);
     return;
   }
 #endif

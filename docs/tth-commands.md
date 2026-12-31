@@ -403,7 +403,8 @@ The ones that change what a node does; set in `platformio.ini` /
 | `DISABLE_PACKET_LOG` | observer variants | `log start` answers `Err - no packet log in this build: rxlog, pktlog, stats-hourly` and the repeater writes no `/packet_log`. Upstream's text log adds ~100 B per frame heard or sent to InternalFS (28 kB on nRF52): a mast with ~1,100 frames an hour fills it in about a quarter of an hour, and then prefs no longer save. `log` still prints and `log erase` still removes a file left from an older build |
 | `BOT_CHANNEL_PSK`, `BOT_COMMANDS` | unset | channel bot |
 | `RADIO_DIAG`, `PIN_DIAG`, `LORA_POLL_IRQ` | unset | radio diagnostics, DIO1-less operation |
-| `FW_OTA` | `-ota` images | admin-pushed firmware update |
+| `FW_OTA` | nRF52 `-ota` and XIAO S3 `_ota` images | signed firmware updates, [ESP32 details](esp32-ota.md) |
+| `FW_OTA_TEST_CRASH` | undefined | ESP32 bench only, panic on a pending trial to test rollback |
 | `PATH_HASH_MODE_DEFAULT` | `1` (2 B per hop) | path hash width for a node without prefs |
 | `ACL_TS_MAX_AHEAD` | `86400` (s) | a client timestamp further ahead of the node's clock is not stored as the replay floor |
 | `ACL_TS_LAZY_SECS` | `86400` (s) | an admin's requests that only read (status, telemetry, stats bundle, `get ...`) store the replay floor at most this often; commands and logins store it at once, firmware chunks never. After a power cut the reads since the last write can be replayed once (the node answers the admin again, nothing else); `0` stores every read, ~4 page erases each |

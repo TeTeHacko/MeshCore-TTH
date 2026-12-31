@@ -1,5 +1,9 @@
 # Admin-pushed firmware update (experimental `-ota` images)
 
+The single-bank procedure below describes nRF52. See
+[XIAO ESP32-S3](esp32-ota.md) for experimental dual-slot builds, companion
+updates and rollback.
+
 > [!WARNING]
 > Part of an experimental fork, not meant for regular users: its releases
 > are a rolling release on MeshCore `dev` (see the [README](../README.md)).
