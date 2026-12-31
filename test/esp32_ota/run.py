@@ -223,4 +223,10 @@ if __name__ == "__main__":
         key = tmp / "key"
         pack.cmd_keygen(SimpleNamespace(key=key))
         lib = compile_host(tmp, pack.pub_hex(pack.load_key(key)))
-        tests(tmp, key, lib, sys.argv[1:] or None)
+        if sys.argv[1:2] == ["--bootloader-dir"]:
+            # Use PlatformIO's actual esptool and its Python dependencies.
+            pio = Path.home() / ".platformio"
+            subprocess.run([pio / "penv/bin/python", Path(__file__).with_name("bootloader.py"),
+                            tmp / "ota.so", sys.argv[2], pio / "packages/tool-esptoolpy"], check=True)
+        else:
+            tests(tmp, key, lib, sys.argv[1:] or None)

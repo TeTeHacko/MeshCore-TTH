@@ -70,6 +70,36 @@ wrong slots or missing PSRAM it refuses BEGIN. Back up the node first
 and install a complete matching build over USB. Audit rollback again
 before changing the pinned digest.
 
+### Bootloader bytes after flashing
+
+With the pinned tools the direct and merged paths both produce header
+`e9 03 02 3f` (DIO, 80 MHz, 8 MB) and the exact SHA256 above. Offline
+reproduction with PlatformIO in ~/.platformio:
+
+```sh
+pio run -e Xiao_S3_companion_ota -t mergebin
+python test/esp32_ota/run.py --bootloader-dir .pio/build/Xiao_S3_companion_ota
+```
+
+* PlatformIO espressif32 6.11.0 builder/main.py and the Seeed board JSON
+  select `--chip esp32s3 --port PORT --baud 460800 --before default_reset --after hard_reset write_flash -z --flash_mode dio --flash_freq 80m --flash_size 8MB`.
+  Arduino tools/platformio-build.py supplies `0x0000 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin`, followed by `0x10000 firmware.bin`.
+* Our [merge script](../merge-bin.py) runs
+  `--chip esp32s3 merge_bin -o firmware-merged.bin --flash_mode qio --flash_freq 80m --flash_size 8MB`
+  with the same four inputs. esptool 4.5.1 cmds.py
+  `_update_image_flash_params` preserves the digest-protected header
+  (byte 23 is 1) and warns about the conflicting QIO argument.
+* The [official web flasher](https://flasher.meshcore.io/js/flash.js)
+  uses address zero for our Custom Firmware ending in `-merged.bin`
+  and for catalog `flash-wipe`. Both use flashMode, flashFreq and flashSize
+  set to keep, compression on and baudrate and romBaudrate 115200.
+  Plain app files at 0x10000 leave the installed bootloader untouched.
+  The [FAQ](faq.md) merged write also supplies no flash overrides.
+
+Keep the full digest check. Re-run the test on tool upgrades, including
+versions that rewrite the header and recalculate the appended digest.
+Never ignore a changed header or accept an image solely by its own trailer.
+
 The loader's [selection code](https://github.com/espressif/esp-idf/blob/v4.4.7/components/bootloader_support/src/bootloader_utility.c#L344-L401)
 changes NEW to PENDING_VERIFY and abandons an unconfirmed trial on reset.
 Arduino [initArduino](https://github.com/espressif/arduino-esp32/blob/2.0.17/cores/esp32/esp32-hal-misc.c)

@@ -106,7 +106,13 @@ static int esp_partition_read(const esp_partition_t *p, size_t off, void *buf, s
   memcpy(buf, other + off, n);
   return 0;
 }
-static int spi_flash_read(size_t, void *, size_t) { return -1; }
+static const uint8_t *bootData;
+static size_t bootLength;
+static int spi_flash_read(size_t off, void *dst, size_t n) {
+  if (off + n > bootLength) return -1;
+  memcpy(dst, bootData + off, n);
+  return ESP_OK;
+}
 static int esp_partition_mmap(...) { return -1; }
 static void *heap_caps_malloc(size_t, int) { return package; }
 static int xTaskCreatePinnedToCore(...) { return -1; }
@@ -127,6 +133,11 @@ static void xTaskNotifyGive(void *) { FwEsp32::work(); FwEsp32::done = true; }
 static mesh::MainBoard board;
 static FwUpdate fw(board);
 extern "C" {
+int checkBootloader(const uint8_t *data, size_t n) {
+  bootData = data;
+  bootLength = n;
+  return FwEsp32::bootloaderMatches();
+}
 void reset(const uint8_t *base, int n, int fault, int flip) {
   assert(n <= (int)sizeof(original));
   fw.~FwUpdate();
