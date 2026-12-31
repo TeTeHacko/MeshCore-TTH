@@ -4,6 +4,12 @@
 // CUSTOM (TeTeHacko): dfu, radio silence watchdog, reset reason -- see NodeMaintenance.h.
 static NodeMaintenance maint(board, radio_driver);
 
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+int maintHandleRequest(bool admin, const uint8_t* req, int len, uint8_t* reply, int reply_max) {
+  return maint.handleRequest(admin, req, len, reply, reply_max);
+}
+#endif
+
 class MyMesh : public SensorMesh {
 public:
   MyMesh(mesh::MainBoard& board, mesh::Radio& radio, mesh::MillisecondClock& ms, mesh::RNG& rng, mesh::RTCClock& rtc, mesh::MeshTables& tables)

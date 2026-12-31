@@ -34,7 +34,10 @@ counts those bytes in image_len. A merged flash dump, the ELF and the
 digest stored at the end of the app all give the wrong base.
 
 The shared [MCFW layout 2](ota-admin.md#package) and admin commands apply.
-Only newer deltas of at most 57344 bytes go over the mesh. The packer uses
+Only newer deltas of at most 57344 bytes go over the mesh. Repeater,
+room server and sensor all dispatch admin request 0xF0. Writes have no
+reply. Missing-unit queries echo the sender timestamp before the bitmap
+response and use the request clock separately from CLI commands. The packer uses
 slot size as the detools memory size. Full images use raw deflate. Staging
 at setup needs 2138080 contiguous PSRAM bytes (2097120 for the package,
 32768 for inflate and 8192 for the bitmap). A transfer survives link loss
