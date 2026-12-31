@@ -46,6 +46,36 @@ TEST(LdfuHandover, KnowsTheBootloader) {
   EXPECT_FALSE(Ldfu::isLdfuBootloader(nullptr));
 }
 
+TEST(LdfuHandover, KnowsABootloaderWithEveryWayByItsMarker) {
+  const uint32_t today = FWR_CAP_ROLLBACK | FWR_CAP_BLE_DFU, every = today | FWR_CAP_LDFU;
+  fwr_caps c = {FWR_CAPS_MAGIC, FWR_CAPS_API, every, 0xFFFFFFFFu};
+  EXPECT_EQ(fwr_caps_of(&c), every);
+  c.api = 2;
+  EXPECT_EQ(fwr_caps_of(&c), 0u);
+  memset(&c, 0xFF, sizeof(c));                        // a bootloader without a marker
+  EXPECT_EQ(fwr_caps_of(&c), 0u);
+
+  // `start ldfu ota` goes on / `start ota` is refused / the request goes to flash, too
+  EXPECT_TRUE(Ldfu::hasRadioDfu(every, "0.11.0-tth5"));
+  EXPECT_FALSE(Ldfu::hasOnlyRadioDfu(every, "0.11.0-tth5"));
+  EXPECT_TRUE(Ldfu::takesFlashRequest(every, "0.11.0-tth5"));
+  EXPECT_TRUE(Ldfu::hasRadioDfu(every, nullptr));     // locked: no version string
+  EXPECT_FALSE(Ldfu::hasOnlyRadioDfu(every, nullptr));
+
+  for (const char* v : {"0.11.0-tth4", "0.9.2-OTAFIX2.3-BP1.4", "gdfu-1.0", (const char*)nullptr}) {
+    for (uint32_t caps : {0u, today, today | FWR_CAP_LOCKED}) {
+      EXPECT_FALSE(Ldfu::hasRadioDfu(caps, v));
+      EXPECT_FALSE(Ldfu::hasOnlyRadioDfu(caps, v));
+      EXPECT_FALSE(Ldfu::takesFlashRequest(caps, v));
+    }
+  }
+
+  EXPECT_TRUE(Ldfu::hasRadioDfu(0, "ldfu-1.1.0"));    // LDFU's own, no marker
+  EXPECT_TRUE(Ldfu::hasOnlyRadioDfu(0, "ldfu-1.1.0"));
+  EXPECT_TRUE(Ldfu::takesFlashRequest(0, "ldfu-1.1.0"));
+  EXPECT_FALSE(Ldfu::takesFlashRequest(0, "ldfu-1.0.0rc.8"));
+}
+
 TEST(LdfuHandover, FillsTheBlockLikeTheBootloaderChecksIt) {
   const uint8_t token[8] = {0x7F, 0x3A, 0x9C, 0x01, 0xD2, 0xE4, 0xB5, 0xF6};
   Ldfu::Params p;

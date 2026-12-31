@@ -32,13 +32,18 @@
 #define FWR_CAPS_API      1u
 #define FWR_CAP_ROLLBACK  1u
 #define FWR_CAP_BLE_DFU   2u
-#define FWR_CAP_LDFU      4u // reserved for the radio DFU build
+#define FWR_CAP_LDFU      4u // radio DFU (LdfuHandover.h), request in flash included
 #define FWR_CAP_LOCKED    8u
 #define FWR_CAP_CRASHLOOP 16u // reserved: counts crashes outside a trial, too
 
 typedef struct {
   uint32_t magic, api, caps, reserved;
 } fwr_caps;
+
+// 0 for a bootloader without the marker.
+static inline uint32_t fwr_caps_of(const fwr_caps *c) {
+  return c->magic == FWR_CAPS_MAGIC && c->api == FWR_CAPS_API ? c->caps : 0;
+}
 
 // The trial watchdog. The bootloader starts it, nothing can stop or change it:
 // reload channel 0 is the application's usual feed, channel 7 is fed only once the

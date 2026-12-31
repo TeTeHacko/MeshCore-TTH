@@ -136,10 +136,10 @@ in order of preference:
 - `token`: session token, 16 hex digits, not all zero. Without one, the node makes a random one
 
 **Notes:**
-- Needs the [LDFU](https://github.com/mesh-cz/LDFU) bootloader (`get bootloader.ver` starts with `ldfu-`); otherwise the reply is `ERR: bootloader is not LDFU`.
+- Needs a bootloader with radio DFU: the [LDFU](https://github.com/mesh-cz/LDFU) one (`get bootloader.ver` starts with `ldfu-`) or our [bootloader with every way](nrf52-rollback.md#one-bootloader-with-every-way) (`0.11.0-tthN`, recognised by its capability marker); otherwise the reply is `ERR: bootloader is not LDFU`.
 - Frequency and token may come in any order. The reply is `OK: LDFU id <id> f <MHz> token <16 hex>`; two seconds later the node restarts into the bootloader, which beacons on that frequency and accepts an update only from an LDFU updater that knows the token. Without an update it returns to the firmware after 10 minutes.
 - With your own token (for example from the LDFU updater's page), a reply lost on the way does not matter. Use a new token for every update.
-- `start ota` on an LDFU bootloader replies `ERR: LDFU bootloader, use: start ldfu ota`.
+- `start ota` on LDFU's own bootloader replies `ERR: LDFU bootloader, use: start ldfu ota`: it has no BLE DFU. On the bootloader with every way `start ota` goes to BLE DFU as usual.
 
 **Limits of the LDFU bootloader 1.1.0** (measured on XIAO nRF52840 boards with this firmware):
 - It recovers only an image it considers invalid. A valid image that crashes at start never enters radio DFU (a hung one neither, going by the bootloader code): that node needs physical access.

@@ -1144,8 +1144,7 @@ void FwUpdate::cmdBootloader(char *reply) {
   int n = sprintf(reply, "> bank0=%04X crc=%04X bank1=%04X size=%lu", s16[0], s16[1], s16[2], (unsigned long)s32[2]);
   // LDFU bootloader: tells a client that `fw apply <16 hex>` takes its token.
   // Older firmware ignores the argument, so a client must not guess.
-  char bl[32];
-  if (_board.getBootloaderVersion(bl, sizeof(bl)) && Ldfu::isLdfuBootloader(bl)) strcpy(reply + n, " ldfu-token");
+  if (ldfu_bootloader()) strcpy(reply + n, " ldfu-token");
 #endif
 }
 
@@ -1206,8 +1205,7 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
   // LDFU bootloader: a cut copy ends in its radio DFU, which takes any updater unless
   // the settings page holds a token record. loop() writes one with the new settings.
   // The admin's own token survives a lost reply, a random one is only in this reply.
-  char bl[32];
-  _ldfu_record = _board.getBootloaderVersion(bl, sizeof(bl)) && Ldfu::isLdfuBootloader(bl);
+  _ldfu_record = ldfu_bootloader();
   if (_ldfu_record) {
     bool own;
     if (!Ldfu::parseApplyArgs(arg, _ldfu_token, &own)) {

@@ -61,7 +61,8 @@ hand, no peripheral, no DMA). `src/helpers/FwTrial.cpp` is the application's sid
   its token at `0xFF800` and its requests from `0xFFC00`: `fw apply` replaces the previous
   record and the previous token and leaves the requests alone. The token stays valid
   during the trial (the application may still be rewritten) and is cleared at the first
-  start that is not a trial. No bootloader does both today; only host tests cover it.
+  start that is not a trial. The [bootloader with every way](#one-bootloader-with-every-way)
+  does both.
 - **Bootloader** (`APP_ROLLBACK`, on top of `APP_WRITES_SETTINGS`): says what it can do in a
   structure at `0xFD900`. Before the application starts it looks at the record:
 
@@ -79,6 +80,52 @@ hand, no peripheral, no DMA). `src/helpers/FwTrial.cpp` is the application's sid
   channel 0 is therefore reset all the same. A running nRF52 watchdog cannot be changed or
   stopped: when the previous image's 30 s watchdog still runs, the bootloader first waits
   for it to bite.
+
+## One bootloader with every way
+
+The bootloader built with `APP_WRITES_SETTINGS=1 APP_ROLLBACK=1 LDFU=1 LTO=1` (branch
+`all-ota` of our nRF52 bootloader, in no release yet) has USB, BLE DFU, radio DFU
+([LDFU](https://github.com/mesh-cz/LDFU) 1.1.0) and the rollback in one image. Its version
+stays `0.11.0-tthN`; the firmware recognises it by the bits in the structure at `0xFD900`:
+
+| bootloader | `start ota` | `start ldfu ota` | `fw apply` |
+|---|---|---|---|
+| ours of today (`0.11.0-tth4`) | BLE DFU | `ERR: bootloader is not LDFU` | no token, no rollback |
+| LDFU 1.1.0 (`ldfu-1.1.0`) | `ERR: LDFU bootloader, use: start ldfu ota` | radio DFU | token |
+| with every way | BLE DFU | radio DFU | token and rollback |
+
+Older firmware on it runs as on today's: `start ldfu ota` says it is not LDFU, `fw apply`
+gives no token.
+
+**Without a valid application** the bootloader first restores the previous image if it can.
+Otherwise the ways take turns, with a reset between them: USB when there is USB power (5 s
+to enumerate; not on a SenseCAP Solar), BLE DFU for 60 s (`AdaDFU`, at the node's address
++ 1), LDFU for 60 s. A way somebody uses goes on. After 20 rounds without USB power each
+round is followed by 10 minutes of sleep, so a node on a battery can be reached for 2
+minutes out of 12.
+
+> [!WARNING]
+> A node without an application and without a token takes an application from **any** LDFU
+> updater in range, as with LDFU 1.1.0. A token is there after an interrupted radio update
+> or `fw apply`. A locked bootloader takes only a signed package, over the radio, too.
+
+The bootloader itself is updated over USB or BLE, not over the radio (LDFU 1.1.0 can).
+
+Bytes used of 38912 (gcc 14.2, with `LTO`): XIAO 36952, locked 36404; SenseCAP Solar 36880,
+locked 36340. Tried on one XIAO nRF52840, 1 January 2027, each once, LDFU at -9 dBm with a
+companion as the sender ([ldfu-companion.md](ldfu-companion.md)):
+
+| case | result |
+|---|---|
+| BLE DFU of a repeater image (468 kB) | 2.5 min, settings kept |
+| LDFU of the same image after `start ldfu ota` | 159 s, 80 s on the air |
+| `fw apply` of a delta | confirmed after 60 s |
+| image that crashes before `main()` | back 55 s after `fw apply`, `crash or reboot` |
+| reset in the middle of the rewrite | back 13 s after the reset, `apply interrupted` |
+| application erased, USB power | BLE after 5 s, LDFU 64 s later, taken without a token |
+| application erased, as on a battery (check for USB power forced off) | BLE, LDFU, pause, BLE DFU taken in the next round |
+| pause | draws no more than SYSTEMOFF does on this board (within 0.01 mA); the BLE and LDFU windows about 13.6 mA more at 5 V |
+| locked build, LDFU | unsigned package refused before the erase, signed one taken |
 
 ## Limits
 

@@ -606,7 +606,9 @@ void NRF52Board::powerOff() {
   }
 }
 
-bool NRF52Board::getBootloaderVersion(char* out, size_t max_len) {
+static uint32_t bootloader_caps() { return fwr_caps_of((const fwr_caps*)FWR_CAPS_ADDR); }
+
+static bool find_bootloader_version(char* out, size_t max_len) {
     static const char BOOTLOADER_MARKER[] = "UF2 Bootloader ";
     const uint8_t* flash = (const uint8_t*)0x000FB000; // earliest known info.txt location is 0xFB90B, latest is 0xFCC4B
 
@@ -623,6 +625,13 @@ bool NRF52Board::getBootloaderVersion(char* out, size_t max_len) {
         }
     }
     return false;
+}
+
+bool NRF52Board::getBootloaderVersion(char* out, size_t max_len) { return find_bootloader_version(out, max_len); }
+
+bool ldfu_bootloader() {
+  char ver[32];
+  return Ldfu::hasRadioDfu(bootloader_caps(), find_bootloader_version(ver, sizeof(ver)) ? ver : nullptr);
 }
 
 static SoftwareTimer gdfu_reset_timer;
@@ -708,8 +717,9 @@ bool NRF52Board::startLdfuOTA(const char *args, char reply[]) {
   }
 #endif
   const size_t cap = 80;
-  char bl_ver[32];
-  if (!getBootloaderVersion(bl_ver, sizeof(bl_ver)) || !Ldfu::isLdfuBootloader(bl_ver)) {
+  char ver[32];
+  const char* bl_ver = getBootloaderVersion(ver, sizeof(ver)) ? ver : nullptr;
+  if (!Ldfu::hasRadioDfu(bootloader_caps(), bl_ver)) {
     strcpy(reply, "ERR: bootloader is not LDFU");
     return true;
   }
@@ -733,7 +743,7 @@ bool NRF52Board::startLdfuOTA(const char *args, char reply[]) {
   }
   memcpy(ldfu_token, token, sizeof(token));
   ldfu_freq_hz = freq_hz;
-  ldfu_flash_request = Ldfu::takesFlashRequest(bl_ver);
+  ldfu_flash_request = Ldfu::takesFlashRequest(bootloader_caps(), bl_ver);
   // Defer the reset so the CLI reply can still go out (as for GDFU below).
   ldfu_reset_timer.begin(2000, ldfu_reset_cb, NULL, false);
   ldfu_reset_timer.start();
@@ -750,10 +760,10 @@ bool NRF52Board::startOTAUpdate(const char *id, char reply[]) {
     return true; // false would turn the reply into "Error"
   }
 #endif
-  // LDFU bootloader: its radio DFU needs the session from `start ldfu ota`, and it has no
+  // LDFU's own bootloader: its radio DFU needs the session from `start ldfu ota`, and it has no
   // BLE DFU to hand off to (the BLE DFU service below would never complete).
   char ldfu_ver[32];
-  if (getBootloaderVersion(ldfu_ver, sizeof(ldfu_ver)) && Ldfu::isLdfuBootloader(ldfu_ver)) {
+  if (getBootloaderVersion(ldfu_ver, sizeof(ldfu_ver)) && Ldfu::hasOnlyRadioDfu(bootloader_caps(), ldfu_ver)) {
     strcpy(reply, "ERR: LDFU bootloader, use: start ldfu ota");
     return true;
   }

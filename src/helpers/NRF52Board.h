@@ -27,6 +27,7 @@ struct PowerMgtConfig {
 
 // Random bytes: the SoftDevice's RNG while it runs, else the RNG peripheral.
 void ldfu_random(uint8_t* out, size_t len);
+bool ldfu_bootloader();   // the bootloader has radio DFU
 
 class NRF52Board : public mesh::MainBoard {
 private:
