@@ -679,16 +679,41 @@ release; no BLE, Wi-Fi off), 869.85 MHz SF7, one INA226
 | `powersaving on`, `rxgain off` | 8.56 ± 0.15 mA | 28 mW | `rxgain off` saves 0.45–0.51 mA |
 
 So on an ESP32-S3 `powersaving` is not a small saving but the difference between
-a node that can live on a cell and one that cannot (−61 mA). `radio.rxps` is in
-the public builds but not in the measured one.
+a node that can live on a cell and one that cannot (−61 mA).
+
+**Second round, the same day** (same wiring, the build with
+`-D WITH_RX_POWERSAVING`, five 300 s cells with `powersaving on`, controls
+between them; [protocol](measurements/2026-12-31-xiao-esp32s3/protocol.md) §8,
+[result](measurements/2026-12-31-xiao-esp32s3/result_r2.md)):
+
+| `powersaving on` | current | against rxps off |
+|---|---|---|
+| `radio.rxps off` | 8.89–8.98 mA | |
+| `radio.rxps balanced` | **7.23 ± 0.43 mA** | **−1.70 ± 0.36 mA** |
+| `radio.rxps max` | **6.53 ± 0.32 mA** | **−2.36 ± 0.28 mA** |
+
+All numbered test messages arrived in every mode, at a strong signal only; see
+the warning about weak signals under [RX duty cycle](#rx-duty-cycle-rxps).
+
+- **80 MHz** (`-D ESP32_CPU_FREQ=80`, `powersaving off`): **44.13 ± 0.60 mA**
+  against 70 mA at 240 MHz. Measured awake and receiving only; not with
+  `powersaving on`, transmitting or at weak signal.
+- **`start ota`** works on this board, but its Wi-Fi access point draws 151 mA on
+  average (173 mA while uploading) with **470 mA peaks**. On the bench's 3V3
+  supply (about 500 mA regulator) the rail fell to 3.105 V. A supply for an
+  ESP32-S3 node has to carry those peaks, or it cannot be updated that way.
+- A change like the rxps build is too big for a signed delta on this board
+  (91 kB against 57 kB of patch area), and a full image does not go over the
+  mesh; the 80 MHz change (23 kB) did.
 
 **Transmitting** (current added to the awake node): 11.0 mA at −9 dBm, 16.9 at 0,
 30.6 at 10, 52.6 at 14 dBm -- within 0.6 mA of the nRF52840 board at −9, 0 and
 14 dBm. Not measured above 14 dBm. **Start-up:** 2.3–2.7 s to the steady current,
 ~40 mA on average.
 
-Not measured: companion (BLE, USB), upstream, the 5 V pin, `poweroff`. The
-protocol lists what to flash for those with the fewest replugs.
+Not measured: companion (BLE, USB), upstream, the 5 V pin, `poweroff`. Upstream
+and the companion need the Wi-Fi access point to get on the board, which the
+budka's 3V3 supply of these two rounds cannot carry; see the protocol (§9).
 
 ## Measuring this yourself — two traps
 

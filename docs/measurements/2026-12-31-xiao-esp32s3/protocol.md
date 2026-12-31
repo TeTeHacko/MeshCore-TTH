@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| date | 31. 12. 2026, 19:11–20:06 CET |
+| date | 31. 12. 2026, 19:11–20:06 CET; second round 20:15–22:22 (section 8) |
 | object | XIAO ESP32-S3 + Wio-SX1262 (header modules, **no camera**), repeater firmware, **OTA bench build** (not a public release) |
-| question | what does this board draw as a repeater: idle with `powersaving` off and on, `rxgain`, transmitting, starting up |
+| question | what does this board draw as a repeater: idle with `powersaving` off and on, `rxgain`, transmitting, starting up; second round: `radio.rxps`, 80 MHz, Wi-Fi access point |
 | data | `ina_fast.tsv.gz` (every window of the INA226), `marks.tsv` (cell and event times), `sensors.tsv` (spot readings of both INA226), `radio.log` (settings read back over the air), `compute.py` (all numbers), `result.md` (its output) |
 
 ## 1. Setup
@@ -20,7 +20,8 @@ budka 3V3 ─► INA226 0x40 (shunt 10 mOhm, cb-4faa24) ─► 3V3 pin of the XI
 - The ground is switched by a MOSFET. **Its drain–source drop was not
   measured**: the bus voltage is read before it, so the board sees a little
   less, and P = I × bus voltage includes the switch.
-- Antenna state not recorded by this session; radiated power was not measured.
+- The antenna was connected the whole time, in both rounds (confirmed by the
+  owner of the bench). Radiated power was not measured.
 
 ## 2. Board and firmware
 
@@ -138,25 +139,107 @@ side stayed at 3.26–3.29 V. So the cause is in that board's own branch.
 The measured board moves that reading by 0.02 V. The reading could not be taken
 during a pulse (it is polled, the pulses last 0.3 s).
 
-## 8. Not measured, and what it would take
+## 8. Second round (31. 12., 20:15–22:22): rxps, 80 MHz, Wi-Fi access point
 
-Not measured: companion (BLE, USB), upstream MeshCore, feeding the 5 V pin,
-`radio.rxps`, a lower CPU clock, `poweroff`.
+Same wiring, bench, meter and method; the board stayed on the budka and was never
+on USB. Data: `r2-ina_fast.tsv.gz`, `r2-marks.tsv`, `r2-sensors.tsv`,
+`r2-radio.log`, `r2-push.log` (both delta transfers), `compute_r2.py` (all
+numbers), `result_r2.md` (its output).
 
-In the order that asks for the fewest replugs:
+### 8.1 How the images got on the board
 
-| step | what goes on the board | how | replugs |
+Firmware sources as in the first round (the build reports `tth4776f04`; between
+`764f0be02` and it only tools and docs changed).
+
+| image | flags added | way | notes |
 |---|---|---|---|
-| 1 | this build + `-D WITH_RX_POWERSAVING` → `rxps` off / balanced / max; optionally `-D ESP32_CPU_FREQ=80` → `powersaving off` | signed delta over LoRa from the bench companion (same env, same bench signer; an epoch-only delta took 35 s of airtime, a real one is larger) | **0** |
-| 2 | upstream `repeater-v1.19.0`, env `Xiao_S3_repeater` with the bench radio flags, then this fork's image back | `start ota` (the repeater's own Wi-Fi access point, unsigned image), needs a host with Wi-Fi near the desk. **Not tried on this board** | **0** |
-| 3 | companion BLE (`Xiao_S3_companion_radio_ble`) | `start ota` from the repeater; measured on 3V3 as now. **Not tried** | **0** |
-| 4 | companion USB, then this repeater image again | over USB, measured with a USB meter on the 5 V side (the 3V3 rail cannot be measured with USB attached) | **2** (to USB, back to the budka) |
-| 5 | idle on the 5 V pin | a 5 V feed through a meter; the present wiring has none. Same session as step 4 if the meter allows | 0–1 |
+| rxps | `-D WITH_RX_POWERSAVING` | `start ota` of this fork's own image, upload over its Wi-Fi access point (1 227 376 B) | the planned signed delta did not fit: **91 366 B against a 57 344 B patch area**, and a full image is not accepted over the mesh |
+| 80 MHz | + `-D ESP32_CPU_FREQ=80` | signed delta over LoRa from the bench companion, 22 882 B package | about 9 min at a 10 % duty budget, 97 s airtime; applied and confirmed |
+| back to 240 MHz | rxps only, newer build time | signed delta over LoRa, 22 894 B | the board ends on this image |
 
-- Step 3 is one way: the companion has no CLI for `start ota`, and a signed
-  update refuses a package of another env. So it goes right before step 4.
-- Do not erase the flash: identity, password and settings live there. After any
-  foreign image, check `get radio`, `get tx`, `get repeat` before anything else
-  (a fresh or misread config starts on a live preset).
-- If Wi-Fi OTA is not available, every image change in steps 2 and 3 goes over
-  USB and costs two replugs (to USB and back to the budka).
+The Wi-Fi upload **works on this board**: the node restarted about 8 s after the
+upload began and answered over the radio with the new version and unchanged
+settings. The HTTP client got no final status (only `100 Continue`, then nothing
+until its 180 s limit), so judge the result by the node, not by the client.
+Whether that start was a trial boot with rollback was not checked.
+
+### 8.2 The Wi-Fi access point of `start ota` (measured once, about 24 s)
+
+| phase | mean | peak sample | bus voltage mean | lowest |
+|---|---|---|---|---|
+| before | 71 mA | 86 mA | 3.261 V | 3.248 V |
+| access point up, nobody uploading | **151 mA** | 458 mA | 3.228 V | 3.107 V |
+| upload | **173 mA** | **470 mA** | 3.220 V | **3.105 V** |
+
+**This broke the limits set for the bench** (3.15 V for this board's branch, no
+sudden step over 0.05 V for the other board on the same rail). The budka takes
+its 3V3 from the regulator of its own XIAO, about 500 mA maximum by the budka's
+wiring notes, and feeds itself from it too: a 470 mA peak of the measured board
+is at the edge. The budka did not restart and the other board read 3.24 V and
+10 mA afterwards. **Wi-Fi was not switched on again on this wiring.**
+
+### 8.3 `radio.rxps`
+
+Cells of 300 s in the order P0 (`powersaving off`) · A1 (on, rxps off) · B
+(balanced) · A2 (off) · C (max) · A3 (off) · P1 (`powersaving off`).
+
+| `powersaving on`, `rxgain on` | current | against rxps off in the cells around it |
+|---|---|---|
+| rxps off (A1, A2, A3) | 8.98 / 8.89 / 8.89 mA | (first round: 8.98 mA) |
+| **balanced** (level 6) | **(7.23 ± 0.43) mA** | **(−1.70 ± 0.36) mA** |
+| **max** (level 8) | **(6.53 ± 0.32) mA** | **(−2.36 ± 0.28) mA** |
+
+`powersaving off` in the same round: 70.11 and 69.89 mA. rxps with `powersaving
+off` was not measured.
+
+- **Reception:** after every cell the companion sent five numbered channel
+  messages, 6 s apart; the node's receive counter rose by six each time (the five
+  and the closing status request) with no receive error, in every mode. That is
+  a **strong signal only** (−53 dBm, SNR ~12) from a sender with a 32-symbol
+  preamble. It says nothing about weak signals; on a live mesh an earlier rxps
+  build lost packets (`docs/power.md`, RX duty cycle).
+- In both duty-cycling cells one window every 60 s (at 27, 87, 147, 207, 267 s)
+  has a sample of 39–60 mA; it adds less than 0.05 mA to the mean. The cause was
+  not identified.
+- In cell B the node went to the rxps-off level (8.9 mA) from 277 s to the end of
+  the window, with no packet counted; the cause was not identified. The 7.23 mA
+  includes it (hence the wider uncertainty); the median minute is 7.10 mA.
+
+### 8.4 80 MHz (`powersaving off`)
+
+**(44.13 ± 0.60) mA** at 80 MHz against about 70 mA at 240 MHz (cells E, P1 and P2
+in `result_r2.md`). Five of five messages received. Measured only awake and
+receiving: not with `powersaving on`, not transmitting, not weak signals.
+
+## 9. Not measured, why, and how to get it with one re-plug
+
+| not measured | why |
+|---|---|
+| upstream MeshCore `repeater-v1.19.0` | it goes on and off the board only over Wi-Fi (`start ota`), which is not to be used on the budka again (8.2) |
+| companion BLE | the same: the only way onto the board without USB is `start ota` from the repeater |
+| companion USB | needs USB; the 3V3 feed cannot be measured with USB attached |
+| feeding the 5 V pin | the wiring has no 5 V feed |
+| `poweroff`; 80 MHz with `powersaving on` | not in the scope of the rounds |
+
+**Proposal, not tried:** move the board (XIAO with the radio module) **once** into
+the socket of a XIAO Debug Mate, with no USB cable in the XIAO. The Mate feeds
+the **5 V pin** from the host's USB and measures that feed, so every number is
+the 5 V pin figure, the XIAO's regulator included.
+
+1. this fork's repeater as it is now: idle, `powersaving` on and off (the link to
+   the 3V3 numbers above);
+2. `start ota` → upstream `repeater-v1.19.0` with the bench radio flags:
+   `powersaving` off and on; `start ota` again → this fork's repeater back;
+3. last, `start ota` → the companion BLE OTA build with the bench radio flags and
+   no adverts of its own: idle without and with a connection.
+
+To check before moving it: that the stack fits the socket and that the antennas
+(LoRa and Wi-Fi) stay connected; that the Mate's 5 V output carries the access
+point's peaks (470 mA on 3V3 here); and that the host's Wi-Fi is not its only
+network. Fallback if an image stops answering: USB into the XIAO (a second pair
+of hands). The companion step is one way: going back to the repeater afterwards
+needs USB.
+
+Do not erase the flash: identity, password and settings live there. After any
+foreign image, check `get radio`, `get tx`, `get repeat` before anything else (a
+fresh or misread config starts on a live preset).
