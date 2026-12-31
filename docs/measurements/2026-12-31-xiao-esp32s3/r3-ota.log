@@ -1,0 +1,122 @@
+==== ota-back.log
+solar_v=5.07 solar_i=0.0078 solar_v_41=3.28 solar_i_41=0.0100 
+00:05:37 ota_start_cmd
+x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+login ok, attempt 1 admin
+$ start ota -> Started: http://192.168.4.1/update [x6 rx snr 12.0]
+00:05:45 ota_ap_on
+MeshCore-OTA:100
+solar_v=4.97 solar_i=0.0955 solar_v_41=3.28 solar_i_41=0.0100 
+{"id": "Xiao S3 Repeater (Xiao S3)", "hardware": "ESP32"}
+limits: ESP lowest 4.584 V, mean 4.975 V, other board 3.28 -> 3.28 V
+00:05:57 ota_upload_start 703332894732b521c4e3b81910d2fb41
+limits: ESP lowest 4.584 V, mean 4.968 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.963 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.960 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.964 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.967 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.969 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.971 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.973 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.975 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.977 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.978 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.979 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.981 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.982 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.983 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.584 V, mean 4.984 V, other board 3.28 -> 3.28 V
+
+POST /update -> 100 in 45.000381 s
+limits: ESP lowest 4.584 V, mean 4.984 V, other board 3.28 -> 3.28 V
+curl rc=28
+00:06:42 ota_upload_end
+limits: ESP lowest 4.584 V, mean 4.984 V, other board 3.28 -> 3.28 V
+solar_v=5.00 solar_i=0.0558 solar_v_41=3.28 solar_i_41=0.0107 
+==== ota-comp.log
+solar_v=5.01 solar_i=0.0558 solar_v_41=3.28 solar_i_41=0.0100 
+00:07:51 ota_start_cmd
+x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+login ok, attempt 1 admin
+$ start ota -> Started: http://192.168.4.1/update [x6 rx snr 12.25]
+00:07:57 ota_ap_on
+MeshCore-OTA:100
+solar_v=4.97 solar_i=0.1023 solar_v_41=3.28 solar_i_41=0.0100 
+{"id": "Xiao S3 Repeater (Xiao S3)", "hardware": "ESP32"}
+limits: ESP lowest 4.562 V, mean 4.950 V, other board 3.28 -> 3.28 V
+00:08:09 ota_upload_start 7915eb7a066266b62091d52ece23059c
+limits: ESP lowest 4.562 V, mean 4.946 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.559 V, mean 4.942 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.938 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.937 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.940 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.939 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.939 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.939 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.939 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.938 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.938 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.938 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.938 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.937 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.937 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.550 V, mean 4.937 V, other board 3.28 -> 3.28 V
+
+POST /update -> 100 in 45.001597 s
+limits: ESP lowest 4.550 V, mean 4.937 V, other board 3.28 -> 3.28 V
+curl rc=28
+00:08:55 ota_upload_end
+limits: ESP lowest 4.550 V, mean 4.937 V, other board 3.28 -> 3.28 V
+solar_v=4.93 solar_i=0.1130 solar_v_41=3.28 solar_i_41=0.0100 
+==== ota-up.log
+solar_v=4.96 solar_i=0.0545 solar_v_41=3.28 solar_i_41=0.0100 
+23:36:48 ota_start_cmd
+x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+login ok, attempt 1 admin
+$ start ota -> Started: http://192.168.4.1/update [x6 rx snr 11.75]
+23:36:55 ota_ap_on
+MeshCore-OTA:100
+solar_v=4.90 solar_i=0.1167 solar_v_41=3.28 solar_i_41=0.0100 
+{"id": "Xiao S3 Repeater (Xiao S3)", "hardware": "ESP32"}
+GET /update -> 200 53715 B
+solar_v=4.93 solar_i=0.1160 solar_v_41=3.28 solar_i_41=0.0100 
+limits: ESP lowest 4.329 V, other board 3.28 -> 3.28 V
+LIMIT BROKEN: not uploading, rebooting the node
+x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+login ok, attempt 1 admin
+$ reboot -> no reply
+==== ota-up2.log
+solar_v=4.99 solar_i=0.0545 solar_v_41=3.28 solar_i_41=0.0100 
+23:38:51 ota_start_cmd
+x6 bench-board radio (869.85, 62.5, 7, 5, -9) ok
+login ok, attempt 1 admin
+$ start ota -> Started: http://192.168.4.1/update [x6 rx snr 12.25]
+23:38:59 ota_ap_on
+MeshCore-OTA:89
+solar_v=4.94 solar_i=0.1178 solar_v_41=3.28 solar_i_41=0.0100 
+{"id": "Xiao S3 Repeater (Xiao S3)", "hardware": "ESP32"}
+limits: ESP lowest 4.468 V, mean 4.940 V, other board 3.28 -> 3.28 V
+23:39:06 ota_upload_start 1acada89c4b2ba3643bd5c7164d25a55
+limits: ESP lowest 4.468 V, mean 4.935 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.930 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.927 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.934 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.939 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.943 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.947 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.950 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.953 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.956 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.958 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.960 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.962 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.963 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.965 V, other board 3.28 -> 3.28 V
+limits: ESP lowest 4.468 V, mean 4.966 V, other board 3.28 -> 3.28 V
+
+POST /update -> 100 in 45.000972 s
+limits: ESP lowest 4.468 V, mean 4.967 V, other board 3.28 -> 3.28 V
+curl rc=28
+23:39:53 ota_upload_end
+limits: ESP lowest 4.468 V, mean 4.968 V, other board 3.28 -> 3.28 V
+solar_v=5.00 solar_i=0.0570 solar_v_41=3.28 solar_i_41=0.0100 

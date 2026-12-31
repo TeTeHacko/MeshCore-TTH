@@ -39,7 +39,7 @@
       part_node: 'node', part_tx: 'TX', part_rx: 'RX',
       base: 'whole node', borrowed: 'taken from', fwoffset: 'firmware difference measured on',
       nofwoffset: 'this firmware is not measured on this board: another firmware\'s baseline is used as is',
-      txline: 'transmitting', rxline: 'receiving', solar: 'solar gain per day',
+      txline: 'transmitting', rxline: 'receiving', wakeline: 'MCU awake until it has transmitted', feedline: 'from the 5 V pin to the battery voltage (ideal converter, a real one takes more)', solar: 'solar gain per day',
       details: 'details', src: 'source', kind: 'kind', option: 'option', value: 'value', date: 'date',
       foot: 'Airtime of one packet {a} ms. Currents of the measurement rig at {v} V; the node is assumed to draw the same from the cell.',
       loadfail: 'Could not load power-data.json: '
@@ -73,7 +73,7 @@
       part_node: 'uzel', part_tx: 'TX', part_rx: 'RX',
       base: 'celý uzel', borrowed: 'převzato z', fwoffset: 'rozdíl firmwarů změřený na',
       nofwoffset: 'tento firmware na této desce změřený není: použit základ jiného firmwaru tak, jak je',
-      txline: 'vysílání', rxline: 'příjem', solar: 'zisk ze soláru za den',
+      txline: 'vysílání', rxline: 'příjem', wakeline: 'MCU vzhůru, než odvysílá', feedline: 'z pinu 5 V na napětí baterie (ideální měnič, skutečný vezme víc)', solar: 'zisk ze soláru za den',
       details: 'podrobnosti', src: 'zdroj', kind: 'druh', option: 'volba', value: 'hodnota', date: 'datum',
       foot: 'Vysílání jednoho paketu trvá {a} ms. Proudy měřicí sestavy při {v} V; předpokládá se, že uzel bere z článku stejný proud.',
       loadfail: 'Nepodařilo se načíst power-data.json: '
@@ -352,11 +352,31 @@
         row: { source: d.sensors.source }, note: x.how });
     });
 
-    var at = this.airtime(), tr = this.traffic();
-    var tx = tr.tx * at / 3600 * s.tx_ma, rx = tr.rx * at / 3600 * s.rx_extra;
-    var ms = this.fmt(at * 1000, 0);
-    lines.push({ part: 'tx', label: this.t('txline') + ' (' + tr.tx + '/h × ' + ms + ' ms × ' + s.tx_ma + ' mA)', lo: tx, hi: tx, measured: false, row: null });
-    lines.push({ part: 'rx', label: this.t('rxline') + ' (' + tr.rx + '/h × ' + ms + ' ms × ' + s.rx_extra + ' mA)', lo: rx, hi: rx, measured: false, row: null });
+    var at = this.airtime(), tr = this.traffic(), board = this.board();
+    var txMa = Math.round(s.tx_ma * (board.tx_factor || 1) * 10) / 10;
+    var tx = tr.tx * at / 3600 * txMa, ms = this.fmt(at * 1000, 0);
+    lines.push({ part: 'tx', label: this.t('txline') + ' (' + tr.tx + '/h × ' + ms + ' ms × ' + txMa + ' mA)', lo: tx, hi: tx, measured: false, row: null });
+
+    // a board whose sleeping MCU draws far less than the awake one: every packet it sends
+    // keeps the MCU awake while it waits, and a received one costs a fixed charge
+    var pa = board.packet_awake;
+    if (pa && s.powersaving === pa.powersaving) {
+      var wakeMas = pa.tx_wait_airtimes * at * pa.ma + pa.tx_fixed_mas, wake = tr.tx * wakeMas / 3600;
+      lines.push({ part: 'tx', label: this.t('wakeline') + ' (' + tr.tx + '/h × ' + this.fmt(wakeMas, 1) + ' mAs)', lo: wake, hi: wake, measured: false, row: null });
+      var rxMas = pa.rx_mas[s.rxps] != null ? pa.rx_mas[s.rxps] : pa.rx_mas.off, got = tr.rx * rxMas / 3600;
+      lines.push({ part: 'rx', label: this.t('rxline') + ' (' + tr.rx + '/h × ' + this.fmt(rxMas, 2) + ' mAs)', lo: got, hi: got, measured: false, row: null });
+    } else {
+      var rx = tr.rx * at / 3600 * s.rx_extra;
+      lines.push({ part: 'rx', label: this.t('rxline') + ' (' + tr.rx + '/h × ' + ms + ' ms × ' + s.rx_extra + ' mA)', lo: rx, hi: rx, measured: false, row: null });
+    }
+
+    // a board measured on its 5 V pin: a battery sits behind a converter and gives more
+    // current than the 5 V side takes; converted by power
+    if (board.feed_v) {
+      var sum = lines.reduce(function (a, l) { return { lo: a.lo + l.lo, hi: a.hi + l.hi }; }, { lo: 0, hi: 0 });
+      var k5 = board.feed_v / s.voltage - 1;
+      lines.push({ part: 'node', label: this.t('feedline'), lo: sum.lo * k5, hi: sum.hi * k5, measured: false, row: null });
+    }
 
     var r = { lines: lines, lo: 0, hi: 0, meas: 0, est: 0, parts: { node: 0, tx: 0, rx: 0 }, airtime: at, voltage: b.voltage };
     lines.forEach(function (l) {
