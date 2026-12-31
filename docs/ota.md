@@ -94,7 +94,8 @@ send `fw apply <token>` and delete the file once the node runs the new image.
 
 ## When an update goes wrong
 
-No second bank, no automatic rollback. The checks above stop a *corrupt* package,
+No second bank, no automatic rollback (a prototype for the bench:
+[nrf52-rollback.md](nrf52-rollback.md)). The checks above stop a *corrupt* package,
 but firmware that passes them and still boots into a broken state keeps running.
 Two watchdogs catch that. The deaf-receiver one is **off by default** -- turn it
 on for nodes you push to; the TX stall one is on in repeaters:

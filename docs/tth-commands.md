@@ -405,6 +405,8 @@ The ones that change what a node does; set in `platformio.ini` /
 | `RADIO_DIAG`, `PIN_DIAG`, `LORA_POLL_IRQ` | unset | radio diagnostics, DIO1-less operation |
 | `FW_OTA` | nRF52 `-ota` and XIAO S3 `_ota` images | signed firmware updates, [ESP32 details](esp32-ota.md) |
 | `FW_OTA_TEST_CRASH` | undefined | ESP32 bench only, panic on a pending trial to test rollback |
+| `FW_ROLLBACK` | unset (bench builds `*_rollback` only) | nRF52840, on top of `FW_OTA`: the previous image comes back when the new one does not confirm itself; needs a bootloader built with `APP_ROLLBACK`. See [nrf52-rollback.md](nrf52-rollback.md) |
+| `WITH_LDFU_SENDER` | unset (in no environment) | companion with an SX1262: sends a firmware image to a node in LDFU radio DFU, command `0x70`. ~12 kB of RAM, 7 kB of flash. See [ldfu-companion.md](ldfu-companion.md) |
 | `PATH_HASH_MODE_DEFAULT` | `1` (2 B per hop) | path hash width for a node without prefs |
 | `ACL_TS_MAX_AHEAD` | `86400` (s) | a client timestamp further ahead of the node's clock is not stored as the replay floor |
 | `ACL_TS_LAZY_SECS` | `86400` (s) | an admin's requests that only read (status, telemetry, stats bundle, `get ...`) store the replay floor at most this often; commands and logins store it at once, firmware chunks never. After a power cut the reads since the last write can be replayed once (the node answers the admin again, nothing else); `0` stores every read, ~4 page erases each |

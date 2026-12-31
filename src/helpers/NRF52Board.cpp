@@ -1,5 +1,8 @@
 #if defined(NRF52_PLATFORM)
 #include "NRF52Board.h"
+#ifdef FW_ROLLBACK
+#include "FwTrial.h"
+#endif
 
 #if !defined(NO_RETAINED_CLOCK)
 // CUSTOM (TeTeHacko): the wall-clock record VolatileRTCClock carries across a warm
@@ -100,6 +103,11 @@ void NRF52Board::begin() {
   // copy (LDFU bootloader) is used up: zero its magic -- no erase, and the SoftDevice is
   // not up yet. Left in place it would ask a later, unrelated radio DFU for that token.
   volatile uint32_t* ldfu_record = (volatile uint32_t*)Ldfu::RECORD_ADDR;
+#ifdef FW_ROLLBACK
+  // A trial may still end in a rewrite of the application (the old image comes back), so
+  // the token stays until a start that is not a trial.
+  if (!FwTrial::pending())
+#endif
   if (*ldfu_record == Ldfu::RECORD_MAGIC) {
     NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Wen;
     while (!NRF_NVMC->READY) { }
@@ -145,6 +153,9 @@ void NRF52Board::initWatchdogTimer(uint32_t timeout_seconds) {
 
 void NRF52Board::feedWatchdogTimer() {
   nrf_wdt_reload_request_set(NRF_WDT, NRF_WDT_RR0);
+#ifdef FW_ROLLBACK
+  FwTrial::feed();
+#endif
 }
 
 #ifdef NRF52_POWER_MANAGEMENT
@@ -690,6 +701,12 @@ static void ldfu_reset_cb(TimerHandle_t) {
 }
 
 bool NRF52Board::startLdfuOTA(const char *args, char reply[]) {
+#ifdef FW_ROLLBACK
+  if (FwTrial::pending()) { // as in startOTAUpdate(): the restart would end the trial
+    strcpy(reply, "ERR: trial boot, wait for confirmation");
+    return true;
+  }
+#endif
   const size_t cap = 80;
   char bl_ver[32];
   if (!getBootloaderVersion(bl_ver, sizeof(bl_ver)) || !Ldfu::isLdfuBootloader(bl_ver)) {
@@ -727,6 +744,12 @@ bool NRF52Board::startLdfuOTA(const char *args, char reply[]) {
 }
 
 bool NRF52Board::startOTAUpdate(const char *id, char reply[]) {
+#ifdef FW_ROLLBACK
+  if (FwTrial::pending()) {
+    strcpy(reply, "ERR: trial boot, wait for confirmation");
+    return true; // false would turn the reply into "Error"
+  }
+#endif
   // LDFU bootloader: its radio DFU needs the session from `start ldfu ota`, and it has no
   // BLE DFU to hand off to (the BLE DFU service below would never complete).
   char ldfu_ver[32];

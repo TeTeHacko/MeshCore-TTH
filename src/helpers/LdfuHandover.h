@@ -228,7 +228,8 @@ inline void fillRecord(Record& r, const uint8_t token[TOKEN_LEN]) {
   r.crc = crc32(&r, offsetof(Record, crc));
 }
 
-// Arguments of `fw apply` on an LDFU bootloader: `force`, `downgrade` and the
+// Arguments of `fw apply` on an LDFU bootloader: `force`, `downgrade`, with
+// FW_ROLLBACK `retry` (the only builds that know it), and the
 // admin's own session token, in any order. false: a word that is none of them,
 // or a second token. token changes only when *has_token is set.
 inline bool parseApplyArgs(const char* args, uint8_t token[TOKEN_LEN], bool* has_token) {
@@ -239,7 +240,11 @@ inline bool parseApplyArgs(const char* args, uint8_t token[TOKEN_LEN], bool* has
     if (*p == 0) break;
     size_t len = 0;
     while (p[len] != 0 && p[len] != ' ') len++;
-    if (!(len == 5 && strncmp(p, "force", len) == 0) && !(len == 9 && strncmp(p, "downgrade", len) == 0)) {
+    if (!(len == 5 && strncmp(p, "force", len) == 0) &&
+#ifdef FW_ROLLBACK
+        !(len == 5 && strncmp(p, "retry", len) == 0) &&   // an image that was taken back before
+#endif
+        !(len == 9 && strncmp(p, "downgrade", len) == 0)) {
       if (*has_token || len != 2 * TOKEN_LEN) return false;
       for (size_t i = 0; i < TOKEN_LEN; i++) {
         const int hi = hexDigit(p[2 * i]), lo = hexDigit(p[2 * i + 1]);

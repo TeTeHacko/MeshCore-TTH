@@ -26,6 +26,10 @@ build_src_filter =
   +<helpers/ldfu/*.cpp>
 ```
 
+On an ESP32-S3 it also builds together with [signed companion updates](companion-fw-update.md)
+(`0x71`; compiled only, never run): a running LDFU session refuses `0x71`, a trial
+boot refuses `0x70`, both with `ERR_CODE_BAD_STATE`.
+
 SX1262 only. Tried on XIAO nRF52840 + Wio-SX1262. Cost there: about 7 KB of
 flash and 12 KB of RAM (11.5 KB of it the image buffer, `LDFU_BUF_CHUNKS`).
 

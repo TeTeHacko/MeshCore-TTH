@@ -1,5 +1,8 @@
 #include "NodeMaintenance.h"
 #include "PwrArgs.h"
+#ifdef FW_ROLLBACK
+#include "FwTrial.h"
+#endif
 
 // CUSTOM (TeTeHacko): moved out of examples/simple_repeater/main.cpp (4. 11. 2026),
 // history included.
@@ -138,6 +141,9 @@ void NodeMaintenance::loop(int tx_queued, int tx_due, uint16_t err_flags,
 #ifdef FW_OTA
 #ifdef ESP32_PLATFORM
   FwEsp32::tick(_radio.isInRecvMode());
+#endif
+#ifdef FW_ROLLBACK
+  FwTrial::tick(_radio.isInRecvMode());
 #endif
   _fw.loop();
 #endif
