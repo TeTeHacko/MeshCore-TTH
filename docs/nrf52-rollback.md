@@ -126,6 +126,10 @@ companion as the sender ([ldfu-companion.md](ldfu-companion.md)):
 | application erased, as on a battery (check for USB power forced off) | BLE, LDFU, pause, BLE DFU taken in the next round |
 | pause | draws no more than SYSTEMOFF does on this board (within 0.01 mA); the BLE and LDFU windows about 13.6 mA more at 5 V |
 | locked build, LDFU | unsigned package refused before the erase, signed one taken |
+| `0.11.0-tth4` replaced over BLE (SoftDevice + bootloader), then the application over BLE | 4 min altogether, settings kept |
+| nRESET once / twice within 0.3 s | application / USB DFU |
+| on a second XIAO (Sense), from LDFU 1.1.0: UF2 self-update of the bootloader | application and settings kept |
+| the same board: application as UF2, over USB serial from `dfu serial`, after a 1200 Bd touch | taken each time |
 
 ## Limits
 
