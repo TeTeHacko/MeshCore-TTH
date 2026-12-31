@@ -133,6 +133,7 @@ side stayed at 3.26–3.29 V. So the cause is in that board's own branch.
 | 19:57–20:02 | 3.16 V | all four TX runs, before and after each |
 | 20:03–20:05 | 3.18–3.19 V | channel 8 off |
 | 20:06 | 3.17 V | channel 8 on |
+| 20:09 | 3.25 V | after the session, channel 8 on: back where it started |
 
 The measured board moves that reading by 0.02 V. The reading could not be taken
 during a pulse (it is polled, the pulses last 0.3 s).
