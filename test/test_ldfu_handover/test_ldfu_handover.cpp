@@ -198,7 +198,8 @@ TEST(LdfuHandover, ApplyArguments) {
   EXPECT_EQ(memcmp(token, want, 8), 0);
 
   memset(token, 9, sizeof(token));
-  const char* bad[] = {"0000000000000000", "1A2B3C4D5E6F778", "1A2B3C4D5E6F778G", "forced",
+  // `retry` exists only in FW_ROLLBACK builds: test_fwrollback
+  const char* bad[] = {"0000000000000000", "1A2B3C4D5E6F778", "1A2B3C4D5E6F778G", "forced", "retry",
                        "1A2B3C4D5E6F7788 1A2B3C4D5E6F7788", "1A2B3C4D5E6F7788 x"};
   for (const char* args : bad) EXPECT_FALSE(Ldfu::parseApplyArgs(args, token, &has)) << args;
   const uint8_t untouched[8] = {9, 9, 9, 9, 9, 9, 9, 9};

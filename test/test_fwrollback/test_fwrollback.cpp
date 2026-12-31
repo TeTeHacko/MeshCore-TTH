@@ -5,8 +5,10 @@
 // code (helpers/FwRollback.h, helpers/FwSettings.h); the boot sequence around them is a
 // model of the bootloader fork's main.c.
 
+#define FW_ROLLBACK 1 // `retry` in Ldfu::parseApplyArgs()
 #include "helpers/FwRollback.h"
 #include "helpers/FwSettings.h"
+#include "helpers/LdfuHandover.h"
 
 #include <SHA256.h>
 #include <cstdlib>
@@ -150,7 +152,9 @@ void install(const std::vector<uint8_t> &v) { // over USB: settings without a CR
 // --- the application's half, as FwUpdate.cpp does it ----------------------------------------
 enum ApplyResult { APPLIED, BACKUP_FAILED };
 
-ApplyResult update(const std::vector<uint8_t> &from, const std::vector<uint8_t> &to, bool rollback = true) {
+// token: on an LDFU bootloader
+ApplyResult update(const std::vector<uint8_t> &from, const std::vector<uint8_t> &to, bool rollback = true,
+                   const uint8_t *token = nullptr) {
   alignas(4) static uint8_t buf[FWR_PAGE];
   uint8_t old_sha[32], new_sha[32], h[32];
   sha(from, old_sha);
@@ -177,6 +181,11 @@ ApplyResult update(const std::vector<uint8_t> &from, const std::vector<uint8_t> 
   uint32_t size = to.size();
   memcpy(buf, s16, 6);
   memcpy(buf + 8, &size, 4);
+  if (token) {
+    Ldfu::Record rec;
+    Ldfu::fillRecord(rec, token);
+    memcpy(buf + Ldfu::RECORD_OFFSET, &rec, sizeof(rec));
+  }
   memset(buf + FWR_RECORD_OFF, 0xFF, sizeof(fwr_record));
   if (rollback) fwr_fill(buf, from.size(), crc16(from.data(), from.size()), old_sha, new_sha, "v2-new");
   fwr_int_erase(FWR_SETTINGS);
@@ -442,6 +451,127 @@ TEST_F(Rollback, DamagedRecordIsIgnored) {
     page[FWR_RECORD_OFF + i] ^= 1;
     ASSERT_EQ(fwr_decide(page, false), FWR_NOTHING) << i;
   }
+}
+
+// --- one settings page for the rollback record and the LDFU bootloader's own --------------
+
+const uint8_t TOKEN_A[8] = { 1, 2, 3, 4, 5, 6, 7, 8 }, TOKEN_B[8] = { 0xB1, 0xB2, 0xB3, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8 };
+
+Ldfu::Record tokenRecord() {
+  Ldfu::Record r;
+  memcpy(&r, g_int + Ldfu::RECORD_ADDR, sizeof(r));
+  return r;
+}
+
+// as the bootloader reads it
+bool asksFor(const uint8_t token[8]) {
+  Ldfu::Record r = tokenRecord();
+  return r.magic == Ldfu::RECORD_MAGIC && r.crc == Ldfu::crc32(&r, offsetof(Ldfu::Record, crc)) &&
+         memcmp(r.token, token, 8) == 0;
+}
+
+// NRF52Board::begin() of the image that runs: over the flash, no erase
+void appBegin() {
+  bool trial = fwr_open(g_int + FWR_SETTINGS) && record()->started != FWR_UNSET; // FwTrial::pending()
+  if (!trial && tokenRecord().magic == Ldfu::RECORD_MAGIC) memset(g_int + Ldfu::RECORD_ADDR, 0, 4);
+}
+
+// `start ldfu ota`: the first free slot, over the flash
+void putRequest(const uint8_t token[8]) {
+  int slot = Ldfu::freeRequestSlot((const uint32_t *)(g_int + Ldfu::REQUEST_ADDR));
+  ASSERT_GE(slot, 0);
+  Ldfu::Request r;
+  Ldfu::fillRequest(r, 869525000u, token);
+  memcpy(g_int + Ldfu::REQUEST_ADDR + slot * Ldfu::REQUEST_SLOT, &r, sizeof(r));
+}
+
+TEST_F(Rollback, RecordsDoNotOverlapInTheSettingsPage) {
+  EXPECT_LE(FWR_RECORD_OFF + sizeof(fwr_record), Ldfu::RECORD_OFFSET);
+  EXPECT_EQ(Ldfu::RECORD_ADDR, FWR_SETTINGS + Ldfu::RECORD_OFFSET);
+  EXPECT_LE(Ldfu::RECORD_ADDR + sizeof(Ldfu::Record), Ldfu::REQUEST_ADDR);
+  EXPECT_LE(Ldfu::REQUEST_ADDR + Ldfu::REQUEST_SLOTS * Ldfu::REQUEST_SLOT, FWR_SETTINGS + FWR_PAGE);
+}
+
+// `fw apply` replaces both records of the last update and leaves the requests alone.
+TEST_F(Rollback, ApplyReplacesBothOldRecordsAndKeepsTheRequests) {
+  putRequest(TOKEN_A);
+  ASSERT_EQ(update(g_old, g_new, true, TOKEN_A), APPLIED);
+  ASSERT_EQ(settle(), STARTED_NEW); // confirmed: closed record, the token still there
+  std::vector<uint8_t> requests(g_int + Ldfu::REQUEST_ADDR, g_int + FWR_SETTINGS + FWR_PAGE);
+  const std::vector<uint8_t> third = image(4 * FWR_PAGE + 5, 7);
+
+  ASSERT_EQ(update(g_new, third, true, TOKEN_B), APPLIED);
+  EXPECT_TRUE(fwr_open(g_int + FWR_SETTINGS));
+  EXPECT_EQ(record()->old_size, g_new.size());
+  EXPECT_EQ(record()->started, FWR_UNSET);
+  EXPECT_EQ(record()->confirmed, FWR_UNSET); // nothing of the confirmed one
+  EXPECT_TRUE(asksFor(TOKEN_B));
+  EXPECT_EQ(memcmp(requests.data(), g_int + Ldfu::REQUEST_ADDR, requests.size()), 0);
+  EXPECT_EQ(Ldfu::freeRequestSlot((const uint32_t *)(g_int + Ldfu::REQUEST_ADDR)), 1);
+
+  // no backup possible: the old rollback record must not outlive the image it describes
+  ASSERT_EQ(update(third, g_old, false, TOKEN_A), APPLIED);
+  EXPECT_FALSE(fwr_present(g_int + FWR_SETTINGS));
+  EXPECT_TRUE(asksFor(TOKEN_A));
+}
+
+// The token goes at the first start that is not a trial, and never touches the other record.
+TEST_F(Rollback, TokenLivesThroughTheTrialAndGoesAfterIt) {
+  for (Health h : { GOOD, CRASHES }) {
+    reset();
+    ASSERT_EQ(update(g_old, g_new, true, TOKEN_A), APPLIED);
+    ASSERT_EQ(boot(), STARTED_NEW);
+    appBegin();
+    EXPECT_TRUE(asksFor(TOKEN_A)); // the application may still be rewritten
+    EXPECT_TRUE(fwr_open(g_int + FWR_SETTINGS));
+    if (h == GOOD) fwr_mark(offsetof(fwr_record, confirmed), 0);
+    ASSERT_EQ(boot(4), h == GOOD ? STARTED_NEW : STARTED_OLD);
+    EXPECT_TRUE(asksFor(TOKEN_A)); // the restore copies the page as it is
+    const fwr_record before = *record();
+    appBegin();
+    EXPECT_EQ(tokenRecord().magic, 0u);
+    EXPECT_EQ(memcmp(&before, record(), sizeof(before)), 0);
+    EXPECT_TRUE(fwr_present(g_int + FWR_SETTINGS));
+    EXPECT_FALSE(fwr_open(g_int + FWR_SETTINGS));
+  }
+}
+
+// Power cut anywhere after the settings are written: an invalid application never waits
+// in radio DFU without the token (the backup is made useless, so DFU is where it ends).
+TEST_F(Rollback, CutRewriteWithoutABackupAsksForTheToken) {
+  int dfu = 0;
+  for (long n = 0;; n++) {
+    reset();
+    g_ops = 0;
+    g_cut_at = n;
+    try {
+      update(g_old, g_new, true, TOKEN_A);
+    } catch (PowerCut &) {
+    }
+    bool hit = g_ops > n;
+    g_cut_at = -1;
+    g_ext[FWR_BACKUP + 3 * FWR_PAGE + 5] ^= 0x10;
+    uint16_t bank0;
+    memcpy(&bank0, g_int + FWR_SETTINGS, 2);
+    if (boot() == DFU && bank0 == 1) {
+      dfu++;
+      ASSERT_TRUE(asksFor(TOKEN_A)) << "cut " << n;
+    }
+    if (!hit) break;
+  }
+  EXPECT_GT(dfu, 50);
+}
+
+TEST(LdfuApplyArgs, KnowsRetryInARollbackBuild) {
+  uint8_t token[8] = {};
+  bool own = true;
+  EXPECT_TRUE(Ldfu::parseApplyArgs("retry", token, &own));
+  EXPECT_FALSE(own);
+  EXPECT_TRUE(Ldfu::parseApplyArgs("retry 0102030405060708 force downgrade", token, &own));
+  EXPECT_TRUE(own);
+  EXPECT_EQ(memcmp(token, TOKEN_A, 8), 0);
+  EXPECT_FALSE(Ldfu::parseApplyArgs("retr", token, &own));
+  EXPECT_FALSE(Ldfu::parseApplyArgs("retry2", token, &own));
 }
 
 } // namespace
