@@ -83,6 +83,10 @@ its radio DFU, and `fw apply` protects it: the reply ends with
 node. Over the mesh, where a reply can get lost, give your own
 (`fw apply <16 hex>`, not all zero). The new image drops the token at its first
 start.
+`tools/ota_mesh_push.py`, `tools/ota_push.py` and the Ansible module do that on
+their own: `fw bl` of such a node ends with `ldfu-token`, they save a token of
+their own first (`~/.local/state/meshcore-ota/ldfu-tokens/`, `--token-dir`),
+send `fw apply <token>` and delete the file once the node runs the new image.
 
 ## When an update goes wrong
 

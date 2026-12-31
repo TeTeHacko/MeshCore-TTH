@@ -940,7 +940,11 @@ fail:
 void FwUpdate::cmdBootloader(char *reply) {
   const volatile uint16_t *s16 = (const volatile uint16_t *)BL_SETTINGS;
   const volatile uint32_t *s32 = (const volatile uint32_t *)BL_SETTINGS;
-  sprintf(reply, "> bank0=%04X crc=%04X bank1=%04X size=%lu", s16[0], s16[1], s16[2], (unsigned long)s32[2]);
+  int n = sprintf(reply, "> bank0=%04X crc=%04X bank1=%04X size=%lu", s16[0], s16[1], s16[2], (unsigned long)s32[2]);
+  // LDFU bootloader: tells a client that `fw apply <16 hex>` takes its token.
+  // Older firmware ignores the argument, so a client must not guess.
+  char bl[32];
+  if (_board.getBootloaderVersion(bl, sizeof(bl)) && Ldfu::isLdfuBootloader(bl)) strcpy(reply + n, " ldfu-token");
 }
 
 void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply) {

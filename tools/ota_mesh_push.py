@@ -55,6 +55,12 @@
                  can take e.g. --duty 10 --gap 1.
     --window M   side channel window in minutes (default 15), renewed while
                  the transfer runs
+    --token-dir D
+                 LDFU nodes: `fw apply` goes with a token saved here first
+                 (default ~/.local/state/meshcore-ota/ldfu-tokens); the file
+                 goes once the node runs the new image, else the error names
+                 it -- the LDFU updater needs it if the rewrite was cut. The
+                 token is never printed.
 
 The transfer itself is the tth.meshcore Ansible collection's OTA engine
 (module_utils/meshcore_ota_engine.py) -- the meshcore_fw_ota module runs the
@@ -166,7 +172,8 @@ async def run(args: argparse.Namespace) -> int:
         transport, target, admin_pw(), duty=args.duty, gap=args.gap, side=side, window=args.window, log=log
     )
     try:
-        out = await engine.update(io, args.package, apply=args.apply, resume=args.resume, text=args.text)
+        kw = {"token_dir": args.token_dir} if args.token_dir else {}
+        out = await engine.update(io, args.package, apply=args.apply, resume=args.resume, text=args.text, **kw)
     except (engine.OtaError, link.LinkError, ValueError, OSError) as e:
         print(f"FAILED: {e} (airtime {io.airtime} s)")
         return 1
@@ -189,6 +196,7 @@ def main() -> None:
     ap.add_argument("--text", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--side")
+    ap.add_argument("--token-dir")
     ap.add_argument("--window", type=int, default=15)
     sys.exit(asyncio.run(run(ap.parse_args())))
 
