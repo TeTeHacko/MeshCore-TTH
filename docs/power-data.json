@@ -16,6 +16,11 @@
   ],
   "schema": 1,
   "sources": {
+    "xiao-s3-2026-12-31": {
+      "url": "measurements/2026-12-31-xiao-esp32s3/protocol.md",
+      "en": "measurement 31. 12. 2026 (XIAO ESP32-S3 + Wio-SX1262 on 3V3, OTA bench build, no camera)",
+      "cs": "měření 31. 12. 2026 (XIAO ESP32-S3 + Wio-SX1262 na 3V3, zkušební OTA build, bez kamery)"
+    },
     "protocol-2026-12-29": {
       "url": "measurements/2026-12-29-xiao-variants/result.md",
       "en": "measurement 29. 12. 2026 (two XIAO boards on 3V3, settings, image variants, TX)",
@@ -132,6 +137,15 @@
       "_charger": "XIAO nRF52840 charges its cell with an on-board linear charger (BQ25101)"
     },
     {
+      "id": "xiao-s3",
+      "en": "XIAO ESP32-S3 + Wio-SX1262 (no camera, fed on 3V3)",
+      "cs": "XIAO ESP32-S3 + Wio-SX1262 (bez kamery, napájené na 3V3)",
+      "gps": false,
+      "no_options": ["ble", "rxps"],
+      "_no_options": "not measured on this board (the measured build has neither); the nRF52 deltas do not carry over to an ESP32 that sleeps differently",
+      "defaults": { "ble": "off", "gps": "off", "mah": 3000, "panel_w": 0, "charger": "linear", "chem": "liion" }
+    },
+    {
       "id": "p1pro",
       "en": "SenseCAP Solar P1-Pro (nRF52840 + SX1262 + L76K GPS)",
       "cs": "SenseCAP Solar P1-Pro (nRF52840 + SX1262 + GPS L76K)",
@@ -183,6 +197,15 @@
     "gps": ["off", "duty", "on"]
   },
   "values": [
+    {"kind": "baseline", "board": "xiao-s3", "firmware": "tth", "settings": {"powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off"}, "value": 8.98, "uncertainty": 0.16, "unit": "mA", "voltage": 3.29, "note_en": "OTA bench build of this fork for ESP32 (764f0be02), not a public release; no camera; MCU in light sleep between packets; two 5 min cells, 9.02 and 8.94", "note_cs": "zkušební OTA build tohoto forku pro ESP32 (764f0be02), ne veřejný release; bez kamery; MCU mezi pakety v light sleep; dvě 5min buňky, 9,02 a 8,94", "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "baseline", "board": "xiao-s3", "firmware": "tth", "settings": {"powersaving": "off", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off"}, "value": 70.15, "uncertainty": 0.93, "unit": "mA", "voltage": 3.26, "note_en": "OTA bench build (764f0be02), no camera; ESP32-S3 awake at its default 240 MHz; two 5 min cells, 70.29 and 70.01", "note_cs": "zkušební OTA build (764f0be02), bez kamery; ESP32-S3 vzhůru na výchozích 240 MHz; dvě 5min buňky, 70,29 a 70,01", "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "delta", "option": "powersaving", "from": "off", "to": "on", "board": "xiao-s3", "firmware": "tth", "value": -61.17, "unit": "mA", "voltage": 3.28, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "delta", "option": "rxgain", "from": "on", "to": "off", "board": "xiao-s3", "firmware": "tth", "value": -0.42, "unit": "mA", "voltage": 3.29, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "info", "option": "tx", "board": "xiao-s3", "firmware": "tth", "en": "transmitting at -9 dBm adds this to the awake node (whole node 81.2 mA, peak sample 87.4 mA)", "cs": "vysílání na -9 dBm přidá k probuzenému uzlu tolik (celý uzel 81,2 mA, špička 87,4 mA)", "value": 11.0, "unit": "mA", "voltage": 3.24, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "info", "option": "tx", "board": "xiao-s3", "firmware": "tth", "en": "transmitting at 0 dBm adds this to the awake node (whole node 87.4 mA, peak sample 94.7 mA)", "cs": "vysílání na 0 dBm přidá k probuzenému uzlu tolik (celý uzel 87,4 mA, špička 94,7 mA)", "value": 16.9, "unit": "mA", "voltage": 3.24, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "info", "option": "tx", "board": "xiao-s3", "firmware": "tth", "en": "transmitting at 10 dBm adds this to the awake node (whole node 101.1 mA, peak sample 107.1 mA)", "cs": "vysílání na 10 dBm přidá k probuzenému uzlu tolik (celý uzel 101,1 mA, špička 107,1 mA)", "value": 30.6, "unit": "mA", "voltage": 3.23, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "info", "option": "tx", "board": "xiao-s3", "firmware": "tth", "en": "transmitting at 14 dBm adds this to the awake node (whole node 123.2 mA, peak sample 129.7 mA)", "cs": "vysílání na 14 dBm přidá k probuzenému uzlu tolik (celý uzel 123,2 mA, špička 129,7 mA)", "value": 52.6, "unit": "mA", "voltage": 3.23, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
+    {"kind": "info", "option": "boot", "board": "xiao-s3", "firmware": "tth", "en": "start after power-on: 2.3-2.7 s until the steady awake current, this mean over that time, peak sample 93 mA", "cs": "start po zapnutí: 2,3-2,7 s do ustáleného proudu, za tu dobu tento průměr, špička 93 mA", "value": 40, "approx": true, "unit": "mA", "voltage": 3.25, "date": "2026-12-31", "source": "xiao-s3-2026-12-31", "measured": true},
     {
       "kind": "baseline", "board": "xiao", "firmware": "tth",
       "settings": { "powersaving": "on", "rxps": "off", "rxgain": "on", "ble": "off", "gps": "off" },
