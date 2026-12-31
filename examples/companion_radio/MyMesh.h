@@ -69,6 +69,9 @@
 #include <helpers/BaseChatMesh.h>
 #include <helpers/TransportKeyStore.h>
 #include <helpers/MeshEventListener.h>
+#ifdef WITH_LDFU_SENDER
+  #include <helpers/ldfu/LdfuCompanion.h>   // CUSTOM (TeTeHacko): docs/ldfu-companion.md
+#endif
 
 /* -------------------------------------------------------------------------------------- */
 
@@ -256,6 +259,10 @@ private:
   uint8_t cmd_frame[MAX_FRAME_SIZE + 1];
   uint8_t out_frame[MAX_FRAME_SIZE + 1];
   CayenneLPP telemetry;
+#ifdef WITH_LDFU_SENDER
+  LdfuCompanion _ldfu;        // CUSTOM (TeTeHacko): firmware of an LDFU node over the radio
+  void restoreMeshRadio();
+#endif
 
   struct Frame {
     uint8_t len;
