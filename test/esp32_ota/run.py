@@ -22,12 +22,15 @@ def digest(data):
     return hashlib.sha256(data).digest()
 
 
-def compile_host(tmp, public):
+def compile_host(tmp, public, delay=None):
     for name in "Arduino Mesh Identity SHA256 esp_ota_ops esp_image_format esp_timer".split():
         (tmp / (name + ".h")).touch()
-    lib = tmp / "ota.so"
+    lib = tmp / ("ota.so" if delay is None else f"crash{delay}.so")
+    flags = [] if delay is None else ["-DFW_OTA_TEST_CRASH=1"]
+    if delay:
+        flags.append(f"-DFW_OTA_TEST_CRASH_DELAY_S={delay}")
     subprocess.run([
-        "g++", "-shared", "-fPIC", "-std=c++17", "-O1", "-I", str(tmp),
+        "g++", *flags, "-shared", "-fPIC", "-std=c++17", "-O1", "-I", str(tmp),
         "-I", str(ROOT / "src/helpers"), "-DFW_OTA=1", "-DESP32_PLATFORM",
         '-DFW_OTA_TARGET="test"', '-DFIRMWARE_VERSION="v1"', "-DFIRMWARE_BUILD_EPOCH=10",
         f'-DFW_OTA_PUBKEY="{public}"', str(Path(__file__).with_name("host.cpp")),
@@ -167,6 +170,46 @@ def tests(tmp, key, lib, real=None):
         return buf.raw[:n]
 
     reset()
+    lib.startTrial()
+    assert lib.awake()
+    for op in range(7):
+        reply = cmd(op, begin(delta) if op == 1 else b"", 1)
+        assert reply[3] == 7 and reply[28:32] == bytes(4)
+        if op == 0:
+            assert reply[36:68] == digest(base) and not reply[140]
+    assert b"trial boot" in cli("fw status") and b"trial boot" in cli("fw begin 512")
+    assert lib.sample(0, 1) == 1
+    for second in range(1, 60):
+        assert lib.sample(1000, int(second not in (30, 31))) == 1
+
+    async def trial_status(data):
+        reply = frame(data)
+        lib.sample(1000, 1)
+        return reply
+
+    asyncio.run(client.update(trial_status, SimpleNamespace(cancel=False, package=None)))
+    assert not lib.awake() and cmd(0)[3] == 0
+    cmd(1, begin(delta))
+    for stalled in (True, False):
+        reset()
+        lib.startTrial()
+        for _ in range(55):
+            assert lib.sample(1000, 1) == 1
+        if stalled:
+            assert lib.sample(3000, 1) == 1
+        else:
+            for _ in range(4):
+                assert lib.sample(1000, 0) == 1
+        assert lib.sample(0, 1) == 1
+        for _ in range(59):
+            assert lib.sample(1000, 1) == 1
+        assert lib.sample(1000, 1) == 2
+    reset()
+    lib.startTrial()
+    assert lib.sample(179999, 0) == 1 and lib.sample(1, 0) == 3
+    print("trial INFO/STATUS and busy, brief TX, loop stall, RX loss and 180 s reset OK")
+
+    reset()
     cli("fw begin 512")
     assert lib.awake()
     lib.tick(30001, 4000)
@@ -230,3 +273,12 @@ if __name__ == "__main__":
                             tmp / "ota.so", sys.argv[2], pio / "packages/tool-esptoolpy"], check=True)
         else:
             tests(tmp, key, lib, sys.argv[1:] or None)
+            if len(sys.argv) == 1:
+                for delay in (0, 10, 45):
+                    crash = compile_host(tmp, pack.pub_hex(pack.load_key(key)), delay)
+                    crash.reset(b"A", 1, 0, 0)
+                    crash.startTrial()
+                    for _ in range(delay):
+                        assert crash.sample(999, 1) == 1
+                    assert crash.sample(delay, 1) == 3 and crash.panicCount() == 1
+                print("trial-only panic at 0, 10 and 45 s OK")

@@ -103,13 +103,25 @@ Never ignore a changed header or accept an image solely by its own trailer.
 The loader's [selection code](https://github.com/espressif/esp-idf/blob/v4.4.7/components/bootloader_support/src/bootloader_utility.c#L344-L401)
 changes NEW to PENDING_VERIFY and abandons an unconfirmed trial on reset.
 Arduino [initArduino](https://github.com/espressif/arduino-esp32/blob/2.0.17/cores/esp32/esp32-hal-misc.c)
-would mark it valid before setup. FwEsp32 overrides verifyRollbackLater,
-starts a 60 s reset timer on trial boots, and confirms only after setup,
-at least ten loop polls over at least five seconds, a working OTA backend
-and radio RX mode. A crash or timeout before confirmation triggers rollback
-on reset. RX mode proves successful receiver startup. It does not prove RF
-range or detect a later failure. A replacement must itself implement these
-checks. Signed OTA cannot enforce how an arbitrary signed app boots.
+would mark it valid before setup. FwEsp32 overrides verifyRollbackLater and
+confirms a trial boot only after **60 s of continuous loop and receiver
+operation** with a working OTA backend. A gap of more than 2 s between loop
+passes or more than 3 s outside RX starts the 60 s again, a short
+transmission does not. Without confirmation a timer restarts the board
+**180 s** after boot. Any reset before confirmation rolls back: a crash, the
+timer, a watchdog, an admin `reboot`, power loss. RX mode proves successful
+receiver startup. It does not prove RF range or detect a later failure. A
+replacement must itself implement these checks. Signed OTA cannot enforce
+how an arbitrary signed app boots.
+
+During the trial a new update is refused. `fw status` and `fw bl` answer
+`> trial boot, waiting for 60 s of RX`, `fw ver` and `fw base` work, other
+`fw` commands and `start ota` answer `ERR: trial boot, wait for confirmation`.
+The companion reports [state 7](companion-fw-update.md#trial-boot-and-power-confirmation-v1-extension).
+The board does not light-sleep. `ota_push.py` and `ota_mesh_push.py` report
+`applied` after a 60 s wait, which is from the still unconfirmed image: check
+`fw status` (idle once confirmed) and `fw base` at least 3 minutes after the
+apply.
 
 The implementation reuses the repository's [detools and heatshrink](../src/helpers/fwpatch/detools/README.tth.md)
 (BSD-2-Clause and ISC), existing inflate decoder, Crypto and identity code.

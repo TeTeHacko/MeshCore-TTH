@@ -1155,7 +1155,11 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
   _apply_err[0] = 0;
   _apply_at = millis() + 2000; // let the reply go out first
   if (_apply_at == 0) _apply_at = 1;
+#ifdef ESP32_PLATFORM
+  sprintf(reply, "OK applying %s in 2 s (batt %umV%s), trial 60-180 s", _version, mv,
+#else
   sprintf(reply, "OK applying %s in 2 s (batt %umV%s), back in ~20 s", _version, mv,
+#endif
           _board.isExternalPowered() ? ", USB" : "");
 }
 
@@ -1281,6 +1285,12 @@ bool FwUpdate::handleCommand(uint32_t sender_timestamp, const char *command, cha
     arg++;
 #ifdef ESP32_PLATFORM
   FwEsp32::activity();
+  if (FwEsp32::pending() && strcmp(arg, "ver") && strcmp(arg, "base")) {
+    strcpy(reply, !*arg || !strcmp(arg, "status") || !strcmp(arg, "bl")
+                  ? "> trial boot, waiting for 60 s of RX"
+                  : "ERR: trial boot, wait for confirmation");
+    return true;
+  }
   if (!FwEsp32::base && !strcmp(arg, "base")) {
     strcpy(reply, "ERR: OTA unavailable");
     return true;

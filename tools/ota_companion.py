@@ -90,22 +90,30 @@ async def update(exchange, args):
         return Reply(await asyncio.wait_for(exchange(frame), 6), op)
 
     async def poll(op=STATUS):
-        for _ in range(360):
+        end = time.monotonic() + 195
+        trial = False
+        while time.monotonic() < end:
             status = await request(op)
-            if not status.result and status.state not in (4, 5):
+            if status.state == 7 and not trial:
+                print("trial boot, waiting for 60 s of receiver operation (180 s deadline)", flush=True)
+                trial = True
+            if not status.result and status.state not in (4, 5, 7):
                 return status
             await asyncio.sleep(0.5)
         raise TimeoutError("still busy")
 
     if args.cancel:
         status = await request(CANCEL)
+        if status.state == 7:
+            raise ValueError("trial boot, wait for confirmation")
         if status.result or status.state:
             raise ValueError("busy, retry CANCEL after verification")
         print("cancelled")
         return
     info = await poll(INFO)
     print(info.target.decode(), info.version.decode(), info.epoch, info.base.hex(),
-          f"{info.mv} mV, state {info.state}, {info.have}/{info.total}, {error(info.reason)}")
+          f"{info.mv} mV, state {info.state}, {info.have}/{info.total}, {error(info.reason)}, "
+          f"capacity {info.capacity}, caps {info.caps:#x}")
     if not args.package:
         return
     data = args.package.read_bytes()
@@ -156,7 +164,8 @@ async def update(exchange, args):
         s = await request(APPLY, bytes([int(args.downgrade)]))
         if s.state != 6:
             raise ValueError(error(s.reason or s.result))
-        print("apply scheduled, reconnect and compare INFO with the verified hash")
+        print("apply scheduled, reconnect without a package, wait for trial confirmation "
+              "(up to 180 s) and compare INFO with the verified hash")
 
 
 def main():

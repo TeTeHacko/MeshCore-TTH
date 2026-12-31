@@ -41,9 +41,11 @@ int FwUpdate::companion(const uint8_t *frame, size_t len, uint8_t *out, bool tru
 
   char line[180];
   uint8_t result = FW_OK;
-  if (op == INFO || op == FW_STATUS) {
+  const bool pending = FwEsp32::pending();
+  if (pending) {
+    result = FW_BUSY;
+  } else if (op == INFO || op == FW_STATUS) {
     if (len != 2) result = ARG;
-    else if (FwEsp32::pending()) result = FW_BUSY;
     else if (!FwEsp32::available()) result = STORAGE;
   } else if (_writing || _apply_at) {
     result = FW_BUSY;
@@ -58,7 +60,7 @@ int FwUpdate::companion(const uint8_t *frame, size_t len, uint8_t *out, bool tru
       char arg[16];
       sprintf(arg, "%lu", (unsigned long)total);
       cmdBegin(0, arg, line);
-      if (_state != RECEIVING) result = FwEsp32::pending() ? FW_BUSY : STORAGE;
+      if (_state != RECEIVING) result = STORAGE;
       else {
         _companion = true;
         memcpy(_id, frame + 6, 8);
@@ -94,7 +96,7 @@ int FwUpdate::companion(const uint8_t *frame, size_t len, uint8_t *out, bool tru
   } else result = ARG;
 
   out[2] = result;
-  out[3] = _apply_at ? 6 : _job == JOB_VERIFY ? 5 : _job == JOB_MANIFEST ? 4 : (uint8_t)_state;
+  out[3] = pending ? 7 : _apply_at ? 6 : _job == JOB_VERIFY ? 5 : _job == JOB_MANIFEST ? 4 : (uint8_t)_state;
   out[4] = reason();
   uint32_t end = limit();
   uint16_t mv = _board.getBattMilliVolts();

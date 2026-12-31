@@ -18,7 +18,7 @@ RTC_NOINIT_ATTR uint32_t _rtc_backup_magic;
 bool ESP32Board::startOTAUpdate(const char* id, char reply[]) {
 #ifdef FW_OTA
   if (!FwEsp32::wifi()) {
-    strcpy(reply, "ERR: firmware update busy");
+    strcpy(reply, FwEsp32::pending() ? "ERR: trial boot, wait for confirmation" : "ERR: firmware update busy");
     return false;
   }
 #endif

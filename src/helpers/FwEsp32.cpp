@@ -12,7 +12,8 @@
 #endif
 
 static esp_timer_handle_t deadline;
-static bool trial;
+static bool trial, tracking;
+static uint32_t firstRx, lastRx, lastLoop;
 
 // Arduino 2.0.17 otherwise marks the application valid before setup().
 extern "C" bool verifyRollbackLater() {
@@ -20,13 +21,25 @@ extern "C" bool verifyRollbackLater() {
   if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &state) == ESP_OK &&
       state == ESP_OTA_IMG_PENDING_VERIFY) {
     trial = true;
+    tracking = false;
     esp_timer_create_args_t timer = {};
     timer.callback = [](void *) { esp_restart(); };
     timer.name = "fw-trial";
     if (esp_timer_create(&timer, &deadline) != ESP_OK ||
-        esp_timer_start_once(deadline, 60000000ULL) != ESP_OK) esp_restart();
-#ifdef FW_OTA_TEST_CRASH
-    abort(); // bench only, crash exclusively on a trial boot
+        esp_timer_start_once(deadline, 180000000ULL) != ESP_OK) esp_restart();
+#if FW_OTA_TEST_CRASH
+    // Bench only. Schedule from the trial hook so setup time also counts.
+#if FW_OTA_TEST_CRASH_DELAY_S
+    static_assert(FW_OTA_TEST_CRASH_DELAY_S > 0 && FW_OTA_TEST_CRASH_DELAY_S < 60,
+                  "Test panic must precede trial confirmation");
+    esp_timer_handle_t panicTimer;
+    timer.callback = [](void *) { abort(); };
+    timer.name = "fw-crash";
+    if (esp_timer_create(&timer, &panicTimer) != ESP_OK ||
+        esp_timer_start_once(panicTimer, FW_OTA_TEST_CRASH_DELAY_S * 1000000ULL) != ESP_OK) abort();
+#else
+    abort();
+#endif
 #endif
   }
   return true;
@@ -102,9 +115,18 @@ void begin() {
 
 void tick(bool rx) {
   if (!trial) return;
-  static unsigned long first = millis();
-  static unsigned loops;
-  if (++loops >= 10 && rx && millis() - first >= 5000 && task) {
+  uint32_t now = millis();
+  // A short transmission can leave RX. A stalled loop or a longer
+  // interruption starts a fresh observation window, even on return to RX.
+  if (tracking && (now - lastLoop > 2000 || now - lastRx > 3000)) tracking = false;
+  lastLoop = now;
+  if (!rx || !task) return;
+  lastRx = now;
+  if (!tracking) {
+    firstRx = now;
+    tracking = true;
+  }
+  if (now - firstRx >= 60000) {
     if (esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) esp_restart();
     esp_timer_stop(deadline);
     trial = false;

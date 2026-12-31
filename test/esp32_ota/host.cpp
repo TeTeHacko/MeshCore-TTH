@@ -66,11 +66,25 @@ alignas(4096) static uint8_t original[FwEsp32::SLOT], other[FwEsp32::SLOT];
 static uint8_t package[FwEsp32::CAPACITY + FwEsp32::WINDOW + FwEsp32::BITMAP];
 static int step, cut, selected, corrupt;
 static esp_ota_img_states_t state;
-static void (*timeoutFn)(void *);
+struct Timer {
+  void (*callback)(void *);
+  uint32_t due;
+};
+static Timer timeoutTimer, crashTimer;
+static int panics;
+static void testAbort() { panics++; reboots++; }
 static bool fail() { return ++step == cut; }
-static int esp_timer_create(esp_timer_create_args_t *t, void **) { timeoutFn = t->callback; return 0; }
-static int esp_timer_start_once(void *, uint64_t) { return 0; }
-static void esp_timer_stop(void *) { timeoutFn = nullptr; }
+static int esp_timer_create(esp_timer_create_args_t *t, void **out) {
+  Timer *timer = !strcmp(t->name, "fw-trial") ? &timeoutTimer : &crashTimer;
+  timer->callback = t->callback;
+  *out = timer;
+  return 0;
+}
+static int esp_timer_start_once(void *timer, uint64_t us) {
+  static_cast<Timer *>(timer)->due = now + us / 1000;
+  return 0;
+}
+static void esp_timer_stop(void *timer) { static_cast<Timer *>(timer)->callback = nullptr; }
 static void esp_restart() { reboots++; }
 static esp_partition_t *esp_ota_get_running_partition() { return &oldSlot; }
 static esp_partition_t *esp_ota_get_next_update_partition(const esp_partition_t *) { return &newSlot; }
@@ -120,7 +134,9 @@ static void ulTaskNotifyTake(int, int) {}
 static void vTaskDelay(int) {}
 static void xTaskNotifyGive(void *);
 static int esp_image_verify(int, const esp_partition_t *, esp_image_metadata_t *);
+#define abort() testAbort()
 #include "FwEsp32.cpp"
+#undef abort
 static int esp_image_verify(int, const esp_partition_t *, esp_image_metadata_t *m) {
   m->image.hash_appended = true;
   m->image_len = FwEsp32::total;
@@ -168,17 +184,27 @@ int awake() { return FwEsp32::stayAwake(); }
 int steps() { return step; }
 int chosen() { return selected; }
 int matches(const void *data, int n) { return !memcmp(other, data, n); }
+void startTrial() {
+  reboots = panics = 0;
+  state = ESP_OTA_IMG_PENDING_VERIFY;
+  assert(verifyRollbackLater() && timeoutTimer.due == now + 180000);
+  assert(!FwEsp32::wifi() && !FwEsp32::claim());
+}
+int panicCount() { return panics; }
+int sample(uint32_t ms, int rx) {
+  now += ms;
+  for (Timer *timer : {&crashTimer, &timeoutTimer}) {
+    if (timer->callback && int32_t(now - timer->due) >= 0) timer->callback(nullptr);
+  }
+  if (!reboots) FwEsp32::tick(rx);
+  if (reboots && state == ESP_OTA_IMG_PENDING_VERIFY) state = ABORTED;
+  return state;
+}
 int boot(int rx, int crash) {
   assert(selected && state == NEW);
-  state = ESP_OTA_IMG_PENDING_VERIFY;
-  assert(verifyRollbackLater());
-  int before = reboots;
-  for (int i = 0; !crash && i < 12 && before == reboots; i++) {
-    now += 600;
-    FwEsp32::tick(rx);
-  }
-  if (!crash && timeoutFn && before == reboots) timeoutFn(nullptr);
-  if (state == ESP_OTA_IMG_PENDING_VERIFY && (crash || before != reboots)) state = ABORTED;
+  startTrial();
+  if (crash) esp_restart();
+  for (int i = 0; i <= 180 && sample(1000, rx) == ESP_OTA_IMG_PENDING_VERIFY; i++) {}
   return state;
 }
 }
