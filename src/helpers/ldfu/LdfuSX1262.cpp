@@ -14,6 +14,11 @@
 
 extern RADIO_CLASS radio;   // variants/<board>/target.cpp
 
+// The node needs a moment between frames: to read one out, and to receive again
+// after its answer (it answers >= 5 ms after our frame for the same reason). The
+// updater gets this from its TCXO starting before every frame; ours stays on.
+#define FRAME_GAP_MS  8
+
 #ifndef SX126X_DIO3_TCXO_VOLTAGE
   #define SX126X_DIO3_TCXO_VOLTAGE 1.6f
 #endif
@@ -52,7 +57,9 @@ bool SX1262Radio::enter(uint32_t freq_hz, int8_t power_dbm) {
 #ifdef SX126X_RXEN
   radio.setRfSwitchPins(SX126X_RXEN, RADIOLIB_NC);
 #endif
-  if (!good) return false;
+  // The TCXO stays on for the session: the node answers within a few
+  // milliseconds, too soon for a receiver that starts from STDBY_RC.
+  if (!good || !ok(radio.setStandbyXOSC(true))) return false;
 
   radio.setPacketReceivedAction(onDio1);
   s_irq = false;
@@ -60,30 +67,55 @@ bool SX1262Radio::enter(uint32_t freq_hz, int8_t power_dbm) {
 }
 
 void SX1262Radio::leave() {
+  radio.setStandbyXOSC(false);   // kept by the driver object, not only the chip
   radio.standby();
   radio.clearPacketReceivedAction();
   s_irq = false;
 }
 
 bool SX1262Radio::send(const uint8_t* frame, size_t len) {
+  while (millis() - _quiet_at < FRAME_GAP_MS) yield();
   radio.standby();
   s_irq = false;
+  _sent = false;
   board.onBeforeTransmit();
-  if (ok(radio.startTransmit((uint8_t*)frame, len))) return true;
-  sendAbort();
-  return false;
+  if (!ok(radio.startTransmit((uint8_t*)frame, len))) {
+    sendAbort();
+    return false;
+  }
+  // All frames but plain DATA are answered at once: wait here (< 45 ms on air)
+  // and turn round, instead of leaving that to the next pass of loop().
+  if (frame[0] != T_DATA) {
+    uint32_t t0 = millis();
+    while (!s_irq && millis() - t0 < 100) yield();
+    if (s_irq) {
+      listen();
+      _sent = true;
+    }
+  }
+  return true;
 }
 
-bool SX1262Radio::sendDone() {
-  if (!s_irq) return false;
+void SX1262Radio::listen() {
+  _quiet_at = millis();
   s_irq = false;
   radio.finishTransmit();
   board.onAfterTransmit();
   radio.startReceive();
+}
+
+bool SX1262Radio::sendDone() {
+  if (_sent) {
+    _sent = false;
+    return true;
+  }
+  if (!s_irq) return false;
+  listen();
   return true;
 }
 
 void SX1262Radio::sendAbort() {
+  _sent = false;
   radio.standby();
   board.onAfterTransmit();
   s_irq = false;
@@ -93,6 +125,7 @@ void SX1262Radio::sendAbort() {
 int SX1262Radio::receive(uint8_t* buf, size_t cap, int8_t* rssi) {
   if (!s_irq) return 0;
   s_irq = false;
+  _quiet_at = millis();
   size_t len = radio.getPacketLength();
   int16_t st = RADIOLIB_ERR_UNKNOWN;
   if (len > 0 && len <= cap) st = radio.readData(buf, len);

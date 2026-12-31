@@ -24,7 +24,7 @@
 #define LDFU_RESULT_NOT_SECURE  4
 #define LDFU_RESULT_OFFSET      5   // DATA ahead of `have`: send again from there
 
-#define LDFU_STATUS_LEN  43
+#define LDFU_STATUS_LEN  47
 
 class LdfuCompanion {
 public:

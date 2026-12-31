@@ -90,6 +90,8 @@ class Status(NamedTuple):
     data_frames: int
     airtime_ms: int
     elapsed_ms: int
+    acks: int
+    timeouts: int
 
     @property
     def over(self) -> bool:
@@ -104,7 +106,7 @@ class Status(NamedTuple):
         return text
 
 
-_STATUS = struct.Struct("<6BIIHHbbHIBIIII")
+_STATUS = struct.Struct("<6BIIHHbbHIBIIIIHH")
 
 
 def parse_status(frame: bytes) -> Status | None:
@@ -320,7 +322,7 @@ async def transfer(link, image: Image, target: int, freq_hz: int, token: bytes,
         raise RuntimeError(f"BEGIN: {_name(RESULTS, st.result)}")
     feed = Feeder(len(image.data), chunk=link.data_max)
     t0 = heard = polled = fed = time.monotonic()
-    state, shown = -1, -1
+    state, shown = -1, t0
     asked_cancel = False
     while True:
         for offset, n in feed.next_frames():
@@ -334,12 +336,10 @@ async def transfer(link, image: Image, target: int, freq_hz: int, token: bytes,
             if st.have > feed.have or (not st.push and st.sub == SUB_DATA):
                 fed = now
             feed.on_status(st)
-            if st.state != state:
-                state = st.state
-                say(f"[{now - t0:6.1f} s] {st.describe()}  rssi {st.rssi}/{st.rrssi} dBm, chunk {st.base}/{st.total}")
-            elif st.total and st.base * 10 // st.total != shown:
-                shown = st.base * 10 // st.total
-                say(f"[{now - t0:6.1f} s] chunk {st.base}/{st.total}  rssi {st.rssi}/{st.rrssi} dBm")
+            if st.state != state or now - shown >= 10:   # progress every 10 s, also a slow one
+                state, shown = st.state, now
+                say(f"[{now - t0:6.1f} s] {st.describe()}  chunk {st.base}/{st.total}, "
+                    f"{st.timeouts} of {st.acks + st.timeouts} answers missed, rssi {st.rssi}/{st.rrssi} dBm")
             if st.over:
                 return st
             action = hook(st) if hook else None
@@ -376,6 +376,7 @@ def summary(st: Status, size: int, seconds: float) -> str:
         f"  {size} B in {seconds:.1f} s (companion: {st.elapsed_ms / 1000:.1f} s)\n"
         f"  data frames {st.data_frames} for {st.total} chunks, all frames {st.tx_frames}, "
         f"own air time {st.airtime_ms / 1000:.1f} s\n"
+        f"  answers heard {st.acks}, waits that ran out {st.timeouts}\n"
         f"  node: board {st.board}, bootloader {st.bl_version >> 16}.{(st.bl_version >> 8) & 255}."
         f"{st.bl_version & 255}, rssi {st.rssi}/{st.rrssi} dBm"
     )

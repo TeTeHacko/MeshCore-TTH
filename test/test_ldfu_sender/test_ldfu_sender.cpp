@@ -51,6 +51,8 @@ public:
   int erases = 0, finishes = 0, aborts = 0;
   uint32_t ready_at = 0, last_rx = 0, next_beacon = 0;
   bool silent = false;          // powered off
+  bool deaf_after_data = false;
+  uint32_t deaf_until = 0;
   bool lose_finish_ack = false;
   std::function<void(uint8_t, const uint8_t*, size_t, std::deque<Bytes>&)> spy;
 
@@ -110,6 +112,7 @@ public:
 
   void receive(const Bytes& f, uint32_t now, std::deque<Bytes>& air) {
     if (silent || state == GONE || f.size() < HDR_LEN || rd32(&f[2]) != NODE_ID) return;
+    if (now < deaf_until) return;
     if (state == ERASING) {
       if (now < ready_at) return;   // deaf while erasing
       state = ACTIVE;
@@ -169,6 +172,7 @@ public:
           if (got[base + 1 + i]) bitmap |= 1u << i;
       }
       if (type == T_DATA_ACKREQ) ack(air, ST_OK, seq);
+      else if (deaf_after_data) deaf_until = now + 2000;
     } else if (type == T_POLL) {
       ack(air, ST_OK, seq);
     } else if (type == T_FINISH) {
@@ -295,6 +299,17 @@ TEST(LdfuSender, SendsAWholeImage) {
   EXPECT_EQ(pr.board, 4);
   EXPECT_EQ(pr.base, pr.total);
   EXPECT_EQ(b.air.node.erases, 1);
+}
+
+// As measured on the board: after a DATA frame it does not answer, the node
+// hears nothing for a while. The default window must not run into that.
+TEST(LdfuSender, NodeDeafAfterUnansweredData) {
+  Bench b(30000);
+  b.air.node.deaf_after_data = true;
+  ASSERT_TRUE(b.begin());
+  b.run(120000);
+  EXPECT_EQ(b.sender.state(), DONE) << (int)b.sender.reason();
+  EXPECT_EQ(b.sender.progress(b.air.now).data_frames, (30000 + 239) / 240u);
 }
 
 TEST(LdfuSender, ImageNotAMultipleOfTheChunk) {

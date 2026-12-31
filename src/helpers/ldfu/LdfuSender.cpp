@@ -45,6 +45,7 @@ bool Sender::begin(Radio* radio, const Params& p, uint32_t now) {
   _beacon_flags = 0;
   _tx_frames = _data_frames = 0;
   _tx_air_us = 0;
+  _acks = _timeouts = 0;
   return true;
 }
 
@@ -293,6 +294,7 @@ void Sender::signStart() {
 }
 
 void Sender::onAck(const Ack& a) {
+  _acks++;
   _rssi = a.rssi;
   _rrssi = a.rssi_remote;
   _last_ack = _now;
@@ -395,6 +397,7 @@ void Sender::takeBase(uint16_t base, uint32_t bitmap) {
 
 void Sender::onTimeout() {
   _tries++;
+  _timeouts++;
   if (_state == START) {
     if (_tries < START_TRIES || !elapsed(_start_t0, START_PATIENCE_MS)) {
       request(T_START, START_WAIT_MS);
@@ -517,6 +520,8 @@ Progress Sender::progress(uint32_t now) const {
   p.data_frames = _data_frames;
   p.tx_airtime_ms = (uint32_t)(_tx_air_us / 1000);
   p.elapsed_ms = (_state == IDLE) ? 0 : (active() ? now : _end) - _t0;
+  p.acks = _acks;
+  p.timeouts = _timeouts;
   return p;
 }
 

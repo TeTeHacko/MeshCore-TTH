@@ -42,6 +42,24 @@ flash and 12 KB of RAM (11.5 KB of it the image buffer, `LDFU_BUF_CHUNKS`).
   with the stored settings. No setting is written; after a reset the node
   starts with them anyway.
 
+## On the air
+
+What differs from the updater, measured with a XIAO nRF52840 + Wio-SX1262
+sender and bootloader 1.1.0:
+
+- **Every chunk asks for an ACK** (window of 1, `-D LDFU_WINDOW=n` changes it).
+  With windows of 4 or 16 the node took the first chunk of a window and then
+  heard nothing for seconds, not even a POLL, whatever the gap between frames
+  (8-100 ms). The same node takes the updater's windows of 16; why is not known.
+- The TCXO stays on during a session and a frame that is answered is waited for
+  inside `send()`, so the receiver is on when the node answers (5 ms later).
+  Without this the companion missed most answers.
+- At least 8 ms between frames: the node needs it to receive again after its ACK.
+
+A 456 KB image takes about 150 s (the updater: 123-162 s), about 80 s of it the
+companion's own air time and 12 s the node's: at 10 % duty cycle that is a few
+transfers per hour.
+
 ## Before the transfer
 
 Put the target into radio DFU with `start ldfu ota [MHz] [token]` (console or
@@ -81,7 +99,7 @@ without BLE, USB), as for the other sensitive commands.
 The image is the application `.bin` of the DFU package (`adafruit-nrfutil`
 `.zip`), the init packet its `.dat`.
 
-## Status frame (43 bytes)
+## Status frame (47 bytes)
 
 Reply: first byte `0x70`, second the subcommand. Push: first byte `0xB0`,
 second 0; sent on each change of state and after each window.
@@ -100,6 +118,7 @@ second 0; sent on each change of state and after each window.
 | 27 | 4+4 | frames sent, data frames sent |
 | 35 | 4 | own air time, ms (computed) |
 | 39 | 4 | session time, ms |
+| 43 | 2+2 | answers heard from the node, waits for one that ran out |
 
 ## Flow control
 
@@ -120,7 +139,7 @@ The host sends DATA from `have`, never beyond `limit`, and takes `have` and
 | what | node afterwards |
 |---|---|
 | done | runs the new image, settings kept |
-| CANCEL | session aborted: application erased, waits in radio DFU for a new START |
+| CANCEL | session aborted: application erased, waits in radio DFU for a new START (which erases again). Should the ABORT not reach the node, it behaves as for a host that left |
 | the host sends no data for 15 s (or nothing at all for 60 s), or the companion resets | keeps what it has, offers to resume after 60 s; a new BEGIN with the same image continues |
 | wrong token | unchanged, back to its application after 10 minutes |
 

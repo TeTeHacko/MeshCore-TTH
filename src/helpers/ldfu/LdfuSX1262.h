@@ -25,6 +25,11 @@ public:
   int channelRssi() override;
   uint32_t random(uint32_t min, uint32_t max) override;
   void hmac(const uint8_t key[TOKEN_LEN], const uint8_t* msg, size_t len, uint8_t out[MAC_LEN]) override;
+
+private:
+  void listen();          // a frame is on air: finish it and receive
+  bool _sent = false;     // already done inside send()
+  uint32_t _quiet_at = 0; // end of the last frame on air, either way
 };
 
 }  // namespace ldfu

@@ -36,6 +36,8 @@ void LdfuCompanion::writeStatus(uint8_t code, uint8_t sub, uint8_t result, uint8
   wr32(&out[31], p.data_frames);
   wr32(&out[35], p.tx_airtime_ms);
   wr32(&out[39], p.elapsed_ms);
+  wr16(&out[43], p.acks);
+  wr16(&out[45], p.timeouts);
 }
 
 void LdfuCompanion::reply(BaseSerialInterface& serial, uint8_t sub, uint8_t result) {

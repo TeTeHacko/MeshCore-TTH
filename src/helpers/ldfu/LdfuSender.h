@@ -22,7 +22,14 @@ namespace ldfu {
 
 constexpr uint32_t DEFAULT_FREQ_HZ = 869525000u;
 constexpr size_t CHUNK_LEN = 240;
-constexpr size_t WINDOW = 16;       // chunks per window (the repeater buffers 32)
+// Chunks per window; all but the last one of a window go unanswered. The node
+// buffers 32 and the updater sends 16, but measured with a XIAO companion and
+// bootloader 1.1.0 the node heard nothing more for seconds after a DATA frame it
+// did not answer, so by default every chunk asks for an ACK.
+#ifndef LDFU_WINDOW
+  #define LDFU_WINDOW 1
+#endif
+constexpr size_t WINDOW = LDFU_WINDOW;
 constexpr size_t WINDOW_MAX = 32;
 constexpr size_t HDR_LEN = 8;
 constexpr size_t MAX_FRAME = 255;
@@ -107,6 +114,7 @@ struct Progress {
   uint32_t bl_version;
   uint8_t beacon_flags;
   uint32_t tx_frames, data_frames, tx_airtime_ms, elapsed_ms;
+  uint16_t acks, timeouts;      // answers heard, waits for one that ran out
 };
 
 class Sender {
@@ -215,6 +223,7 @@ private:
   uint32_t _bl_version = 0;
   uint8_t _beacon_flags = 0;
   uint32_t _tx_frames = 0, _data_frames = 0;
+  uint16_t _acks = 0, _timeouts = 0;
   uint64_t _tx_air_us = 0;
 
   uint8_t _buf[BUF_LEN];   // ring, addressed by image offset % BUF_LEN
