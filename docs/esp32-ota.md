@@ -52,8 +52,8 @@ during verification and apply, and for 30 seconds after transfer activity.
 An abandoned session can then sleep while retaining staging. The task verifies the ESP image and
 the SHA256 read back from flash. Only `fw apply` selects the app, after
 the normal power gate (minimum of five samples at least 3800 mV, or USB
-CDC connected). `Serial` is true only while a host has the CDC port open, a
-USB charger or power bank does not count. D0 is an external divider: confirm
+CDC connected). `Serial` needs a USB host that reads the CDC port, a charger
+or power bank never sets it. D0 is an external divider: confirm
 that it really measures half VBAT before relying on the gate. An unwired D0
 floats and can read as anything, high enough to pass too.
 
@@ -142,80 +142,142 @@ code. The host harness uses OpenSSL 3 (Apache-2.0) for SHA256 and Ed25519.
 
 ## Bench procedure (planned, no hardware results)
 
+The order is by risk: each step can sink the design, so **stop at the first
+failure**. Steps 1-3 use the repeater, which has a console and packet
+counters. BLE comes only after flashing, writing and rollback hold up.
+
 Use a dedicated board with a working SX1262 and an antenna in RF isolation.
-Keep all nodes off the live mesh. Use a clean test checkout. Set PORT to its
-exact /dev/serial/by-id/ path matched by serial number, MAC to the paired
-peer. Save the original image, identity and preferences before provisioning.
-Use Python 3.12+, cryptography, detools, pyserial and bleak. For the existing
-CLI tools install the tth.meshcore collection as in [ota.md](ota.md#tools).
+The OTA environments carry the normal radio defaults and repeat on: keep
+every node off the live mesh, and right after the first boot send
+`set repeat off`, `set advert.interval 0` and
+`set flood.advert.interval 0`. Set PORT to the board's exact
+/dev/serial/by-id/ path matched by serial number, MAC to the paired peer.
+Save the original image, identity and preferences before provisioning. Use
+Python 3.12+, cryptography, detools, pyserial and bleak, and for the CLI tools
+the tth.meshcore collection as in [ota.md](ota.md#tools).
 
-1. Run `python test/esp32_ota/run.py` with g++ and OpenSSL headers.
-   Expect both formats and all simulated fault points to pass. Use
-   `python test/esp32_ota/run.py A.bin B.bin` for two real application images.
-2. In a fresh checkout without a local override, prepare a disposable key
-   and build the initial app. Keep the key outside the checkout. The first
-   upload must include the partition table, otadata and bootloader.
+**Any reset during a trial boot rolls back.** That includes esptool, the reset
+button and a power cut.
+
+### 0. On the host
+
+Run `python test/esp32_ota/run.py` with g++ and OpenSSL headers. Expect both
+formats and all simulated fault points to pass. Then, in a fresh checkout
+without a local override, prepare a disposable key kept outside the checkout:
+
+```sh
+work=$(mktemp -d)
+key="$work/test.key"
+pub=$(python tools/ota_pack.py keygen --key "$key")
+(set -C && printf '[ota]\npubkey = %s\n' "$pub" > platformio.local.ini) || exit 1
+env=Xiao_S3_repeater_ota
+epoch=$(git log -1 --format=%ct)
+esptool="$HOME/.platformio/penv/bin/python $HOME/.platformio/packages/tool-esptoolpy/esptool.py"
+```
+
+### 1. Bootloader and PSRAM after a clean flash
+
+```sh
+SOURCE_DATE_EPOCH=$epoch pio run -e "$env" -t upload --upload-port "$PORT"
+cp ".pio/build/$env/firmware.bin" "$work/A.bin"
+$esptool --chip esp32s3 --port "$PORT" read_flash 0x0 0x3b00 "$work/boot.bin"
+sha256sum "$work/boot.bin" ".pio/build/$env/bootloader.bin"
+```
+
+Both hashes must equal the pinned one above. This compares what is really in
+flash, not the file. Then on the console `fw bl` must answer
+`> dual slot, rollback` and `fw status` must show `free 2097120 B`, which
+means the PSRAM block was reserved. `free 0 B` with a matching bootloader
+points at PSRAM or the partition slots.
+
+Repeat both checks after the merged path, written the way the web flasher
+does it (no flash overrides; this erases NVS including BLE bonds):
+
+```sh
+SOURCE_DATE_EPOCH=$epoch pio run -e "$env" -t mergebin
+$esptool --chip esp32s3 --port "$PORT" write_flash 0x0 ".pio/build/$env/firmware-merged.bin"
+$esptool --chip esp32s3 --port "$PORT" read_flash 0x0 0x3b00 "$work/boot-merged.bin"
+sha256sum "$work/boot-merged.bin"
+```
+
+### 2. Writing the slot while the radio runs
+
+```sh
+SOURCE_DATE_EPOCH=$((epoch+60)) pio run -e "$env"
+cp ".pio/build/$env/firmware.bin" "$work/B.bin"
+python tools/ota_pack.py pack "$env" --key "$key" --out "$work/B.full"
+```
+
+Have a second bench node send a numbered series of packets, one every few
+seconds, first with the board idle, then across the whole transfer and
+`fw verify`: `python tools/ota_push.py "$PORT" "$work/B.full"`. Compare the
+received count (`stats-packets`) with the idle run. Expect `ready`, A still
+running, no reset (uptime keeps counting) and the console answering
+throughout. Record the duration and the longest gap. Send `fw abort`. Then
+repeat and cut all power during verify: A must boot, `fw status` idle.
+
+### 3. Trial boot and rollback
+
+1. `python tools/ota_push.py "$PORT" "$work/B.full" --apply`. Within the first
+   minute `fw status` answers `> trial boot, ...` and `fw begin 512` is
+   refused. After 60 s `fw status` is idle and `fw base` equals
+   `sha256sum "$work/B.bin"`. Power cycle: still B.
+2. Build a crashing image for each delay:
 
    ```sh
-   work=$(mktemp -d)
-   key="$work/test.key"
-   pub=$(python tools/ota_pack.py keygen --key "$key")
-   (set -C && printf '[ota]\npubkey = %s\n' "$pub" > platformio.local.ini) || exit 1
-   env=Xiao_S3_companion_ota
-   epoch=$(git log -1 --format=%ct)
-   SOURCE_DATE_EPOCH=$epoch pio run -e "$env" -t upload --upload-port "$PORT"
-   cp ".pio/build/$env/firmware.bin" "$work/A.bin"
-   sha256sum "$work/A.bin" ".pio/build/$env/bootloader.bin"
-   python tools/ota_companion.py --port "$PORT"
-   python tools/ota_companion.py --ble "$MAC"
+   for d in 0 10 45; do
+     SOURCE_DATE_EPOCH=$((epoch+120)) PLATFORMIO_BUILD_FLAGS="-DFW_OTA_TEST_CRASH=1 -DFW_OTA_TEST_CRASH_DELAY_S=$d" pio run -e "$env"
+     python tools/ota_pack.py pack "$env" --key "$key" --out "$work/crash$d.full"
+   done
+   python tools/ota_push.py "$PORT" "$work/crash0.full" --apply
    ```
 
-   Expect identical target, epoch and base over both links. Check the
-   bootloader hash above. A non-paired peer must be denied or asked to pair.
-3. Build B for the same target and a newer epoch. Keep the board on A.
+   Expect a panic that many seconds after the trial boot, a reset and B again
+   (`fw base`). Repeat with crash10 and crash45: all three must end on B. Never
+   install a crash image over USB.
+3. Build a normal C with epoch+180 and pack C.full. Apply it and press reset
+   within 60 s: B. Apply again and cut power after APPLY, once before and once
+   after the reboot: always a complete B or a fresh trial of C, never a dead
+   board.
 
-   ```sh
-   SOURCE_DATE_EPOCH=$((epoch+60)) pio run -e "$env"
-   cp ".pio/build/$env/firmware.bin" "$work/B.bin"
-   python tools/ota_pack.py pack "$env" --key "$key" --out "$work/B.full"
-   python tools/ota_pack.py diff "$env" --key "$key" --base "$work/A.bin" --out "$work/B.delta"
-   python tools/ota_companion.py --port "$PORT" "$work/B.full"
-   ```
+The 180 s deadline without a working receiver cannot be provoked without
+breaking the radio; only the host test covers it.
 
-   Interrupt the client during DATA without removing power, then rerun the
-   same command. Expect a nonzero offset and eventual verified B while
-   INFO still identifies A. Use `python tools/ota_companion.py --port "$PORT" --cancel`.
-   Expect idle and A after a reset.
-4. Run `python tools/ota_companion.py --ble "$MAC" "$work/B.delta" --apply`.
-   Reconnect after 10 s and again after a power cycle. INFO should match
-   `sha256sum "$work/B.bin"`. Repeating the same delta must fail the base
-   check. Repeat on USB using the next build and B as the base.
-5. On B build a deliberately crashing trial and apply it.
+### 4. Companion over USB
 
-   ```sh
-   SOURCE_DATE_EPOCH=$((epoch+120)) PLATFORMIO_BUILD_FLAGS=-DFW_OTA_TEST_CRASH=1 pio run -e "$env"
-   python tools/ota_pack.py pack "$env" --key "$key" --out "$work/crash.full"
-   python tools/ota_companion.py --port "$PORT" "$work/crash.full" --apply
-   ```
+Set `env=Xiao_S3_companion_ota`, build A and upload it over USB as in step 1,
+then build B and B.full as in step 2 and a delta:
+`python tools/ota_pack.py diff "$env" --key "$key" --base "$work/A.bin" --out "$work/B.delta"`.
+`python tools/ota_companion.py --port "$PORT"` must show capacity 2097120 and
+caps 0x1f.
 
-   Expect a panic before confirmation, another reset and B again on both
-   links. Never install this test image as the initial USB image.
-6. Build a normal C with epoch+180 and pack C.full as in step 3. Run
-   `python tools/ota_companion.py --port "$PORT" "$work/C.full"`. Cut all
-   power during VERIFY (state 5), restore it and query INFO. Expect B,
-   idle and unchanged contacts. Repeat at several points, then complete
-   C normally. Cut power after APPLY and before confirmation as a separate
-   test. Expect a complete B or a fresh trial of C depending on timing.
-7. For each console role redo steps 2 and 3 with its environment. Compare
-   `fw ver`, `fw status`, `fw base` and `fw bl` to A. Run
-   `python tools/ota_push.py "$PORT" "$work/B.full"`, check ready and A,
-   then `fw abort`. In isolation with an authorized admin and known direct
-   route run `python tools/ota_mesh_push.py "$COMPANION" "$NODE" "$work/B.delta" --apply`.
-   Expect B and normal RX after reboot. Verify remote refusal of
-   `fw begin 57345`, older packages and `fw apply force`. Check that
-   `start ota` still starts the Wi-Fi service when idle. Reboot to exit.
-8. With a calibrated low battery input, USB disconnected and a paired
-   BLE client, expect APPLY error 14 and unchanged boot choice. During
-   VERIFY measure loop latency and compare reception of known bench
-   packets and watchdog resets with idle. Record heap/PSRAM headroom,
-   transfer duration and BLE reconnect behavior before removing the marker.
+1. Interrupt `python tools/ota_companion.py --port "$PORT" "$work/B.full"`
+   during DATA without removing power and rerun it. A nonzero offset proves
+   that reopening the port did not reset the board. Expect verified B while
+   INFO still says A. `--cancel` returns to idle.
+2. Run it again with `--apply`, then without a package: it reports the trial
+   boot and waits for the confirmation. INFO then shows the SHA256 of B.
+3. Battery-free: powered from a plain charger and driven over BLE (step 5),
+   APPLY gives error 14 if D0 reads low, and
+   `--apply --confirm-external-power` goes through.
+
+### 5. BLE
+
+`python tools/ota_companion.py --ble "$MAC"` shows the same target, epoch and
+base as USB. A non-paired peer must be denied or asked to pair. Apply a
+delta over BLE, reconnect during the trial (state 7) and after it, and again
+after a power cycle. Repeating the same delta must fail the base check. With a
+calibrated low battery input and no USB host APPLY must give error 14 and
+leave the boot choice alone. Then do step 4.3. Record MTU, transfer duration,
+reconnect behavior and heap/PSRAM headroom.
+
+### 6. Other roles and the mesh path
+
+For the room server and sensor redo steps 1-2 and one apply. Compare
+`fw ver`, `fw status`, `fw base` and `fw bl`. On the repeater, in isolation
+with an authorized admin and a known direct route, run
+`python tools/ota_mesh_push.py "$COMPANION" "$NODE" "$work/B.delta" --apply`.
+Expect B and normal RX after reboot. Verify remote refusal of
+`fw begin 57345`, older packages and `fw apply force`. Check that `start ota`
+still starts the Wi-Fi service when idle. Reboot to exit. Remove the
+HW-UNVERIFIED marker only after all of the above.
