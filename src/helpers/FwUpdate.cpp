@@ -5,14 +5,22 @@
 #include "FwUpdate.h"
 #include "FwPatch.h"
 #include "FwSettings.h"
+#ifdef FW_ROLLBACK
+#include "FwRollback.h"
+#include "FwTrial.h"
+#endif
 
-#if defined(NRF52_PLATFORM)
+#if defined(NRF52_PLATFORM) || defined(ESP32_PLATFORM)
 
 #include <SHA256.h>
 #include <Identity.h>
+#ifdef NRF52_PLATFORM
 #include <flash/flash_nrf5x.h>
 #include <nrf.h>
 #include <nrf_sdm.h>
+#include "LdfuHandover.h"
+#include "NRF52Board.h"
+#endif
 
 #ifndef FW_OTA_PUBKEY
 #error "FW_OTA_PUBKEY (64 hex chars) must be defined for FwUpdate"
@@ -21,6 +29,7 @@
 #error "FW_OTA_TARGET (the env name) must be defined, tools/build_version.py does it"
 #endif
 
+#ifdef NRF52_PLATFORM
 // Roles with a console (repeater, room server, sensor) never mount ExtraFS, so
 // the whole space up to the page journal (boards/*.ld) below InternalFS is free.
 // The companion would need 0xD2000.
@@ -30,8 +39,21 @@
 
 #define APP_START   0x27000 // S140 7.x, all our nRF52840 boards
 #define PATCH_LO    (FW_OTA_STAGE_END - FW_OTA_PATCH_AREA) // delta packages live here
-#define PAGE        4096u
 #define BL_SETTINGS 0xFF000u // sdk11 bootloader_settings_t, nRF52840
+#ifdef FW_ROLLBACK
+// one page: the rollback record, the LDFU token record, the LDFU request slots
+static_assert(FWR_SETTINGS == BL_SETTINGS && FWR_RECORD_OFF + sizeof(fwr_record) <= Ldfu::RECORD_OFFSET &&
+                  BL_SETTINGS + Ldfu::RECORD_OFFSET + sizeof(Ldfu::Record) <= Ldfu::REQUEST_ADDR &&
+                  Ldfu::REQUEST_ADDR + Ldfu::REQUEST_SLOTS * Ldfu::REQUEST_SLOT <= BL_SETTINGS + 4096u,
+              "records in the bootloader settings page overlap");
+#endif
+#else
+#ifdef FW_ROLLBACK
+#error "FW_ROLLBACK is for nRF52840 (FwTrial.h): an ESP32 with FW_OTA always has a rollback"
+#endif
+#define APP_START ((uintptr_t)FwEsp32::base)
+#endif
+#define PAGE        4096u
 #define RING_BITS   15
 #define RING_SIZE   (1u << RING_BITS)
 #define RING_MASK   (RING_SIZE - 1)
@@ -77,11 +99,17 @@ static_assert(offsetof(Manifest, target) == 80 && offsetof(Manifest, version) ==
 // library call (memset, memcpy) may be emitted -- `fw verify` runs the very same
 // code, and tools/ota_check_ramfunc.sh checks the disassembly for calls out.
 
+#ifdef NRF52_PLATFORM
 #define RAMFUNC \
   __attribute__((section(".data.ramfunc"), noinline, long_call, optimize("no-tree-loop-distribute-patterns")))
 // GCC moves a never-written static table to .rodata, i.e. flash, even when it
 // is not const (seen: lbase..clorder at 0x7b9fc). Pin the tables to RAM.
 #define RAMDATA __attribute__((section(".data.ramtab")))
+
+#else
+#define RAMFUNC
+#define RAMDATA
+#endif
 
 typedef int (*FlushFn)(void *ctx, const uint8_t *data, uint32_t off, uint32_t len, uint32_t in_used);
 
@@ -309,6 +337,7 @@ RAMFUNC static int inf_run(Inflate *s) {
   return 0;
 }
 
+#ifdef NRF52_PLATFORM
 // --- the copy, RAM only ---------------------------------------------------------
 
 struct CopyCtx {
@@ -348,6 +377,10 @@ RAMFUNC static void nvmc_write(uint32_t addr, const uint8_t *src, uint32_t len) 
 
 RAMFUNC static void wdt_feed() {
   if (NRF_WDT->RUNSTATUS) NRF_WDT->RR[0] = WDT_RR_RR_Reload;
+#ifdef FW_ROLLBACK
+  // still running since the last confirmed trial; there is no `fw apply` in a trial
+  NRF_WDT->RR[FWR_WDT_CHANNEL] = WDT_RR_RR_Reload;
+#endif
 }
 
 RAMFUNC static int copy_flush(void *vctx, const uint8_t *data, uint32_t off, uint32_t len, uint32_t in_used) {
@@ -416,6 +449,8 @@ static bool deltaInRam() {
   return (uintptr_t)&fwp_run >= 0x20000000u;
 }
 
+#endif
+
 // --- helpers --------------------------------------------------------------------
 
 static uint16_t crc16_update(uint16_t crc, const uint8_t *p, uint32_t len) {
@@ -474,6 +509,7 @@ static int b64decode(const char *in, uint8_t *out, int max) {
   return n;
 }
 
+#ifdef NRF52_PLATFORM
 static uint32_t imageEnd() {
   uint32_t data_len = (uint32_t)&__data_end__ - (uint32_t)&__data_start__;
   return (uint32_t)&__etext + data_len;
@@ -500,6 +536,71 @@ static int verify_flush(void *vctx, const uint8_t *data, uint32_t off, uint32_t 
   return 0;
 }
 
+#else
+static uintptr_t imageEnd() { return APP_START + FwEsp32::size; }
+
+// Arguments stay immutable until the worker publishes completion. No mesh
+// or transport objects are accessed from the flash task.
+static struct {
+  const Manifest *manifest;
+  bool companion;
+  uint8_t id[8];
+  const char *error;
+} espJob;
+
+static int espFlush(void *, const uint8_t *data, uint32_t, uint32_t n, uint32_t) {
+  FwEsp32::append(nullptr, data, n);
+  return 0;
+}
+
+static void hashBlock(SHA256 &hash, const uint8_t *data, uint32_t len) {
+  while (len) {
+    uint32_t n = min(len, 65536u);
+    hash.update(data, n);
+    data += n;
+    len -= n;
+    delay(1); // CPU0 idle task feeds the watchdog
+  }
+}
+
+static const char *writeEspImage() {
+  const Manifest *m = espJob.manifest;
+  const uint8_t *blob = FwEsp32::stage + FW_OTA_MANIFEST_SIZE;
+  uint8_t h[32];
+  SHA256 hash;
+  if (espJob.companion) {
+    hashBlock(hash, FwEsp32::stage, FW_OTA_MANIFEST_SIZE + m->comp_size);
+    hash.finalize(h, 32);
+    if (memcmp(h, espJob.id, 8)) return "package hash";
+    hash.reset();
+  }
+  hashBlock(hash, blob, m->comp_size);
+  hash.finalize(h, 32);
+  if (memcmp(h, m->comp_sha, 32)) return "blob hash";
+  FwEsp32::startImage(m->raw_size);
+  if (m->format == 2) {
+    fwp_job j = {};
+    j.mem_base = APP_START;
+    j.mem_size = FwEsp32::SLOT;
+    j.from_size = FwEsp32::size;
+    j.patch = blob;
+    j.patch_size = m->comp_size;
+    j.dry = 1;
+    j.sink = FwEsp32::append;
+    if (fwp_run(&j) || j.to_size != m->raw_size) return "delta";
+  } else {
+    Inflate s = {};
+    s.in = blob;
+    s.inlen = m->comp_size;
+    s.ring = FwEsp32::ring;
+    s.outmax = m->raw_size;
+    s.flush = espFlush;
+    if (inf_run(&s) || s.outcnt != m->raw_size) return "inflate";
+  }
+  return FwEsp32::finishImage(m->raw_sha) ? nullptr : "image hash or flash";
+}
+#endif
+
 // --- commands -------------------------------------------------------------------
 
 uint32_t FwUpdate::received() const {
@@ -512,6 +613,9 @@ uint32_t FwUpdate::received() const {
 // One chunk from either transport. Offsets on unit boundaries, lengths whole
 // units except at the end of the package. Rewriting a chunk is harmless.
 const char *FwUpdate::writeAt(uint32_t off, const uint8_t *buf, int len) {
+#ifdef ESP32_PLATFORM
+  if (_writing) return "busy";
+#endif
   if (_state == FAILED) return _err;
   if (_state != RECEIVING) return "not receiving";
   // never `off + len > _total`: off comes from the sender, 0xFFFFFFE0 + 32 wraps to
@@ -523,6 +627,13 @@ const char *FwUpdate::writeAt(uint32_t off, const uint8_t *buf, int len) {
   bool all = true;
   for (uint32_t u = u0; u < u1; u++)
     if (!haveUnit(u)) all = false;
+#ifdef ESP32_PLATFORM
+    else {
+      uint32_t start = u * FW_OTA_UNIT;
+      uint32_t n = min((uint32_t)FW_OTA_UNIT, _total - start);
+      if (memcmp(FwEsp32::stage + start, buf + (start - off), n)) return "conflicting chunk";
+    }
+#endif
   if (off < FW_OTA_MANIFEST_SIZE) {
     _mani_off = off;
     uint32_t n = (uint32_t)len;
@@ -530,7 +641,11 @@ const char *FwUpdate::writeAt(uint32_t off, const uint8_t *buf, int len) {
     memcpy(&_mani[off], buf, n);
   }
   if (!all) {
+#ifdef ESP32_PLATFORM
+    memcpy(FwEsp32::stage + off, buf, len);
+#else
     flash_nrf5x_write(_stage + off, buf, len);
+#endif
     for (uint32_t u = u0; u < u1; u++)
       _have[u >> 3] |= (1 << (u & 7));
   }
@@ -546,6 +661,10 @@ const char *FwUpdate::writeAt(uint32_t off, const uint8_t *buf, int len) {
 }
 
 int FwUpdate::handleBinary(const uint8_t *req, int len, uint8_t *reply, int reply_max) {
+#ifdef ESP32_PLATFORM
+  FwEsp32::activity();
+  if (_writing && len >= 2 && req[1] == 'w') return 0;
+#endif
   if (len >= 11 && req[1] == 'w') {
     // the payload arrives padded to the AES block: trust the length byte, not len
     uint16_t sid;
@@ -626,9 +745,13 @@ uint16_t FwUpdate::battMinMv() {
 
 const uint8_t *FwUpdate::baseSha() {
   if (!_base_known) {
+#ifdef ESP32_PLATFORM
+    memcpy(_base_sha, FwEsp32::sha, 32);
+#else
     SHA256 sha;
     sha.update((const uint8_t *)APP_START, imageEnd() - APP_START);
     sha.finalize(_base_sha, 32);
+#endif
     _base_known = true;
   }
   return _base_sha;
@@ -676,7 +799,14 @@ bool FwUpdate::checkManifest() {
     strcpy(_err, "full image not over the mesh (USB or BLE)");
     return false;
   }
+#ifdef ESP32_PLATFORM
+  if (!m->raw_size || m->raw_size > FwEsp32::SLOT) {
+    strcpy(_err, "image too big");
+    return false;
+  }
+#endif
   if (m->format == 2) {
+#ifdef NRF52_PLATFORM
     if (!deltaInRam()) {
       strcpy(_err, "no delta support in this build");
       return false;
@@ -685,6 +815,7 @@ bool FwUpdate::checkManifest() {
       strcpy(_err, "delta too big for the patch area");
       return false;
     }
+#endif
     if (memcmp(m->base_sha, baseSha(), 32) != 0) {
       const uint8_t *b = baseSha();
       sprintf(_err, "wrong base image (pkg %02x%02x%02x%02x, node %02x%02x%02x%02x)", m->base_sha[0],
@@ -704,8 +835,24 @@ void FwUpdate::cmdStatus(char *reply) {
   {
     const uint8_t *b = baseSha();
     sprintf(reply, "> idle, batt %umV (min %u), free %lu B, base %lu %02x%02x%02x%02x%s", mv, FW_OTA_MIN_MV,
+#ifdef ESP32_PLATFORM
+            (unsigned long)(FwEsp32::available() ? FwEsp32::CAPACITY : 0),
+            (unsigned long)FwEsp32::size, b[0], b[1], b[2], b[3], FwEsp32::available() ? ", delta" : "");
+#else
             (unsigned long)(FW_OTA_STAGE_END - ((imageEnd() + PAGE - 1) & ~(PAGE - 1))),
             (unsigned long)(imageEnd() - APP_START), b[0], b[1], b[2], b[3], deltaInRam() ? ", delta" : "");
+#endif
+#ifdef FW_ROLLBACK
+    // At most 156 characters: a console reply has 160 bytes, the `xx|` prefix takes three.
+    const int cap = 157;
+    int n = strlen(reply);
+    const char *why = FwTrial::unavailable();
+    n += snprintf(reply + n, cap - n, why ? ", no rollback: %s" : ", rollback", why);
+    if (FwTrial::rolledBack())
+      snprintf(reply + n, cap - n, ", took back %s: %s", FwTrial::rolledBackVersion(), FwTrial::rolledBackReason());
+    else if (FwTrial::backupWasBad())
+      snprintf(reply + n, cap - n, ", unconfirmed, backup was bad: %s", FwTrial::rolledBackReason());
+#endif
   }
     break;
   case RECEIVING:
@@ -717,12 +864,23 @@ void FwUpdate::cmdStatus(char *reply) {
             (unsigned long)n, mv, _flash_diff ? ", flash!" : "", _w_bin, _w_drop, _w_bad, _w_txt);
     break;
   case READY:
+#ifdef FW_ROLLBACK
+    if (FwTrial::backupPercent(imageEnd() - APP_START) >= 0) {
+      sprintf(reply, "> backing up the running image, %d %%", FwTrial::backupPercent(imageEnd() - APP_START));
+      break;
+    }
+#endif
     if (_apply_err[0]) {
       sprintf(reply, "> ready %s%s, apply refused: %s", _version, _format == 2 ? " (delta)" : "", _apply_err);
       break;
     }
+#ifdef ESP32_PLATFORM
+    sprintf(reply, "> ready %s%s, %lu B, batt %umV", _version,
+            _format == 2 ? " (delta)" : "", (unsigned long)_raw_size, mv);
+#else
     sprintf(reply, "> ready %s%s, %lu B, crc %04X, batt %umV [b%u d%u x%u t%u]", _version,
             _format == 2 ? " (delta)" : "", (unsigned long)_raw_size, _crc, mv, _w_bin, _w_drop, _w_bad, _w_txt);
+#endif
     break;
   case FAILED:
     sprintf(reply, "> failed: %s%s [b%u d%u x%u t%u last %c@%lu sid %u]", _err, _flash_diff ? " flash!" : "",
@@ -740,6 +898,17 @@ void FwUpdate::cmdBegin(uint32_t sender_timestamp, const char *arg, char *reply)
             (unsigned)FW_OTA_PATCH_AREA);
     return;
   }
+#ifdef ESP32_PLATFORM
+  if (total <= FW_OTA_MANIFEST_SIZE || total > FwEsp32::CAPACITY || !FwEsp32::claim()) {
+    strcpy(reply, "ERR: package size, PSRAM, bootloader or OTA busy");
+    return;
+  }
+  uint32_t stage = 0; // the ESP32 stage is in PSRAM
+  _have = FwEsp32::ring + FwEsp32::WINDOW;
+  memset(_have, 0, FwEsp32::BITMAP);
+  _err[0] = 0;
+  _haveBytes = 0;
+#else
   // small = delta: top of the free flash, out of reach of the in-place shift;
   // big = full image: right above the running one, as before
   uint32_t stage = total <= FW_OTA_PATCH_AREA ? PATCH_LO : (imageEnd() + PAGE - 1) & ~(PAGE - 1);
@@ -752,11 +921,17 @@ void FwUpdate::cmdBegin(uint32_t sender_timestamp, const char *arg, char *reply)
             (unsigned long)(stage < FW_OTA_STAGE_END ? FW_OTA_STAGE_END - stage : 0));
     return;
   }
+#ifdef FW_ROLLBACK
+  FwTrial::backupStop();
+#endif
+#endif
   _stage = stage;
   _total = total;
   _remote = sender_timestamp != 0;
   _older = false;
+#ifdef NRF52_PLATFORM
   memset(_have, 0, sizeof(_have));
+#endif
   _state = RECEIVING;
   _manifest_ok = false;
   _format = 0;
@@ -836,6 +1011,28 @@ void FwUpdate::cmdVerify(char *reply) {
 }
 
 void FwUpdate::doVerify() {
+#ifdef ESP32_PLATFORM
+  const Manifest *m = (const Manifest *)_mani;
+  if (!_writing) {
+    if (!checkManifest()) {
+      _state = FAILED;
+      return;
+    }
+    espJob.manifest = m;
+    espJob.companion = _companion;
+    memcpy(espJob.id, _id, 8);
+    _writing = true;
+    FwEsp32::submit([] { espJob.error = writeEspImage(); });
+    return;
+  }
+  if (!FwEsp32::finished()) return;
+  _writing = false;
+  if (espJob.error) {
+    strcpy(_err, espJob.error);
+    _state = FAILED;
+    return;
+  }
+#else
   flash_nrf5x_flush();
 
   _state = FAILED;
@@ -926,19 +1123,30 @@ void FwUpdate::doVerify() {
       goto fail;
     }
   }
+#endif
   _raw_size = m->raw_size;
   memcpy(_version, m->version, sizeof(m->version)); // may fill all 28 bytes, no NUL
   _version[sizeof(m->version)] = 0;
   _state = READY;
   return;
+#ifdef NRF52_PLATFORM
 fail:
   _state = FAILED;
+#endif
 }
 
 void FwUpdate::cmdBootloader(char *reply) {
+#ifdef ESP32_PLATFORM
+  strcpy(reply, FwEsp32::available() ? "> dual slot, rollback" : "> OTA unavailable");
+#else
   const volatile uint16_t *s16 = (const volatile uint16_t *)BL_SETTINGS;
   const volatile uint32_t *s32 = (const volatile uint32_t *)BL_SETTINGS;
-  sprintf(reply, "> bank0=%04X crc=%04X bank1=%04X size=%lu", s16[0], s16[1], s16[2], (unsigned long)s32[2]);
+  int n = sprintf(reply, "> bank0=%04X crc=%04X bank1=%04X size=%lu", s16[0], s16[1], s16[2], (unsigned long)s32[2]);
+  // LDFU bootloader: tells a client that `fw apply <16 hex>` takes its token.
+  // Older firmware ignores the argument, so a client must not guess.
+  char bl[32];
+  if (_board.getBootloaderVersion(bl, sizeof(bl)) && Ldfu::isLdfuBootloader(bl)) strcpy(reply + n, " ldfu-token");
+#endif
 }
 
 void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply) {
@@ -957,6 +1165,12 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
     strcpy(reply, "ERR: not newer than this image: fw apply downgrade (local only)");
     return;
   }
+#ifdef ESP32_PLATFORM
+  if (sender_timestamp && _format != 2) {
+    strcpy(reply, "ERR: over the mesh only a delta");
+    return;
+  }
+#else
   uint16_t bank0 = *(const volatile uint16_t *)BL_SETTINGS;
   if (bank0 != 0x0001 && bank0 != 0xFFFF) {
     sprintf(reply, "ERR: unknown bootloader settings (bank0=%04X)", bank0);
@@ -968,6 +1182,15 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
     strcpy(reply, "ERR: image crc is 0000 (disables the bootloader check), rebuild");
     return;
   }
+#ifdef FW_ROLLBACK
+  // Nothing applies an image a second time on its own, neither here nor an updater
+  // that repeats itself: only an explicit `retry`.
+  if (FwTrial::rolledBack(((const Manifest *)_mani)->raw_sha) && !strstr(arg, "retry")) {
+    sprintf(reply, "ERR: this image was taken back (%s): fw apply retry", FwTrial::rolledBackReason());
+    return;
+  }
+#endif
+#endif
   // One quick read for the reply; loop() repeats the gate with the slow min of 5
   // reads right before the rewrite (500 ms of delay() has no place in the packet path).
   uint16_t mv = _board.getBattMilliVolts();
@@ -976,44 +1199,134 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
     sprintf(reply, "ERR: %s%s", why, mv < 2000 ? ", fw apply force (local)" : "");
     return;
   }
+#ifdef ESP32_PLATFORM
+  _sampleMin = 0xffff;
+  _samples = 0;
+#else
+  // LDFU bootloader: a cut copy ends in its radio DFU, which takes any updater unless
+  // the settings page holds a token record. loop() writes one with the new settings.
+  // The admin's own token survives a lost reply, a random one is only in this reply.
+  char bl[32];
+  _ldfu_record = _board.getBootloaderVersion(bl, sizeof(bl)) && Ldfu::isLdfuBootloader(bl);
+  if (_ldfu_record) {
+    bool own;
+    if (!Ldfu::parseApplyArgs(arg, _ldfu_token, &own)) {
+      strcpy(reply, "ERR: bad token (16 hex digits, not all zero)");
+      return;
+    }
+    if (!own) {
+      do {
+        ldfu_random(_ldfu_token, sizeof(_ldfu_token));
+      } while (!Ldfu::tokenUsable(_ldfu_token));
+    }
+  }
+#endif
   _apply_force = force;
   _apply_err[0] = 0;
   _apply_at = millis() + 2000; // let the reply go out first
   if (_apply_at == 0) _apply_at = 1;
-  sprintf(reply, "OK applying %s in 2 s (batt %umV%s), back in ~20 s", _version, mv,
+#ifdef ESP32_PLATFORM
+  sprintf(reply, "OK applying %s in 2 s (batt %umV%s), trial 60-180 s", _version, mv,
           _board.isExternalPowered() ? ", USB" : "");
+#else
+#ifdef FW_ROLLBACK
+  FwTrial::backupStop(); // a second `fw apply` starts it over
+  int n = sprintf(reply,
+                  FwTrial::unavailable()
+                      ? "OK applying %s in 2 s (batt %umV%s), back in ~20 s"
+                      : "OK backup, then applying %s (batt %umV%s), back in ~2 min, trial 60-180 s",
+                  _version, mv,
+#else
+  int n = sprintf(reply, "OK applying %s in 2 s (batt %umV%s), back in ~20 s", _version, mv,
+#endif
+                  _board.isExternalPowered() ? ", USB" : "");
+  if (_ldfu_record) {
+    const uint8_t *t = _ldfu_token;
+    sprintf(reply + n, ", LDFU token %02X%02X%02X%02X%02X%02X%02X%02X", t[0], t[1], t[2], t[3], t[4], t[5],
+            t[6], t[7]);
+  }
+#endif
 }
 
 void FwUpdate::loop() {
+#ifdef ESP32_PLATFORM
+  if (_job != JOB_NONE || _apply_at) FwEsp32::activity();
+#endif
   // sha256 of ~400 kB takes a few hundred ms: once here, right after boot, so
   // `fw status` (the first command of every transfer) never runs it in a handler
   if (!_base_known) baseSha();
+#ifdef FW_ROLLBACK
+  FwTrial::unavailable(); // the same for the look at the flash chip
+#endif
   if (_job == JOB_MANIFEST) {
     _job = JOB_NONE;
+#ifdef NRF52_PLATFORM
     flash_nrf5x_flush();
     if (memcmp((const void *)_stage, _mani, FW_OTA_MANIFEST_SIZE) != 0) _flash_diff = true;
+#endif
     if (checkManifest()) {
       _manifest_ok = true;
     } else {
       _state = FAILED;
     }
   } else if (_job == JOB_VERIFY) {
+#ifdef ESP32_PLATFORM
+    doVerify();
+    if (!_writing) _job = JOB_NONE;
+#else
     _job = JOB_NONE;
     if (!_manifest_ok && !checkManifest()) {
       _state = FAILED;
     } else {
       doVerify();
     }
+#endif
   }
   if (_apply_at == 0 || (long)(millis() - _apply_at) < 0) return;
+#ifdef ESP32_PLATFORM
+  // Space samples across loop iterations. Even the final battery gate
+  // must leave the mesh task responsive while the first app still runs.
+  _sampleMin = min(_sampleMin, _board.getBattMilliVolts());
+  if (++_samples < 5) {
+    _apply_at = millis() + 100;
+    if (!_apply_at) _apply_at = 1;
+    return;
+  }
+  _apply_at = 0;
+  if (_state != READY) return;
+  const char *why = battGate(_sampleMin, _apply_force);
+#else
+#ifdef FW_ROLLBACK
+  // A step per pass, the mesh goes on meanwhile. Announced and then failed: refuse, the
+  // next `fw apply` goes without a rollback and says so.
+  if (_state == READY && !FwTrial::unavailable()) {
+    int done = FwTrial::backup(imageEnd() - APP_START, baseSha());
+    if (done == 0) return;
+    if (done < 0) {
+      _apply_at = 0;
+      strcpy(_apply_err, "backup failed");
+      return;
+    }
+  }
+  const bool rollback = !FwTrial::unavailable();
+#endif
   _apply_at = 0;
   if (_state != READY) return;
   const char *why = battGate(battMinMv(), _apply_force);
+#endif
   if (why) {
     strncpy(_apply_err, why, sizeof(_apply_err) - 1); // `fw status` shows it
     return;
   }
 
+#ifdef ESP32_PLATFORM
+  if (!FwEsp32::select()) {
+    strcpy(_err, "boot selection");
+    _state = FAILED;
+    return;
+  }
+  _board.reboot();
+#else
   uint32_t *settings = (uint32_t *)malloc(PAGE);
   uint8_t *ring = _format == 2 ? (uint8_t *)1 : (uint8_t *)malloc(RING_SIZE); // delta needs no ring
   static Inflate s;
@@ -1032,6 +1345,18 @@ void FwUpdate::loop() {
   s16[1] = _crc;           // bank_0_crc
   s16[2] = 0x00FF;         // bank_1 = BANK_INVALID_APP
   settings[2] = _raw_size; // bank_0_size
+  if (_ldfu_record) {
+    Ldfu::Record rec;
+    Ldfu::fillRecord(rec, _ldfu_token);
+    memcpy((uint8_t *)settings + Ldfu::RECORD_OFFSET, &rec, sizeof(rec));
+  }
+#ifdef FW_ROLLBACK
+  memset((uint8_t *)settings + FWR_RECORD_OFF, 0xFF, sizeof(fwr_record)); // the previous one
+  if (rollback)
+    fwr_fill((uint8_t *)settings, imageEnd() - APP_START,
+             crc16_update(0xFFFF, (const uint8_t *)APP_START, imageEnd() - APP_START), baseSha(),
+             ((const Manifest *)_mani)->raw_sha, _version);
+#endif
 
   static fwp_job j;
   if (_format == 2) {
@@ -1064,6 +1389,7 @@ void FwUpdate::loop() {
   __disable_irq();
   if (_format == 2) patch_and_reset(&j, settings);
   copy_and_reset(&s, &c);
+#endif
 }
 
 bool FwUpdate::handleCommand(uint32_t sender_timestamp, const char *command, char *reply) {
@@ -1071,6 +1397,31 @@ bool FwUpdate::handleCommand(uint32_t sender_timestamp, const char *command, cha
   const char *arg = command[2] ? &command[3] : "";
   while (*arg == ' ')
     arg++;
+#ifdef ESP32_PLATFORM
+  FwEsp32::activity();
+  if (FwEsp32::pending() && strcmp(arg, "ver") && strcmp(arg, "base")) {
+    strcpy(reply, !*arg || !strcmp(arg, "status") || !strcmp(arg, "bl")
+                  ? "> trial boot, waiting for 60 s of RX"
+                  : "ERR: trial boot, wait for confirmation");
+    return true;
+  }
+  if (!FwEsp32::base && !strcmp(arg, "base")) {
+    strcpy(reply, "ERR: OTA unavailable");
+    return true;
+  }
+  if ((_writing || _apply_at) && strcmp(arg, "status") && *arg && strncmp(arg, "bin ", 4)) {
+    strcpy(reply, "ERR: busy");
+    return true;
+  }
+#endif
+#ifdef FW_ROLLBACK
+  if (FwTrial::pending() && strcmp(arg, "ver") && strcmp(arg, "base")) { // texts as on the ESP32
+    strcpy(reply, !*arg || !strcmp(arg, "status") || !strcmp(arg, "bl")
+                      ? "> trial boot, waiting for 60 s of RX"
+                      : "ERR: trial boot, wait for confirmation");
+    return true;
+  }
+#endif
   if (strncmp(arg, "w ", 2) == 0)
     cmdWrite(sender_timestamp, arg + 2, reply);
   else if (strcmp(arg, "status") == 0 || !*arg)
@@ -1087,9 +1438,15 @@ bool FwUpdate::handleCommand(uint32_t sender_timestamp, const char *command, cha
       a++;
     cmdApply(sender_timestamp, a, reply);
   } else if (strcmp(arg, "abort") == 0) {
+#ifdef ESP32_PLATFORM
+    FwEsp32::release();
+#endif
     _state = IDLE;
     _job = JOB_NONE; // a queued verify would turn IDLE back into READY
     _apply_at = 0;
+#ifdef FW_ROLLBACK
+    FwTrial::backupStop();
+#endif
     strcpy(reply, "OK");
   } else if (strcmp(arg, "bl") == 0)
     cmdBootloader(reply);

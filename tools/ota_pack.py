@@ -34,6 +34,7 @@ The private key never goes into the repo. Default: ~/.config/meshcore-ota/test.k
 (secret OTA_SIGNING_KEY, OpenSSH format); its public half is the default
 [ota] pubkey in platformio.ini, so release images take only CI-signed packages.
 --elf packs a given ELF instead of .pio/build/<env>/firmware.elf.
+For ESP32-S3 keep the matching .bin beside the .elf (esptool app only).
 
 Target and build epoch come from the ELF (the image's MCFW-TAGS string, also
 printed by `fw ver` on the node), never from the command line: only an image
@@ -77,6 +78,8 @@ APP_START = 0x27000
 # must match FwUpdate: FW_OTA_STAGE_END - FW_OTA_PATCH_AREA, and FwPatch.cpp
 PATCH_LO = 0xEB000 - 0xE000
 PATCH_AREA = 0xE000
+ESP_SLOT = 0x330000
+ESP_PACKAGE = 0x1FFFE0
 MANIFEST = 256
 PAGE = 4096
 HS_WINDOW, HS_LOOKAHEAD = 11, 10
@@ -162,17 +165,41 @@ def elf_tags(elf: Path) -> tuple[str, int]:
     return m.group(1).decode(), int(m.group(2))
 
 
+def esp_image(raw: bytes) -> bool:
+    # ESP32-S3, hash_appended. Never infer the architecture of an ELF from
+    # the spelling of an environment, which can be overridden locally.
+    return raw[:1] == b"\xe9" and raw[12:14] == b"\x09\x00" and raw[23:24] == b"\x01"
+
+
+def check_esp_image(raw: bytes) -> None:
+    if (not esp_image(raw) or len(raw) > ESP_SLOT or len(raw) < 208
+            or hashlib.sha256(raw[:-32]).digest() != raw[-32:]):
+        sys.exit("expected a complete ESP32-S3 application .bin with esptool digest")
+
+
 def env_image(
     env: str, dirty_ok: bool, elf_path: str | None = None
 ) -> tuple[bytes, str]:
     elf = Path(elf_path) if elf_path else REPO / ".pio/build" / env / "firmware.elf"
     if not elf.exists():
         sys.exit(f"{elf} missing, build first: pio run -e {env}")
-    raw = subprocess.run(
-        [str(OBJCOPY), "-O", "binary", str(elf), "/dev/stdout"],
-        check=True,
-        capture_output=True,
-    ).stdout
+    with elf.open("rb") as f:
+        xtensa = f.read(20)[18:20] == b"\x5e\x00"  # EM_XTENSA
+    if xtensa:
+        binary = elf.with_suffix(".bin")
+        if not binary.exists():
+            sys.exit(f"{binary} missing, build the matching esptool application")
+        raw = binary.read_bytes()
+        check_esp_image(raw)
+        # esp_app_desc_t.app_elf_sha256 (24 B header + 8 B segment + 144 B).
+        if raw[176:208] != hashlib.sha256(elf.read_bytes()).digest():
+            sys.exit(f"{binary}: does not match {elf}")
+    else:
+        raw = subprocess.run(
+            [str(OBJCOPY), "-O", "binary", str(elf), "/dev/stdout"],
+            check=True,
+            capture_output=True,
+        ).stdout
     version = elf_version(elf)
     if version.endswith("+") and not dirty_ok:
         sys.exit(
@@ -244,6 +271,8 @@ def cmd_pack(args: argparse.Namespace) -> None:
     archive(img.raw, args.env, img.version)
     co = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
     comp = co.compress(img.raw) + co.flush()
+    if esp_image(img.raw) and MANIFEST + len(comp) > ESP_PACKAGE:
+        sys.exit("package exceeds ESP32 staging space")
     out = Path(args.out or f"{img.target}.mcfw")
     out.write_bytes(
         manifest(1, img, comp, bytes(32), None if args.unsigned else args.key) + comp
@@ -259,7 +288,7 @@ def make_delta(base: bytes, raw: bytes) -> bytes:
 
     import detools  # type: ignore[import-untyped]
 
-    mem = PATCH_LO - APP_START
+    mem = ESP_SLOT if esp_image(raw) else PATCH_LO - APP_START
     patch = io.BytesIO()
     detools.create_patch(
         io.BytesIO(base),
@@ -286,7 +315,9 @@ def cmd_diff(args: argparse.Namespace) -> None:
     raw, version = img.raw, img.version
     archive(raw, args.env, version)
     base = find_base(args.base)
-    if APP_START + len(raw) > PATCH_LO or APP_START + len(base) > PATCH_LO:
+    if esp_image(raw):
+        check_esp_image(base)
+    elif APP_START + len(raw) > PATCH_LO or APP_START + len(base) > PATCH_LO:
         sys.exit("image reaches into the patch area")
     patch = make_delta(base, raw)
     if MANIFEST + len(patch) > PATCH_AREA:

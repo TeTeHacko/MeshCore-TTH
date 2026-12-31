@@ -226,6 +226,7 @@ The bootloader keeps feeding it while it waits for a DFU image.
 | `get radio.reboots` | reboots done by the watchdogs, survives power loss |
 | `get boot` | reset reason and the hardfault record (also printed at boot) |
 | `dfu [uf2\|serial\|ota]` | *local only*, nRF52: reboot into the bootloader -- UF2 drive (default), CDC port for `adafruit-nrfutil`, or BLE DFU |
+| `start ldfu ota [MHz] [token]` | nRF52 with an [LDFU](https://github.com/mesh-cz/LDFU) bootloader: restart into radio DFU (GFSK, outside the mesh) and wait for an LDFU updater. Admin, also over the mesh. See [cli_commands.md](cli_commands.md). With that bootloader `start ota` answers `ERR: LDFU bootloader, use: start ldfu ota` and `dfu ota` is a plain reboot. It does not rescue a crashing but valid image: [limits](cli_commands.md). On `-ota` images `fw apply` leaves a token for an interrupted rewrite: [ota.md](ota.md) |
 | `fw <subcommand>` | `-ota` images only: admin-pushed firmware update, see [ota.md](ota.md) |
 
 ## Number arguments of `set` (all, and the companion's serial CLI)
@@ -402,7 +403,10 @@ The ones that change what a node does; set in `platformio.ini` /
 | `DISABLE_PACKET_LOG` | observer variants | `log start` answers `Err - no packet log in this build: rxlog, pktlog, stats-hourly` and the repeater writes no `/packet_log`. Upstream's text log adds ~100 B per frame heard or sent to InternalFS (28 kB on nRF52): a mast with ~1,100 frames an hour fills it in about a quarter of an hour, and then prefs no longer save. `log` still prints and `log erase` still removes a file left from an older build |
 | `BOT_CHANNEL_PSK`, `BOT_COMMANDS` | unset | channel bot |
 | `RADIO_DIAG`, `PIN_DIAG`, `LORA_POLL_IRQ` | unset | radio diagnostics, DIO1-less operation |
-| `FW_OTA` | `-ota` images | admin-pushed firmware update |
+| `FW_OTA` | nRF52 `-ota` and XIAO S3 `_ota` images | signed firmware updates, [ESP32 details](esp32-ota.md) |
+| `FW_OTA_TEST_CRASH` | undefined | ESP32 bench only, panic on a pending trial to test rollback |
+| `FW_ROLLBACK` | unset (bench builds `*_rollback` only) | nRF52840, on top of `FW_OTA`: the previous image comes back when the new one does not confirm itself; needs a bootloader built with `APP_ROLLBACK`. See [nrf52-rollback.md](nrf52-rollback.md) |
+| `WITH_LDFU_SENDER` | unset (in no environment) | companion with an SX1262: sends a firmware image to a node in LDFU radio DFU, command `0x70`. ~12 kB of RAM, 7 kB of flash. See [ldfu-companion.md](ldfu-companion.md) |
 | `PATH_HASH_MODE_DEFAULT` | `1` (2 B per hop) | path hash width for a node without prefs |
 | `ACL_TS_MAX_AHEAD` | `86400` (s) | a client timestamp further ahead of the node's clock is not stored as the replay floor |
 | `ACL_TS_LAZY_SECS` | `86400` (s) | an admin's requests that only read (status, telemetry, stats bundle, `get ...`) store the replay floor at most this often; commands and logins store it at once, firmware chunks never. After a power cut the reads since the last write can be replayed once (the node answers the admin again, nothing else); `0` stores every read, ~4 page erases each |

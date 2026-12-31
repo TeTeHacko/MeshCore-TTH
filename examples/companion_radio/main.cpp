@@ -20,6 +20,15 @@ static uint32_t _atoi(const char* sp) {
 // interface manager
 #include <helpers/MultiSerialInterface.h>
 MultiSerialInterface interface_manager;
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+#include <helpers/FwUpdate.h>
+static FwUpdate companion_fw(board);
+void companionUpdate(const uint8_t *frame, size_t len) {
+  uint8_t reply[144];
+  int n = companion_fw.companion(frame, len, reply, interface_manager.firmwareLink());
+  interface_manager.writeReplyFrame(reply, n);
+}
+#endif
 
 // include bluetooth interface
 #if defined(BLE_PIN_CODE)
@@ -363,6 +372,10 @@ static void loopDuringDisplayRefresh() {
 
 void loop() {
   loopCore();
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+  FwEsp32::tick(radio_driver.isInRecvMode());
+  companion_fw.loop();
+#endif
 #ifdef DISPLAY_CLASS
   ui_task.loop();
 #endif

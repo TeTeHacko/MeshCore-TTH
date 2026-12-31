@@ -1,5 +1,8 @@
 #if defined(NRF52_PLATFORM)
 #include "NRF52Board.h"
+#ifdef FW_ROLLBACK
+#include "FwTrial.h"
+#endif
 
 #if !defined(NO_RETAINED_CLOCK)
 // CUSTOM (TeTeHacko): the wall-clock record VolatileRTCClock carries across a warm
@@ -53,6 +56,8 @@ extern "C" {
 #include <nrf_soc.h>
 #include <nrf_wdt.h>
 
+#include "LdfuHandover.h"
+
 #ifdef USE_CC310_HW_CRYPTO
 #include <Adafruit_nRFCrypto.h>
 #endif
@@ -94,6 +99,23 @@ static void disconnect_callback(uint16_t conn_handle, uint8_t reason) {
 void NRF52Board::begin() {
   startup_reason = BD_STARTUP_NORMAL;
 
+  // CUSTOM (TeTeHacko): this image runs, so the token record `fw apply` left for a cut
+  // copy (LDFU bootloader) is used up: zero its magic -- no erase, and the SoftDevice is
+  // not up yet. Left in place it would ask a later, unrelated radio DFU for that token.
+  volatile uint32_t* ldfu_record = (volatile uint32_t*)Ldfu::RECORD_ADDR;
+#ifdef FW_ROLLBACK
+  // A trial may still end in a rewrite of the application (the old image comes back), so
+  // the token stays until a start that is not a trial.
+  if (!FwTrial::pending())
+#endif
+  if (*ldfu_record == Ldfu::RECORD_MAGIC) {
+    NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Wen;
+    while (!NRF_NVMC->READY) { }
+    *ldfu_record = 0;
+    while (!NRF_NVMC->READY) { }
+    NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Ren;
+  }
+
   // init watchdog timer
   #if defined(WATCHDOG_TIMER_SECONDS) && WATCHDOG_TIMER_SECONDS > 0
   initWatchdogTimer(WATCHDOG_TIMER_SECONDS);
@@ -131,6 +153,9 @@ void NRF52Board::initWatchdogTimer(uint32_t timeout_seconds) {
 
 void NRF52Board::feedWatchdogTimer() {
   nrf_wdt_reload_request_set(NRF_WDT, NRF_WDT_RR0);
+#ifdef FW_ROLLBACK
+  FwTrial::feed();
+#endif
 }
 
 #ifdef NRF52_POWER_MANAGEMENT
@@ -603,7 +628,136 @@ bool NRF52Board::getBootloaderVersion(char* out, size_t max_len) {
 static SoftwareTimer gdfu_reset_timer;
 static void gdfu_reset_cb(TimerHandle_t) { enterOTADfu(); }
 
+// ---- LDFU bootloader (https://github.com/mesh-cz/LDFU): radio DFU through an LDFU updater ----
+
+static uint32_t ldfu_freq_hz;
+static uint8_t ldfu_token[Ldfu::TOKEN_LEN];
+static bool ldfu_flash_request;
+static SoftwareTimer ldfu_reset_timer;
+
+// Random bytes for the session token: the SoftDevice's RNG while it runs, else the RNG peripheral.
+void ldfu_random(uint8_t* out, size_t len) {
+  uint8_t sd_enabled = 0;
+  sd_softdevice_is_enabled(&sd_enabled);
+  if (sd_enabled) {
+    while (len > 0) {
+      uint8_t avail = 0;
+      sd_rand_application_bytes_available_get(&avail);
+      if (avail == 0) continue;
+      uint8_t n = avail < len ? avail : (uint8_t)len;
+      if (sd_rand_application_vector_get(out, n) == NRF_SUCCESS) {
+        out += n;
+        len -= n;
+      }
+    }
+    return;
+  }
+  NRF_RNG->CONFIG = RNG_CONFIG_DERCEN_Enabled << RNG_CONFIG_DERCEN_Pos;   // bias correction
+  NRF_RNG->EVENTS_VALRDY = 0;
+  NRF_RNG->TASKS_START = 1;
+  while (len-- > 0) {
+    while (NRF_RNG->EVENTS_VALRDY == 0) { }
+    NRF_RNG->EVENTS_VALRDY = 0;
+    *out++ = (uint8_t)NRF_RNG->VALUE;
+  }
+  NRF_RNG->TASKS_STOP = 1;
+}
+
+static void ldfu_nvmc_write_word(uint32_t addr, uint32_t value) {
+  NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Wen << NVMC_CONFIG_WEN_Pos;
+  while (NRF_NVMC->READY == NVMC_READY_READY_Busy) { }
+  *(volatile uint32_t*)addr = value;
+  while (NRF_NVMC->READY == NVMC_READY_READY_Busy) { }
+  NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Ren << NVMC_CONFIG_WEN_Pos;
+}
+
+// The request in the bootloader's settings page: first free slot, magic last, so a torn
+// write is never a request. The page is never erased here; the bootloader frees the slots.
+static void ldfu_write_flash_request() {
+  const int slot = Ldfu::freeRequestSlot((const uint32_t*)Ldfu::REQUEST_ADDR);
+  if (slot < 0) return;   // the RAM block alone
+  Ldfu::Request r;
+  Ldfu::fillRequest(r, ldfu_freq_hz, ldfu_token);
+  uint32_t w[sizeof(r) / 4];
+  memcpy(w, &r, sizeof(r));
+  const uint32_t addr = Ldfu::REQUEST_ADDR + (uint32_t)slot * Ldfu::REQUEST_SLOT;
+  for (size_t i = 1; i < sizeof(r) / 4; i++) ldfu_nvmc_write_word(addr + 4 * i, w[i]);
+  ldfu_nvmc_write_word(addr, w[0]);
+}
+
+// Like enterOTADfu(), but the hand-over block lies in RAM the application uses: it is written
+// only after the SoftDevice is off and the interrupts are masked (the flash request needs the
+// SoftDevice off as well).
+static void ldfu_reset_cb(TimerHandle_t) {
+  uint8_t sd_enabled = 0;
+  sd_softdevice_is_enabled(&sd_enabled);
+  if (sd_enabled) sd_softdevice_disable();
+  __disable_irq();
+  if (ldfu_flash_request) ldfu_write_flash_request();
+  Ldfu::fill(*(Ldfu::Params*)Ldfu::PARAMS_ADDR, ldfu_freq_hz, ldfu_token);
+  NRF_POWER->GPREGRET = Ldfu::GPREGRET_RADIO;
+  NVIC_SystemReset();
+  while (true) { }
+}
+
+bool NRF52Board::startLdfuOTA(const char *args, char reply[]) {
+#ifdef FW_ROLLBACK
+  if (FwTrial::pending()) { // as in startOTAUpdate(): the restart would end the trial
+    strcpy(reply, "ERR: trial boot, wait for confirmation");
+    return true;
+  }
+#endif
+  const size_t cap = 80;
+  char bl_ver[32];
+  if (!getBootloaderVersion(bl_ver, sizeof(bl_ver)) || !Ldfu::isLdfuBootloader(bl_ver)) {
+    strcpy(reply, "ERR: bootloader is not LDFU");
+    return true;
+  }
+  uint32_t freq_hz;
+  uint8_t token[Ldfu::TOKEN_LEN];
+  bool own_token;
+  switch (Ldfu::parseArgs(args, &freq_hz, token, &own_token)) {
+    case Ldfu::ARGS_BAD_FREQ:
+      strcpy(reply, "ERR: bad frequency (MHz: 430-440, 863-870, 902-928)");
+      return true;
+    case Ldfu::ARGS_BAD_TOKEN:
+      strcpy(reply, "ERR: bad token (16 hex digits, not all zero)");
+      return true;
+    default:
+      break;
+  }
+  if (!own_token) {
+    do {
+      ldfu_random(token, sizeof(token));
+    } while (!Ldfu::tokenUsable(token));
+  }
+  memcpy(ldfu_token, token, sizeof(token));
+  ldfu_freq_hz = freq_hz;
+  ldfu_flash_request = Ldfu::takesFlashRequest(bl_ver);
+  // Defer the reset so the CLI reply can still go out (as for GDFU below).
+  ldfu_reset_timer.begin(2000, ldfu_reset_cb, NULL, false);
+  ldfu_reset_timer.start();
+  // The id as in the bootloader's beacons (low 32 bits of the BLE MAC); the token goes into
+  // the LDFU updater.
+  Ldfu::formatReply(reply, cap, NRF_FICR->DEVICEADDR[0], freq_hz, ldfu_token);
+  return true;
+}
+
 bool NRF52Board::startOTAUpdate(const char *id, char reply[]) {
+#ifdef FW_ROLLBACK
+  if (FwTrial::pending()) {
+    strcpy(reply, "ERR: trial boot, wait for confirmation");
+    return true; // false would turn the reply into "Error"
+  }
+#endif
+  // LDFU bootloader: its radio DFU needs the session from `start ldfu ota`, and it has no
+  // BLE DFU to hand off to (the BLE DFU service below would never complete).
+  char ldfu_ver[32];
+  if (getBootloaderVersion(ldfu_ver, sizeof(ldfu_ver)) && Ldfu::isLdfuBootloader(ldfu_ver)) {
+    strcpy(reply, "ERR: LDFU bootloader, use: start ldfu ota");
+    return true;
+  }
+
   // GDFU bootloader (https://github.com/jbrazio/gdfu-bootloader) receives firmware over an
   // SX1262 GFSK radio link from a GDFU proxy (https://github.com/jbrazio/gdfu-proxy) instead
   // of BLE. Its image ships a single OTA transport, so there is no BLE DFU to hand off to:

@@ -3,6 +3,8 @@
 // CUSTOM (TeTeHacko): firmware update pushed by an admin, no bootloader change.
 // Design and the reasons behind it: docs/ota.md.
 //
+// ESP32-S3 uses both formats with a PSRAM stage and writes the inactive
+// slot on verify. See docs/esp32-ota.md. On nRF52:
 // Two package formats, one signed 256 B manifest:
 //   1  deflate-compressed full image, staged in the free flash above the running
 //      one, inflated over it by a RAM routine;
@@ -23,14 +25,19 @@
 //   fw w <offset> <base64>     one chunk, offset a multiple of FW_OTA_CHUNK
 //   fw missing                 first missing chunk offsets (for resending)
 //   fw verify                  signature + hashes + dry-run inflate
-//   fw apply [force] [downgrade]  battery gate, then copy and reboot; both
-//                              arguments local only (no downgrade over the mesh)
+//   fw apply [force] [downgrade] [token]  battery gate, then copy and reboot; force
+//                              and downgrade local only (no downgrade over the mesh);
+//                              token: LDFU bootloader only, see cmdApply
+//   fw apply retry             with FW_ROLLBACK: an image that was already taken back
 //   fw ver                     target and build epoch a package for this image needs
 //   fw abort                   forget the staged package
 //   fw bl                      print the bootloader settings page
 
 #include <Arduino.h>
 #include <Mesh.h>
+#if defined(ESP32_PLATFORM) && defined(FW_OTA)
+#include "FwEsp32.h"
+#endif
 
 #ifndef FW_OTA_CHUNK
 #define FW_OTA_CHUNK 96 // base64 = 128 chars, fits the 160 B CLI line
@@ -77,6 +84,9 @@ public:
   // length, 0 = no reply. The caller checks that the sender is an admin.
   int handleBinary(const uint8_t *req, int len, uint8_t *reply, int reply_max);
   void loop();
+#if defined(ESP32_PLATFORM) && defined(FW_OTA)
+  int companion(const uint8_t *frame, size_t len, uint8_t *reply, bool trusted);
+#endif
 
 private:
   enum State : uint8_t { IDLE, RECEIVING, READY, FAILED };
@@ -136,7 +146,22 @@ private:
   char _err[64] = { 0 };
   unsigned long _apply_at = 0;
   bool _apply_force = false;
+#ifndef ESP32_PLATFORM
+  uint8_t _ldfu_token[8] = { 0 }; // LDFU bootloader: token for a cut copy
+  bool _ldfu_record = false;      // ... written with the new settings
+#endif
   char _apply_err[40] = { 0 }; // why loop() refused the queued apply
+#if defined(ESP32_PLATFORM) && defined(FW_OTA)
+  uint8_t *_have = nullptr; // reserved at setup in PSRAM
+  uint16_t _sampleMin;
+  uint8_t _samples;
+  uint8_t _id[8] = {};
+  uint32_t _haveBytes = 0;
+  bool _companion = false, _writing = false;
+  uint8_t reason() const;
+  uint32_t limit() const;
+#else
   static constexpr uint32_t MAX_UNITS = (0xED000 - 0x27000) / FW_OTA_UNIT + 1; // whole stage
   uint8_t _have[(MAX_UNITS + 7) / 8];
+#endif
 };

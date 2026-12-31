@@ -25,6 +25,9 @@ struct PowerMgtConfig {
 };
 #endif
 
+// Random bytes: the SoftDevice's RNG while it runs, else the RNG peripheral.
+void ldfu_random(uint8_t* out, size_t len);
+
 class NRF52Board : public mesh::MainBoard {
 private:
   bool pwrmgt_initialised = false;
@@ -54,6 +57,7 @@ public:
   virtual void powerOff() override;
   virtual bool getBootloaderVersion(char* version, size_t max_len) override;
   virtual bool startOTAUpdate(const char *id, char reply[]) override;
+  virtual bool startLdfuOTA(const char *args, char reply[]) override;
   virtual void sleep(uint32_t secs) override;
   virtual void loop() override;
   bool isExternalPowered() override;

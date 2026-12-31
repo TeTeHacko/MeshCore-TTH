@@ -25,6 +25,11 @@ the meshcore_fw_ota module; tools/ota_collection.py says where it is found.
     --force        apply below the battery gate (`fw apply force`, local
                    console only): a bench board without a cell reads its
                    floating battery pin
+    --token-dir D  LDFU nodes: `fw apply` goes with a token saved here first
+                   (default ~/.local/state/meshcore-ota/ldfu-tokens); the file
+                   goes once the node runs the new image, else the error names
+                   it -- the LDFU updater needs it if the rewrite was cut
+                   (--binary does not check the image and keeps the file)
 
 Bench tests of the MESH protocol without a radio (--binary): the chunks go
 through `fw bin`, which feeds the very handler a binary request over the mesh
@@ -68,6 +73,7 @@ console = importlib.import_module(f"{PKG}.meshcore_console")
 
 MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
 BCHUNK = 96  # binary over USB: base64 of 7 + 96 B fits the 160 B console line
+LDFU_NODE = re.compile(r"\sldfu-token\b")  # `fw bl` of a node that takes `fw apply <token>`
 NO_PACKAGE = 3  # exit code: no package starts from the node's image
 
 
@@ -95,7 +101,8 @@ async def push(args: argparse.Namespace) -> int:
     con = console.BleConsole(args.board) if MAC_RE.match(args.board) else console.SerialConsole(resolve(args.board))
     io = engine.Console(con, log=EchoLog())
     try:
-        out = await engine.update(io, args.package, apply=args.apply, force=args.force)
+        kw = {"token_dir": args.token_dir} if args.token_dir else {}
+        out = await engine.update(io, args.package, apply=args.apply, force=args.force, **kw)
     except (engine.OtaError, console.ConsoleError, ValueError, OSError) as e:
         print(f"FAILED: {e}")
         return 1
@@ -177,6 +184,34 @@ def send_binary(s, data: bytes, drop: float, sid: int, stale: bytes | None = Non
     sys.exit("binary transfer did not converge")
 
 
+def apply_on_bench(s, args: argparse.Namespace, pkg, bootloader: str) -> None:
+    """`fw apply` of the bench harness; an LDFU node gets a saved token, nothing prints it."""
+    line = "fw apply force" if args.force else "fw apply"
+    if not LDFU_NODE.search(bootloader):  # any other node: no token, a collection without its module will do
+        print("apply:", command(s, line, timeout=10))
+        return
+    name = f"{PKG}.meshcore_ldfu_token"
+    try:
+        ldfu = importlib.import_module(name)
+    except ModuleNotFoundError as e:
+        if e.name != name:
+            raise
+        sys.exit(
+            "NOT applied: the node has an LDFU bootloader, its `fw apply` goes with a saved token, and this "
+            "tth.meshcore collection is too old for that (no meshcore_ldfu_token): update it "
+            "(tools/ota_collection.py says which one is used) and run again"
+        )
+    token = ldfu.new_token()
+    record = {"node": args.board, "token": token, "package": pkg.name, "version": pkg.version}
+    record["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    print("LDFU token saved to", ldfu.save(args.token_dir, record), "(delete it once the new image runs)")
+    line = f"{line} {token}"
+    try:
+        print("apply:", ldfu.redact(command(s, line, timeout=10)))
+    except TimeoutError as e:  # it quotes the line and the node's echo of it
+        raise TimeoutError(ldfu.redact(str(e))) from None
+
+
 def bench(args: argparse.Namespace) -> int:
     from board_probe import _open as open_port
 
@@ -186,6 +221,8 @@ def bench(args: argparse.Namespace) -> int:
         time.sleep(0.4)
         st = command(s, "fw status")
         print("status:", st)
+        if "trial boot" in st:
+            sys.exit("node: trial boot, wait for confirmation (up to 180 s) and run again")
         base = ota.parse_status(st)
         if base is None:
             print("no base image in `fw status`: not an -ota build")
@@ -221,9 +258,10 @@ def bench(args: argparse.Namespace) -> int:
         print("verify:", r)
         if "ready" not in r:
             return 1
-        print("bootloader:", command(s, "fw bl"))
+        bootloader = command(s, "fw bl")
+        print("bootloader:", bootloader)
         if args.apply:
-            print("apply:", command(s, "fw apply force" if args.force else "fw apply", timeout=10))
+            apply_on_bench(s, args, pkg, bootloader)
         return 0
     finally:
         s.close()
@@ -235,6 +273,7 @@ def main() -> None:
     ap.add_argument("package")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--token-dir")
     ap.add_argument("--binary", action="store_true")
     ap.add_argument("--drop", type=float, default=0.0)
     ap.add_argument("--prime")

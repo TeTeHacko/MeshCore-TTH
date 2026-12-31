@@ -1,5 +1,9 @@
 # Admin-pushed firmware update (experimental `-ota` images)
 
+The single-bank procedure below describes nRF52. See
+[XIAO ESP32-S3](esp32-ota.md) for experimental dual-slot builds, companion
+updates and rollback.
+
 > [!WARNING]
 > Part of an experimental fork, not meant for regular users: its releases
 > are a rolling release on MeshCore `dev` (see the [README](../README.md)).
@@ -52,7 +56,7 @@ fw begin <bytes> [sid]     start a transfer
 fw w <offset> <base64>     one 96 B chunk (text)
 fw missing                 what is still missing
 fw verify                  queue the full check, poll fw status
-fw apply                   battery gate, then rewrite and reboot
+fw apply [token]           battery gate, then rewrite and reboot (token: LDFU only)
 fw apply downgrade         local console only: an older (or the same) image
 fw abort
 ```
@@ -77,9 +81,24 @@ What the node checks before it touches its own image:
    written **last**: a cut before it leaves the old application, which a 0.11.0
    bootloader starts (older ones wait in DFU).
 
+On an [LDFU](https://github.com/mesh-cz/LDFU) bootloader a cut rewrite ends in
+its radio DFU, and `fw apply` protects it: the reply ends with
+`LDFU token <16 hex>`, and only an LDFU updater with that token may write the
+node. Over the mesh, where a reply can get lost, give your own
+(`fw apply <16 hex>`, not all zero). The new image drops the token at its first
+start.
+`tools/ota_mesh_push.py`, `tools/ota_push.py` and the Ansible module do that on
+their own: `fw bl` of such a node ends with `ldfu-token`, they save a token of
+their own first (`~/.local/state/meshcore-ota/ldfu-tokens/`, `--token-dir`),
+send `fw apply <token>` and delete the file once the node runs the new image.
+That needs a `tth.meshcore` collection with `meshcore_ldfu_token`; without it
+`ota_push.py --binary --apply` stops at such a node before `fw apply`, other
+nodes update as before.
+
 ## When an update goes wrong
 
-No second bank, no automatic rollback. The checks above stop a *corrupt* package,
+No second bank, no automatic rollback (a prototype for the bench:
+[nrf52-rollback.md](nrf52-rollback.md)). The checks above stop a *corrupt* package,
 but firmware that passes them and still boots into a broken state keeps running.
 Two watchdogs catch that. The deaf-receiver one is **off by default** -- turn it
 on for nodes you push to; the TX stall one is on in repeaters:

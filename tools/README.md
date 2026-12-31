@@ -56,14 +56,23 @@ a different board.
 | tool | what |
 |---|---|
 | `ota_pack.py` | `fetch` a signed package of a release and check it; `info`; build and sign your own (`pack`, `diff`) |
-| `ota_push.py` | push a package over the USB console (text, or the mesh protocol via `fw bin`) |
-| `ota_mesh_push.py` | push a delta over the mesh through a companion, as admin (`--side`: on a side channel via `tempradio`) |
+| `ota_companion.py` | [update the connected ESP32 companion](../docs/esp32-ota.md) over USB or paired BLE, resume, cancel, verify or apply |
+| `ota_push.py` | push a package over the USB console (text, or the mesh protocol via `fw bin`); on an LDFU node `fw apply` goes with a token saved to disk first (`--token-dir`) |
+| `ota_mesh_push.py` | push a delta over the mesh through a companion, as admin (`--side`: on a side channel via `tempradio`); LDFU token as in `ota_push.py` |
 | `ota_collection.py` | finds the OTA engine both push tools run: the tth.meshcore Ansible collection's module_utils |
 | `ota_ramlib.py` | PlatformIO script: runs the delta applier from RAM (a build dependency) |
 | `ota_check_ramfunc.sh` | checks that an `-ota` build's RAM code never calls into flash |
 | `ota_allowed_signers` | the release signer (`ssh-keygen -Y verify`) |
 
 How it works: [docs/ota.md](../docs/ota.md).
+
+## LDFU: a companion sends a whole image (experimental)
+
+| tool | what |
+|---|---|
+| `ldfu_send.py` | send a DFU package to a node with an LDFU bootloader through a `WITH_LDFU_SENDER` companion, over USB (`--port`) or BLE (`--ble`); `--status`, `--cancel`. Test: `.tth/tools/test_ldfu_send.py` |
+
+How it works: [docs/ldfu-companion.md](../docs/ldfu-companion.md).
 
 ## Bench and diagnostics
 

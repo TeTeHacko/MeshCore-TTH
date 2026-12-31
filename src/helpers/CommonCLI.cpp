@@ -11,6 +11,7 @@
 #include "bridges/NRF52RadioBridge.h"
 #endif
 #include <CayenneLPP.h>
+#include "LdfuHandover.h"
 
 #ifndef BRIDGE_MAX_BAUD
 #define BRIDGE_MAX_BAUD 115200
@@ -308,6 +309,10 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
       } else {
         strcpy(reply, "ERR: clock cannot go backwards");
       }
+    } else if (const char* ldfu_args = Ldfu::commandArgs(command)) {   // start ldfu ota [MHz] [token]
+      if (!_board->startLdfuOTA(ldfu_args, reply)) {
+        strcpy(reply, "ERR: LDFU is not supported on this board");
+      }
     } else if (memcmp(command, "start ota", 9) == 0) {
 #ifdef WITH_NRF52_WIRELESS_BRIDGE
       _callbacks->setBridgeState(false);  // release RADIO before SoftDevice takes it over
@@ -318,6 +323,11 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
         _callbacks->setBridgeState(_prefs->bridge_enabled);  // no OTA, resume bridging
 #endif
       }
+#ifdef WITH_NRF52_WIRELESS_BRIDGE
+      else if (memcmp(reply, "ERR", 3) == 0) {   // refused without a restart (LDFU bootloader)
+        _callbacks->setBridgeState(_prefs->bridge_enabled);
+      }
+#endif
     } else if (memcmp(command, "clock", 5) == 0) {
       uint32_t now = getRTCClock()->getCurrentTime();
       DateTime dt = DateTime(now);
