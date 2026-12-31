@@ -8,8 +8,9 @@ updates and rollback.
 > Part of an experimental fork, not meant for regular users: its releases
 > are a rolling release on MeshCore `dev` (see the [README](../README.md)).
 
-The `*-ota` and `*-observer-ota` images of this fork's releases can take a new
-firmware from their admin -- over the USB or BLE console, or **over the mesh,
+Every nRF52 repeater, room server and sensor of this fork's releases is an
+`*-ota` or `*-observer-ota` image (no image without it is published since
+31. 12. 2026). These can take a new firmware from their admin -- over the USB or BLE console, or **over the mesh,
 as remote admin CLI**. Nothing changes in the bootloader and there is no second
 bank: the node stores the package in free flash, checks all of it, and only on
 an explicit `fw apply` rewrites itself from a routine running in RAM.
@@ -46,6 +47,19 @@ Check a download:
 `tools/ota_pack.py fetch <image> --base <sha8>` does both and picks the delta
 for the node's image (`--full` for the full package, `--release <tag>` for
 another than the latest).
+
+## From an image without OTA
+
+A node still running `<board>_repeater`, `_repeater-observer`, `_room_server`
+or `_sensor` takes the `-ota` image of its board and role (observer:
+`-observer-ota`) once, the usual way: `.uf2` or `.zip` over USB, `.zip` over
+BLE after `start ota`. Its settings and identity stay: same linker script,
+same InternalFS, same prefs.
+
+What `-ota` adds to the image it replaces: the `fw` commands (admins only, in
+the console and over the mesh), about 24 kB of static RAM (half of it the
+patch routine, which runs from RAM) and about 22 kB of flash. It adds no BLE
+console; that stays a matter of `-observer-ota`.
 
 ## On the node
 
@@ -192,6 +206,7 @@ and pack with `tools/ota_pack.py pack|diff <env> --key your.key`. Target and
 build epoch come from the ELF, never from the command line. Keep every image
 you flash: a delta needs the exact bytes the node runs as its base.
 
-Cost: about 10 kB of RAM on a repeater, the applier code in RAM, a 32 kB
-buffer while a full package is verified or applied. Classic images (without
-`-ota`) have none of it.
+Cost: about 24 kB of static RAM (the applier code in RAM included), 22 kB of
+flash, and a 32 kB buffer while a full package is verified or applied (measured
+31. 12. 2026 on all five nRF52 boards, same commit with and without
+`FW_OTA`).

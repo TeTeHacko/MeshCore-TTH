@@ -111,7 +111,7 @@ Repeater navíc:
 * `blink` (rozbliká LED, i přes mesh – najdete uzel na stožáru), `txpwr`
   (vysílací výkon do restartu, s verdiktem RadioLibu), čítače chyb vysílání
   ve stavové odpovědi.
-* Jen observer varianty (`*-observer`): textová konzole přes BLE vedle USB,
+* Jen observer varianty (`*-observer-ota`): textová konzole přes BLE vedle USB,
   `ble <on|off>` uložené přes reboot (`RPT_BLE_DEFAULT_OFF`: startuje vypnuté),
   vlastní BLE PIN (`ble pin`), uložený vysílací výkon spojení (`blepwr`),
   `bleconn`, neblokující BLE vysílání a parametry spojení, které vydrží i na
@@ -338,7 +338,7 @@ ber jako vyzrazený – u repeateru změň admin heslo všude, kde bylo stejné,
 a vyhoď jeho klíč z ACL; u companionu ber kanály, které na něm byly, jako
 známé.
 
-Varianty observer (`*_repeater-observer-*`) nRF52 repeaterů (XIAO, SenseCAP
+Varianty observer (`*_repeater-observer-ota-*`) nRF52 repeaterů (XIAO, SenseCAP
 Solar, RAK4631, T1000-E, Heltec T114) přidávají buffery `nodes` / `rxlog` /
 `pktlog` a textovou konzoli přes BLE, aby šel repeater číst přes USB nebo BLE
 ([meshcore-repeater-observer](https://git.rfa.cz/tth-pub/meshcore-repeater-observer)).
@@ -365,12 +365,31 @@ Soubory jsou v [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases); tot
 Release se jmenuje podle upstreamové verze a data, např.
 `v1.18.0+tth.20261112` (druhý téhož dne `.2`), a v popisu má změny od
 předchozího releasu. Pro každou desku a roli je jedna sada
-(`<deska>_<role>-<release>`, např. `Xiao_nrf52_repeater-v1.18.0+tth.20261112.zip`):
+(`<deska>_<role>-<release>`, např. `Xiao_nrf52_repeater-ota-v1.18.0+tth.20261112.zip`):
 `.zip` a `.uf2` pro nRF52, `.bin` pro ESP32 (`-merged.bin` je celý obraz pro
 prázdnou desku, obyčejný `.bin` aktualizace), `.uf2` pro RP2040 (Waveshare
 RP2040-LoRa: přetáhnout na disk `RPI-RP2`, deska v BOOTSEL; od 9. 12. 2026;
 13. 12. ověřeno na železe uživatelem: naběhne, INA219 i BMP280 na GP4/GP5 čte). Kontrolní součty jsou
 v `SHA256SUMS`. Releasy do 12. 11. 2026 se jmenovaly `tth-<sha>`.
+
+Co stáhnout (`<deska>`: `Xiao_nrf52`, `SenseCap_Solar`, `RAK_4631`, `t1000e`,
+`Heltec_t114`):
+
+| uzel | soubor | desky |
+|---|---|---|
+| repeater | `<deska>_repeater-ota-…` | všech pět nRF52 |
+| repeater s BLE konzolí pro observer | `<deska>_repeater-observer-ota-…` | všech pět nRF52 |
+| room server | `<deska>_room_server-ota-…` | XIAO, RAK4631 |
+| senzor | `Xiao_nrf52_sensor-ota-…` | XIAO |
+| companion | `<deska>_companion_radio_ble-…` | všech pět nRF52, `Heltec_v3` |
+| Heltec V3 | `Heltec_v3_repeater-…` | ESP32 |
+| Waveshare RP2040-LoRa | `waveshare_rp2040_lora_{repeater,room_server,companion_radio_usb}-…` | RP2040 |
+
+Repeater, room server a senzor na nRF52 se vydávají **jen s aktualizací od
+admina** (`-ota`, popsáno níže).
+Kdo má dnes obraz bez OTA, nahraje jednou přes USB nebo BLE (`start ota`)
+`-ota` obraz své desky a role (observer → `-observer-ota`); nastavení
+i identita uzlu zůstávají.
 
 **nRF52 (XIAO, RAK4631, SenseCAP Solar, T1000-E, T114) přes
 [webový flasher MeshCore](https://flasher.meshcore.io)** – Chrome, Edge nebo
@@ -406,8 +425,9 @@ stole bez antény dej `set repeat off`, dokud není na místě.
 ### Experimentální: aktualizace firmwaru od admina (`*-ota`)
 
 Každý nRF52 build s textovou konzolí (repeater, observer, room server,
-senzor) je v releasu ještě jednou jako **experimentální** `*-ota` /
-`*-observer-ota`. Ten umí přijmout nový firmware od admina příkazy `fw …`:
+senzor) se vydává jako **experimentální** `*-ota` / `*-observer-ota`; obraz
+bez OTA od 31. 12. 2026 nevychází. Umí přijmout nový firmware od admina
+příkazy `fw …`:
 v USB nebo BLE konzoli, nebo **přes mesh jako vzdálené admin CLI**. Bez změny
 bootloaderu a bez druhé banky: uzel si balíček uloží do volné flash,
 zkontroluje ho celý (podpis, hashe, nanečisto provedená delta) a přepíše se
@@ -429,6 +449,8 @@ rádiem a chce token, který `fw apply` vypsal (nebo vlastní: `fw apply <16 hex
   -n meshcore-ota -s SHA256SUMS.sig < SHA256SUMS`. Vlastní build s vlastním
   klíčem: `[ota] pubkey` v `platformio.local.ini`.
 * První `*-ota` obraz se nahraje obyčejně (viz výše), další už jako delta.
+  Nastavení uzlu přitom zůstane: `-ota` má stejné rozložení flash i
+  InternalFS jako obraz bez OTA.
   Nástroje: `tools/ota_push.py` (USB), `tools/ota_mesh_push.py` (přes mesh
   skrz companion; potřebuje pythonovou knihovnu `meshcore`, admin heslo bere
   z `[secrets] admin_pw` v `platformio.local.ini`; s `--side` jde přenos po
@@ -448,7 +470,8 @@ rádiem a chce token, který `fw apply` vypsal (nebo vlastní: `fw apply <16 hex
   (XIAO, USB, mesh, vedlejší kanál) a od 13. 11. 2026 na dvou našich
   stožárech. Proti obrazu, který nabootuje s mrtvým rádiem, jsou watchdogy
   rádia (viz Diagnostika a provoz): pro uzly, kam posíláte OTA, zapněte
-  `set radio.silence`. Stojí ~10 kB RAM navíc.
+  `set radio.silence`. Proti obrazu bez OTA stojí asi 24 kB statické RAM
+  a 22 kB flash.
 
 ### Sestavení
 
@@ -575,7 +598,7 @@ The repeater also has:
 * `blink` (flashes the LED, also over the mesh -- finds a node on a mast),
   `txpwr` (TX power until reboot, with RadioLib's verdict), TX-failure
   counters in the status reply.
-* Observer variants only (`*-observer`): text console over BLE next to USB,
+* Observer variants only (`*-observer-ota`): text console over BLE next to USB,
   `ble <on|off>` saved across reboots (`RPT_BLE_DEFAULT_OFF`: starts off), own
   BLE PIN (`ble pin`), persisted connection TX power (`blepwr`), `bleconn`, a
   non-blocking BLE TX pump and connection parameters that hold on a weak
@@ -814,7 +837,7 @@ firmware. Treat a lost or stolen node as compromised -- for a repeater,
 change the admin password wherever it was the same and drop its key from
 ACLs; for a companion, treat the channels it held as known.
 
-Observer variants (`*_repeater-observer-*`) of the nRF52 repeaters (XIAO,
+Observer variants (`*_repeater-observer-ota-*`) of the nRF52 repeaters (XIAO,
 SenseCAP Solar, RAK4631, T1000-E, Heltec T114) add the `nodes` / `rxlog` /
 `pktlog` rings and a text console over BLE, for reading the repeater over
 USB or BLE ([meshcore-repeater-observer](https://git.rfa.cz/tth-pub/meshcore-repeater-observer)).
@@ -841,13 +864,32 @@ Files are in [Releases](https://git.rfa.cz/tth-pub/meshcore-tth/releases), mirro
 A release is named after the upstream version and the date, e.g.
 `v1.18.0+tth.20261112` (a second one that day `.2`), and its notes list the
 changes since the previous release. One set per board and role
-(`<board>_<role>-<release>`, e.g. `Xiao_nrf52_repeater-v1.18.0+tth.20261112.zip`):
+(`<board>_<role>-<release>`, e.g. `Xiao_nrf52_repeater-ota-v1.18.0+tth.20261112.zip`):
 `.zip` and `.uf2` for nRF52 boards, `.bin` for ESP32 (`-merged.bin` is the
 full image for a blank board, the plain `.bin` an update), `.uf2` for RP2040
 (Waveshare RP2040-LoRa: drop it on the `RPI-RP2` drive, board in BOOTSEL;
 since 9. 12. 2026; confirmed on hardware by a user on 13. 12.: it boots and
 reads an INA219 and a BMP280 on GP4/GP5). `SHA256SUMS` lists
 the checksums. Releases up to 12. 11. 2026 were named `tth-<sha>`.
+
+What to download (`<board>`: `Xiao_nrf52`, `SenseCap_Solar`, `RAK_4631`,
+`t1000e`, `Heltec_t114`):
+
+| node | file | boards |
+|---|---|---|
+| repeater | `<board>_repeater-ota-…` | all five nRF52 |
+| repeater with a BLE console for the observer | `<board>_repeater-observer-ota-…` | all five nRF52 |
+| room server | `<board>_room_server-ota-…` | XIAO, RAK4631 |
+| sensor | `Xiao_nrf52_sensor-ota-…` | XIAO |
+| companion | `<board>_companion_radio_ble-…` | all five nRF52, `Heltec_v3` |
+| Heltec V3 | `Heltec_v3_repeater-…` | ESP32 |
+| Waveshare RP2040-LoRa | `waveshare_rp2040_lora_{repeater,room_server,companion_radio_usb}-…` | RP2040 |
+
+The nRF52 repeater, room server and sensor are published **only with
+admin-pushed update** (`-ota`, described below).
+If you run an image without it, flash the `-ota` image of your board and role
+once over USB or BLE (`start ota`; observer → `-observer-ota`); the node's
+settings and identity are kept.
 
 **nRF52 (XIAO, RAK4631, SenseCAP Solar, T1000-E, T114) with the
 [MeshCore web flasher](https://flasher.meshcore.io)** -- Chrome, Edge or
@@ -884,9 +926,9 @@ on a desk without its antenna, `set repeat off` until it is in place.
 ### Experimental: firmware update pushed by the admin (`*-ota`)
 
 Every nRF52 build with a text console (repeater, observer, room server,
-sensor) is in the release once more as an **experimental** `*-ota` /
-`*-observer-ota` image. It takes a new firmware from its admin with the
-`fw …` commands: on the USB or BLE console, or **over the mesh as remote admin
+sensor) is published as an **experimental** `*-ota` / `*-observer-ota` image;
+since 31. 12. 2026 there is no image without it. It takes a new firmware from
+its admin with the `fw …` commands: on the USB or BLE console, or **over the mesh as remote admin
 CLI**. No bootloader change, no second bank: the node stores the package in
 free flash, checks all of it (signature, hashes, the delta applied dry) and
 rewrites itself only on `fw apply`, from a routine running in RAM. A power
@@ -908,7 +950,8 @@ an LDFU bootloader it comes back over the radio and asks for the token
   -n meshcore-ota -s SHA256SUMS.sig < SHA256SUMS`. Your own build with your own
   key: `[ota] pubkey` in `platformio.local.ini`.
 * The first `*-ota` image is flashed the usual way (above), later ones go as
-  deltas. Tools: `tools/ota_push.py` (USB), `tools/ota_mesh_push.py` (over the
+  deltas. The node keeps its settings: `-ota` has the same flash and
+  InternalFS layout as an image without it. Tools: `tools/ota_push.py` (USB), `tools/ota_mesh_push.py` (over the
   mesh through a companion; needs the `meshcore` Python library, takes the
   admin password from `[secrets] admin_pw` in `platformio.local.ini`; `--side`
   carries the transfer on a side channel, off the shared mesh),
@@ -928,7 +971,8 @@ an LDFU bootloader it comes back over the radio and asks for the token
   (XIAO, USB, mesh, side channel) and on two of our masts since 13. 11. 2026.
   The radio watchdogs (see Diagnostics and operations) catch an image that
   boots with a dead radio: switch `set radio.silence` on for nodes you push
-  to. Costs ~10 kB of RAM.
+  to. Costs about 24 kB of static RAM and 22 kB of flash over an image without
+  OTA.
 
 ### Build
 

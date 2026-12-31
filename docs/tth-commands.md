@@ -19,7 +19,7 @@ ranges, units and defaults are in the description.
 |---|---|
 | all | repeater, room server and sensor -- every build with a text console |
 | repeater | `simple_repeater` builds |
-| observer | the `*-observer` variants of the nRF52 repeaters in the releases (`MAX_HEARD_NODES`, `RXLOG_SIZE`, `PKTFEED_SIZE`, `BLE_PIN_CODE`, `DISABLE_PACKET_LOG`) |
+| observer | the `*-observer-ota` variants of the nRF52 repeaters in the releases (`MAX_HEARD_NODES`, `RXLOG_SIZE`, `PKTFEED_SIZE`, `BLE_PIN_CODE`, `DISABLE_PACKET_LOG`) |
 | own build | only with the named flag -- not in the releases |
 
 **Where it can be sent from:** the USB console, the BLE console (observer

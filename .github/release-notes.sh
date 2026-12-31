@@ -15,6 +15,9 @@
 #                               on stderr -- a merge whose commits belong in the
 #                               notes carries no such line
 #   Changelog-cs: <Czech line>  the notes show "<cs> · *<en>*"
+#   Changelog-section: firmware lists a commit among the firmware changes
+#                               although it touches no firmware path: it
+#                               changes what an operator downloads or flashes
 #   Changelog-topic: <slug>     commits with the same topic in one release are
 #                               ONE item: the newest one's text, all links --
 #                               a fix of a fix, a pin moved twice, a
@@ -83,6 +86,7 @@ for c in "${ourc[@]}"; do
 		links[$key]+=", $link"
 	fi
 	git diff-tree --no-commit-id --name-only -r "$c" | grep -qE "$fwre" && isfw[$key]=1
+	[ "$(trailer "$c" Changelog-section)" = firmware ] && isfw[$key]=1
 done
 
 # build dependencies that moved between base and sha
