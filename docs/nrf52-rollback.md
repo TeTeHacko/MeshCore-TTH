@@ -1,0 +1,137 @@
+# Return to the previous firmware on nRF52840 (prototype)
+
+An update pushed with `fw apply` ([ota.md](ota.md)) that crashes, hangs or never gets its
+receiver running is taken back by the node itself: the previous image is kept in the
+external flash chip and the **bootloader** puts it back. The new firmware does not have to
+cooperate, not even to reach `main()`.
+
+> [!WARNING]
+> A prototype. It is off in every released image and in every release of the bootloader.
+> The two builds that have it (`Xiao_nrf52_repeater_rollback`,
+> `SenseCap_Solar_repeater_rollback` in `variants/tth_fleet`) are for the bench.
+
+It needs three things, and `fw status` says beforehand which one is missing:
+
+| `fw status` ends with | meaning |
+|---|---|
+| `, rollback` | the next `fw apply` keeps the running image |
+| `, no rollback: bootloader` | the bootloader cannot restore |
+| `, no rollback: no flash chip` | no external flash of 2 MB or more answers |
+| `, no rollback: backup failed` | the last backup did not read back right (until a reboot) |
+| `, took back <version>: <reason>` | the last update was undone, and why |
+| `, unconfirmed, backup was bad: <reason>` | it should have been undone, but the backup no longer matched its hash: the new image runs on |
+
+Without a rollback `fw apply` does what it always did, with the same reply.
+
+## What an admin sees
+
+1. `fw apply` answers `OK backup, then applying <version> …, back in ~2 min, trial 60-180 s`.
+   The backup runs in the main loop, the node keeps receiving; `fw status` shows
+   `> backing up the running image, N %`. It is read back and hashed before anything
+   else happens. If it fails, nothing is applied: `apply refused: backup failed`. Only
+   another `fw apply` goes on, then without a rollback.
+2. The rewrite and the reboot, as before (about 30 s).
+3. The **trial**: one start. 60 s of a running main loop with the receiver on confirm the
+   image. Until then `fw status` answers `> trial boot, waiting for 60 s of RX`, other
+   `fw` commands and `start ota` answer `ERR: trial boot, wait for confirmation`.
+4. **Any** reset before the confirmation brings the old image back: a crash, `reboot`, the
+   reset button, a power cut, and after 180 s the watchdog.
+5. The same image is refused afterwards: `ERR: this image was taken back (<reason>):
+   fw apply retry`. `retry` is the way to try it again on purpose (after a power cut, say).
+
+Reasons: `crash or reboot`, `watchdog`, `lockup`, `reset pin`, `power loss`, `power off`,
+`apply interrupted` (the node was cut off in the middle of the rewrite). `get boot` has the
+hardfault record of the image that crashed.
+
+An `fw apply` that is interrupted no longer ends in DFU: the bootloader restores the old
+image, and starts over if it is interrupted itself.
+
+## How it works
+
+The contract between the two sides is one header, `src/helpers/FwRollback.h`, the same file
+in both repositories; `src/helpers/FwExtFlash.h` is the flash chip driver (plain SPI by
+hand, no peripheral, no DMA). `src/helpers/FwTrial.cpp` is the application's side.
+
+- **Backup**: external flash from 1 MB up. The chip is put into deep power-down afterwards.
+- **Record**: in the bootloader settings page at `0xFF400`: size, CRC-16 and SHA-256 of
+  the old image, the first bytes of the new one's SHA-256, its version, and flags that are
+  written once each. It is valid only together with the settings word that commits the
+  update, and that word is written last.
+- **Bootloader** (`APP_ROLLBACK`, on top of `APP_WRITES_SETTINGS`): says what it can do in a
+  structure at `0xFD900`. Before the application starts it looks at the record:
+
+| record and image | what the bootloader does |
+|---|---|
+| no record, or already settled | nothing, starts the application |
+| new image whole, not started yet | marks it started, arms the watchdog, starts it |
+| new image not whole | restores |
+| started, not confirmed | restores |
+| confirmed | starts it |
+| restore due, but the backup does not match its hash | touches nothing: a whole new image goes on running, otherwise DFU as before |
+
+- **Watchdog**: 180 s, two channels. The application feeds channel 0 as usual and
+  channel 7 only once the image is confirmed. An image that hangs while it keeps feeding
+  channel 0 is therefore reset all the same. A running nRF52 watchdog cannot be changed or
+  stopped: when the previous image's 30 s watchdog still runs, the bootloader first waits
+  for it to bite.
+
+## Limits
+
+- Firmware that confirms itself and fails later is not covered; that is what
+  `radio.silence` and `radio.txstall` are for.
+- Settings the new image rewrote during its trial are not taken back.
+- After a confirmed update the 180 s watchdog runs until the next power-on, instead of the
+  30 s one.
+- An image built without `FW_ROLLBACK` never confirms itself, so installed through
+  `fw apply` it is taken back. Going back to such a build is a job for USB or BLE DFU.
+- A double reset during a restore (15-40 s) does not lead into DFU, it starts the restore
+  over.
+- The image lies readable in the external chip. On a node with secrets built in and a
+  locked bootloader that matters.
+- A companion that uses the external flash through QSPI may need a power cycle to find the
+  chip again after it was put to sleep.
+- An updater that retries by itself has to skip a version the node reports as taken back.
+
+## Cost
+
+Measured on `Xiao_nrf52_repeater_rollback` and the XIAO bootloader (gcc of each build):
+
+| | |
+|---|---|
+| firmware | 7.9 kB of flash, no static RAM worth mentioning, 4 kB of heap during the backup |
+| bootloader | 2.4 kB (3.2 kB stay free), 1.4 kB in the locked build (4.0 kB free) |
+| backup with its check | 7 s in the background |
+| longer `fw apply` | up to 30 s more, when the old image's watchdog has to bite first |
+| restore | about 20 s |
+| current | none: the chip in deep power-down takes about 15 uA less than before |
+
+## Tried on the bench
+
+31 December 2026, one XIAO nRF52840 with a Wio-SX1262 (P25Q16H), console and SWD through a
+Debug Mate, each case once. Host tests (`pio test -e native -f test_fwrollback -f
+test_fwextflash`) cut the power at every flash operation, on the board only a reset did.
+
+| case | result |
+|---|---|
+| good image, without and with the SoftDevice running | confirmed after 60 s, settings kept |
+| image that crashes before `main()` | back 56 s after `fw apply`, `crash or reboot` |
+| image that crashes 20 s into the trial | back, `crash or reboot` |
+| image that hangs and keeps feeding channel 0 | back 236 s after `fw apply`, `watchdog` |
+| `reboot` during the trial | back, `crash or reboot` |
+| reset during the backup | old image, nothing lost |
+| reset in the middle of the rewrite, and again in the middle of the restore | back, `apply interrupted` |
+| backup spoiled during the trial, then a crash | nothing overwritten, the new image runs on, `backup was bad` |
+| bootloader without the marker | `no rollback: bootloader`, `fw apply` as before |
+
+Still to do, the riskiest first:
+
+1. A **real power cut** on a XIAO without a battery: during the backup, the rewrite, the
+   restore and in the first second of the trial, ten times each.
+2. **SenseCAP Solar on the bench**, never tried: `fw status` has to say `, rollback` (the
+   chip answers), then a good, a crashing and a hanging image. The bootloader goes in over
+   SWD or USB first, over BLE only once that works.
+3. The locked bootloader, the room server and the sensor.
+4. An update over the mesh with an admin who sees the trial and the outcome.
+5. A day of running after a confirmed update (180 s watchdog, sleep), and 20 updates in a
+   row, good and bad ones mixed.
+6. Only then a node on a mast.

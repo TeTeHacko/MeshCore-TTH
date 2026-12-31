@@ -1,5 +1,8 @@
 #if defined(NRF52_PLATFORM)
 #include "NRF52Board.h"
+#ifdef FW_ROLLBACK
+#include "FwTrial.h"
+#endif
 
 #if !defined(NO_RETAINED_CLOCK)
 // CUSTOM (TeTeHacko): the wall-clock record VolatileRTCClock carries across a warm
@@ -131,6 +134,9 @@ void NRF52Board::initWatchdogTimer(uint32_t timeout_seconds) {
 
 void NRF52Board::feedWatchdogTimer() {
   nrf_wdt_reload_request_set(NRF_WDT, NRF_WDT_RR0);
+#ifdef FW_ROLLBACK
+  FwTrial::feed();
+#endif
 }
 
 #ifdef NRF52_POWER_MANAGEMENT
@@ -604,6 +610,12 @@ static SoftwareTimer gdfu_reset_timer;
 static void gdfu_reset_cb(TimerHandle_t) { enterOTADfu(); }
 
 bool NRF52Board::startOTAUpdate(const char *id, char reply[]) {
+#ifdef FW_ROLLBACK
+  if (FwTrial::pending()) {
+    strcpy(reply, "ERR: trial boot, wait for confirmation");
+    return true; // false would turn the reply into "Error"
+  }
+#endif
   // GDFU bootloader (https://github.com/jbrazio/gdfu-bootloader) receives firmware over an
   // SX1262 GFSK radio link from a GDFU proxy (https://github.com/jbrazio/gdfu-proxy) instead
   // of BLE. Its image ships a single OTA transport, so there is no BLE DFU to hand off to:

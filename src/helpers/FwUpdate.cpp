@@ -5,6 +5,10 @@
 #include "FwUpdate.h"
 #include "FwPatch.h"
 #include "FwSettings.h"
+#ifdef FW_ROLLBACK
+#include "FwRollback.h"
+#include "FwTrial.h"
+#endif
 
 #if defined(NRF52_PLATFORM)
 
@@ -348,6 +352,10 @@ RAMFUNC static void nvmc_write(uint32_t addr, const uint8_t *src, uint32_t len) 
 
 RAMFUNC static void wdt_feed() {
   if (NRF_WDT->RUNSTATUS) NRF_WDT->RR[0] = WDT_RR_RR_Reload;
+#ifdef FW_ROLLBACK
+  // still running since the last confirmed trial; there is no `fw apply` in a trial
+  NRF_WDT->RR[FWR_WDT_CHANNEL] = WDT_RR_RR_Reload;
+#endif
 }
 
 RAMFUNC static int copy_flush(void *vctx, const uint8_t *data, uint32_t off, uint32_t len, uint32_t in_used) {
@@ -706,6 +714,15 @@ void FwUpdate::cmdStatus(char *reply) {
     sprintf(reply, "> idle, batt %umV (min %u), free %lu B, base %lu %02x%02x%02x%02x%s", mv, FW_OTA_MIN_MV,
             (unsigned long)(FW_OTA_STAGE_END - ((imageEnd() + PAGE - 1) & ~(PAGE - 1))),
             (unsigned long)(imageEnd() - APP_START), b[0], b[1], b[2], b[3], deltaInRam() ? ", delta" : "");
+#ifdef FW_ROLLBACK
+    const char *why = FwTrial::unavailable();
+    sprintf(reply + strlen(reply), why ? ", no rollback: %s" : ", rollback", why);
+    if (FwTrial::rolledBack())
+      sprintf(reply + strlen(reply), ", took back %s: %s", FwTrial::rolledBackVersion(),
+              FwTrial::rolledBackReason());
+    else if (FwTrial::backupWasBad())
+      sprintf(reply + strlen(reply), ", unconfirmed, backup was bad: %s", FwTrial::rolledBackReason());
+#endif
   }
     break;
   case RECEIVING:
@@ -717,6 +734,12 @@ void FwUpdate::cmdStatus(char *reply) {
             (unsigned long)n, mv, _flash_diff ? ", flash!" : "", _w_bin, _w_drop, _w_bad, _w_txt);
     break;
   case READY:
+#ifdef FW_ROLLBACK
+    if (FwTrial::backupPercent(imageEnd() - APP_START) >= 0) {
+      sprintf(reply, "> backing up the running image, %d %%", FwTrial::backupPercent(imageEnd() - APP_START));
+      break;
+    }
+#endif
     if (_apply_err[0]) {
       sprintf(reply, "> ready %s%s, apply refused: %s", _version, _format == 2 ? " (delta)" : "", _apply_err);
       break;
@@ -752,6 +775,9 @@ void FwUpdate::cmdBegin(uint32_t sender_timestamp, const char *arg, char *reply)
             (unsigned long)(stage < FW_OTA_STAGE_END ? FW_OTA_STAGE_END - stage : 0));
     return;
   }
+#ifdef FW_ROLLBACK
+  FwTrial::backupStop();
+#endif
   _stage = stage;
   _total = total;
   _remote = sender_timestamp != 0;
@@ -968,6 +994,14 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
     strcpy(reply, "ERR: image crc is 0000 (disables the bootloader check), rebuild");
     return;
   }
+#ifdef FW_ROLLBACK
+  // Nothing applies an image a second time on its own, neither here nor an updater
+  // that repeats itself: only an explicit `retry`.
+  if (FwTrial::rolledBack(((const Manifest *)_mani)->raw_sha) && !strstr(arg, "retry")) {
+    sprintf(reply, "ERR: this image was taken back (%s): fw apply retry", FwTrial::rolledBackReason());
+    return;
+  }
+#endif
   // One quick read for the reply; loop() repeats the gate with the slow min of 5
   // reads right before the rewrite (500 ms of delay() has no place in the packet path).
   uint16_t mv = _board.getBattMilliVolts();
@@ -980,6 +1014,14 @@ void FwUpdate::cmdApply(uint32_t sender_timestamp, const char *arg, char *reply)
   _apply_err[0] = 0;
   _apply_at = millis() + 2000; // let the reply go out first
   if (_apply_at == 0) _apply_at = 1;
+#ifdef FW_ROLLBACK
+  FwTrial::backupStop(); // a second `fw apply` starts it over
+  if (!FwTrial::unavailable()) {
+    sprintf(reply, "OK backup, then applying %s (batt %umV%s), back in ~2 min, trial 60-180 s", _version, mv,
+            _board.isExternalPowered() ? ", USB" : "");
+    return;
+  }
+#endif
   sprintf(reply, "OK applying %s in 2 s (batt %umV%s), back in ~20 s", _version, mv,
           _board.isExternalPowered() ? ", USB" : "");
 }
@@ -988,6 +1030,9 @@ void FwUpdate::loop() {
   // sha256 of ~400 kB takes a few hundred ms: once here, right after boot, so
   // `fw status` (the first command of every transfer) never runs it in a handler
   if (!_base_known) baseSha();
+#ifdef FW_ROLLBACK
+  FwTrial::unavailable(); // the same for the look at the flash chip
+#endif
   if (_job == JOB_MANIFEST) {
     _job = JOB_NONE;
     flash_nrf5x_flush();
@@ -1006,6 +1051,20 @@ void FwUpdate::loop() {
     }
   }
   if (_apply_at == 0 || (long)(millis() - _apply_at) < 0) return;
+#ifdef FW_ROLLBACK
+  // A step per pass, the mesh goes on meanwhile. Announced and then failed: refuse, the
+  // next `fw apply` goes without a rollback and says so.
+  if (_state == READY && !FwTrial::unavailable()) {
+    int done = FwTrial::backup(imageEnd() - APP_START, baseSha());
+    if (done == 0) return;
+    if (done < 0) {
+      _apply_at = 0;
+      strcpy(_apply_err, "backup failed");
+      return;
+    }
+  }
+  const bool rollback = !FwTrial::unavailable();
+#endif
   _apply_at = 0;
   if (_state != READY) return;
   const char *why = battGate(battMinMv(), _apply_force);
@@ -1032,6 +1091,13 @@ void FwUpdate::loop() {
   s16[1] = _crc;           // bank_0_crc
   s16[2] = 0x00FF;         // bank_1 = BANK_INVALID_APP
   settings[2] = _raw_size; // bank_0_size
+#ifdef FW_ROLLBACK
+  memset((uint8_t *)settings + FWR_RECORD_OFF, 0xFF, sizeof(fwr_record)); // the previous one
+  if (rollback)
+    fwr_fill((uint8_t *)settings, imageEnd() - APP_START,
+             crc16_update(0xFFFF, (const uint8_t *)APP_START, imageEnd() - APP_START), baseSha(),
+             ((const Manifest *)_mani)->raw_sha, _version);
+#endif
 
   static fwp_job j;
   if (_format == 2) {
@@ -1071,6 +1137,14 @@ bool FwUpdate::handleCommand(uint32_t sender_timestamp, const char *command, cha
   const char *arg = command[2] ? &command[3] : "";
   while (*arg == ' ')
     arg++;
+#ifdef FW_ROLLBACK
+  if (FwTrial::pending() && strcmp(arg, "ver") && strcmp(arg, "base")) { // texts as on the ESP32
+    strcpy(reply, !*arg || !strcmp(arg, "status") || !strcmp(arg, "bl")
+                      ? "> trial boot, waiting for 60 s of RX"
+                      : "ERR: trial boot, wait for confirmation");
+    return true;
+  }
+#endif
   if (strncmp(arg, "w ", 2) == 0)
     cmdWrite(sender_timestamp, arg + 2, reply);
   else if (strcmp(arg, "status") == 0 || !*arg)
@@ -1090,6 +1164,9 @@ bool FwUpdate::handleCommand(uint32_t sender_timestamp, const char *command, cha
     _state = IDLE;
     _job = JOB_NONE; // a queued verify would turn IDLE back into READY
     _apply_at = 0;
+#ifdef FW_ROLLBACK
+    FwTrial::backupStop();
+#endif
     strcpy(reply, "OK");
   } else if (strcmp(arg, "bl") == 0)
     cmdBootloader(reply);

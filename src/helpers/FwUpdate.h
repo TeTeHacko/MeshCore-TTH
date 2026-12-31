@@ -25,6 +25,7 @@
 //   fw verify                  signature + hashes + dry-run inflate
 //   fw apply [force] [downgrade]  battery gate, then copy and reboot; both
 //                              arguments local only (no downgrade over the mesh)
+//   fw apply retry             with FW_ROLLBACK: an image that was already taken back
 //   fw ver                     target and build epoch a package for this image needs
 //   fw abort                   forget the staged package
 //   fw bl                      print the bootloader settings page
