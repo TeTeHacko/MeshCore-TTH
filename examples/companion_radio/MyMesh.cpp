@@ -1090,6 +1090,13 @@ void MyMesh::handleCmdFrame(size_t len) {
     return;
   }
 #endif
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+  if (cmd_frame[0] == 0x71) {
+    extern void companionUpdate(const uint8_t *, size_t);
+    companionUpdate(cmd_frame, len);
+    return;
+  }
+#endif
   if (cmd_frame[0] == CMD_DEVICE_QUERY && len >= 2) { // sent when app establishes connection
     app_target_ver = cmd_frame[1];                    // which version of protocol does app understand
 

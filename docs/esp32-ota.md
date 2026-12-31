@@ -1,0 +1,162 @@
+# Signed updates on the XIAO ESP32-S3 (bench only)
+
+**HW-UNVERIFIED.** Build from source. No release artifacts or automatic
+deployments. Existing environments keep their settings.
+
+| PlatformIO environment | Transfer |
+|---|---|
+| Xiao_S3_repeater_ota | admin CLI and binary mesh chunks, USB console |
+| Xiao_S3_room_server_ota | same |
+| Xiao_S3_sensor_ota | same |
+| Xiao_S3_companion_ota | [companion update v1](companion-fw-update.md), paired BLE and physical USB on the same image |
+
+The companion accepts update frames only on USB or its authenticated BLE
+interface. The ESP32 NUS RX characteristic requires encrypted MITM writes.
+The separate Wi-Fi TCP interface cannot use this command. On console nodes
+the existing Wi-Fi `start ota` remains available, with its own trust model.
+It and signed OTA cannot own the inactive partition at the same time.
+Use `fw abort` to release a staged package. Reboot after starting Wi-Fi OTA
+to return to signed updates.
+
+## Images and flash
+
+The Seeed 8 MiB board uses Arduino's default_8MB.csv. NVS starts at 0x9000,
+otadata at 0xe000, the two 0x330000-byte app slots at 0x10000 and 0x340000,
+SPIFFS at 0x670000 and the core dump at 0x7f0000. The signed updater writes
+only the other application and uses IDF for boot selection. It never writes
+the partition table, filesystem or bootloader.
+
+Keep **firmware.bin and firmware.elf** together. The packer checks the
+esptool trailer and embedded ELF SHA256. The base is SHA256 of the entire
+application .bin, including the last 32 bytes. IDF 4.4.7
+[process_appended_hash_and_sig](https://github.com/espressif/esp-idf/blob/v4.4.7/components/bootloader_support/src/esp_image_format.c#L811-L820)
+counts those bytes in image_len. A merged flash dump, the ELF and the
+digest stored at the end of the app all give the wrong base.
+
+The shared [MCFW layout 2](ota-admin.md#package) and admin commands apply.
+Only newer deltas of at most 57344 bytes go over the mesh. The packer uses
+slot size as the detools memory size. Full images use raw deflate. Staging
+at setup needs 2138080 contiguous PSRAM bytes (2097120 for the package,
+32768 for inflate and 8192 for the bitmap). A transfer survives link loss
+while powered. A reset discards the session. A sender using the CLI must
+keep its session ID and query missing units before resending.
+
+On `fw verify` the node checks the signature, target, base, epoch and
+payload. A FreeRTOS task on CPU0 uses the existing dry patch reader or
+deflate decoder to write one sector at a time, yielding between sectors.
+Each erase can still stall cached code. The task verifies the ESP image and
+the SHA256 read back from flash. Only `fw apply` selects the app, after
+the normal power gate (minimum of five samples at least 3800 mV, or USB
+CDC connected). A USB charger alone may not assert CDC. Confirm that D0
+really measures half VBAT on the test assembly before relying on its ADC.
+A local console retains the existing explicit force and downgrade options.
+The companion protocol has no battery bypass.
+
+## Rollback prerequisites
+
+PlatformIO espressif32 6.11.0 / Arduino 2.0.17 uses
+tools/sdk/esp32s3/bin/bootloader_qio_80m.elf. Both sdkconfig and the
+qio_opi/include/sdkconfig.h used by the app enable
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE and CONFIG_APP_ROLLBACK_ENABLE.
+The built bootloader.bin is 15104 bytes, SHA256
+`1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343`.
+The updater checks that hash on the board. With a different loader,
+wrong slots or missing PSRAM it refuses BEGIN. Back up the node first
+and install a complete matching build over USB. Audit rollback again
+before changing the pinned digest.
+
+The loader's [selection code](https://github.com/espressif/esp-idf/blob/v4.4.7/components/bootloader_support/src/bootloader_utility.c#L344-L401)
+changes NEW to PENDING_VERIFY and abandons an unconfirmed trial on reset.
+Arduino [initArduino](https://github.com/espressif/arduino-esp32/blob/2.0.17/cores/esp32/esp32-hal-misc.c)
+would mark it valid before setup. FwEsp32 overrides verifyRollbackLater,
+starts a 60 s reset timer on trial boots, and confirms only after setup,
+at least ten loop polls over at least five seconds, a working OTA backend
+and radio RX mode. A crash or timeout before confirmation triggers rollback
+on reset. RX mode proves successful receiver startup. It does not prove RF
+range or detect a later failure. A replacement must itself implement these
+checks. Signed OTA cannot enforce how an arbitrary signed app boots.
+
+The implementation reuses the repository's [detools and heatshrink](../src/helpers/fwpatch/detools/README.tth.md)
+(BSD-2-Clause and ISC), existing inflate decoder, Crypto and identity code.
+It calls ESP-IDF (Apache-2.0) via Arduino-ESP32 (LGPL-2.1). No new vendored
+code. The host harness uses OpenSSL 3 (Apache-2.0) for SHA256 and Ed25519.
+
+## Bench procedure (planned, no hardware results)
+
+Use a dedicated board with a working SX1262 and an antenna in RF isolation.
+Keep all nodes off the live mesh. Use a clean test checkout. Set PORT to its
+exact /dev/serial/by-id/ path matched by serial number, MAC to the paired
+peer. Save the original image, identity and preferences before provisioning.
+Use Python 3.12+, cryptography, detools, pyserial and bleak. For the existing
+CLI tools install the tth.meshcore collection as in [ota.md](ota.md#tools).
+
+1. Run `python test/esp32_ota/run.py` with g++ and OpenSSL headers.
+   Expect both formats and all simulated fault points to pass. Use
+   `python test/esp32_ota/run.py A.bin B.bin` for two real application images.
+2. In a fresh checkout without a local override, prepare a disposable key
+   and build the initial app. Keep the key outside the checkout. The first
+   upload must include the partition table, otadata and bootloader.
+
+   ```sh
+   work=$(mktemp -d)
+   key="$work/test.key"
+   pub=$(python tools/ota_pack.py keygen --key "$key")
+   (set -C && printf '[ota]\npubkey = %s\n' "$pub" > platformio.local.ini) || exit 1
+   env=Xiao_S3_companion_ota
+   epoch=$(git log -1 --format=%ct)
+   SOURCE_DATE_EPOCH=$epoch pio run -e "$env" -t upload --upload-port "$PORT"
+   cp ".pio/build/$env/firmware.bin" "$work/A.bin"
+   sha256sum "$work/A.bin" ".pio/build/$env/bootloader.bin"
+   python tools/ota_companion.py --port "$PORT"
+   python tools/ota_companion.py --ble "$MAC"
+   ```
+
+   Expect identical target, epoch and base over both links. Check the
+   bootloader hash above. A non-paired peer must be denied or asked to pair.
+3. Build B for the same target and a newer epoch. Keep the board on A.
+
+   ```sh
+   SOURCE_DATE_EPOCH=$((epoch+60)) pio run -e "$env"
+   cp ".pio/build/$env/firmware.bin" "$work/B.bin"
+   python tools/ota_pack.py pack "$env" --key "$key" --out "$work/B.full"
+   python tools/ota_pack.py diff "$env" --key "$key" --base "$work/A.bin" --out "$work/B.delta"
+   python tools/ota_companion.py --port "$PORT" "$work/B.full"
+   ```
+
+   Interrupt the client during DATA without removing power, then rerun the
+   same command. Expect a nonzero offset and eventual verified B while
+   INFO still identifies A. Use `python tools/ota_companion.py --port "$PORT" --cancel`.
+   Expect idle and A after a reset.
+4. Run `python tools/ota_companion.py --ble "$MAC" "$work/B.delta" --apply`.
+   Reconnect after 10 s and again after a power cycle. INFO should match
+   `sha256sum "$work/B.bin"`. Repeating the same delta must fail the base
+   check. Repeat on USB using the next build and B as the base.
+5. On B build a deliberately crashing trial and apply it.
+
+   ```sh
+   SOURCE_DATE_EPOCH=$((epoch+120)) PLATFORMIO_BUILD_FLAGS=-DFW_OTA_TEST_CRASH=1 pio run -e "$env"
+   python tools/ota_pack.py pack "$env" --key "$key" --out "$work/crash.full"
+   python tools/ota_companion.py --port "$PORT" "$work/crash.full" --apply
+   ```
+
+   Expect a panic before confirmation, another reset and B again on both
+   links. Never install this test image as the initial USB image.
+6. Build a normal C with epoch+180 and pack C.full as in step 3. Run
+   `python tools/ota_companion.py --port "$PORT" "$work/C.full"`. Cut all
+   power during VERIFY (state 5), restore it and query INFO. Expect B,
+   idle and unchanged contacts. Repeat at several points, then complete
+   C normally. Cut power after APPLY and before confirmation as a separate
+   test. Expect a complete B or a fresh trial of C depending on timing.
+7. For each console role redo steps 2 and 3 with its environment. Compare
+   `fw ver`, `fw status`, `fw base` and `fw bl` to A. Run
+   `python tools/ota_push.py "$PORT" "$work/B.full"`, check ready and A,
+   then `fw abort`. In isolation with an authorized admin and known direct
+   route run `python tools/ota_mesh_push.py "$COMPANION" "$NODE" "$work/B.delta" --apply`.
+   Expect B and normal RX after reboot. Verify remote refusal of
+   `fw begin 57345`, older packages and `fw apply force`. Check that
+   `start ota` still starts the Wi-Fi service when idle. Reboot to exit.
+8. With a calibrated low battery input, USB disconnected and a paired
+   BLE client, expect APPLY error 14 and unchanged boot choice. During
+   VERIFY measure loop latency and compare reception of known bench
+   packets and watchdog resets with idle. Record heap/PSRAM headroom,
+   transfer duration and BLE reconnect behavior before removing the marker.

@@ -433,6 +433,8 @@ zůstane v bootloaderu a vrátí se přes USB/BLE DFU.
   aplikace [meshcore-open](https://git.rfa.cz/tth-pub/meshcore-open), správa
   repeateru → Firmware update (OTA), deltu si najde v releasu sám.
   Postup a čísla: [docs/ota.md](docs/ota.md).
+  Pro XIAO ESP32-S3 jsou zvlášť [testovací sestavení se dvěma sloty](docs/esp32-ota.md)
+  včetně aktualizace companionu přes USB a spárované BLE. Čekají na zkoušku na desce.
 * **Experimentální i v rámci tohoto forku**: obrazy přicházejí s každým
   releasem (viz upozornění nahoře) a nemají druhou banku ani automatický
   návrat. Vadný firmware, který nabootuje, běží, dokud nepošlete další;
@@ -902,6 +904,8 @@ cut during the rewrite leaves it in the bootloader, back via USB/BLE DFU.
   fork, repeater management → Firmware update (OTA), which finds the delta in
   the release by itself. How it works and bench numbers:
   [docs/ota.md](docs/ota.md).
+  Separate [dual-slot XIAO ESP32-S3 builds](docs/esp32-ota.md) include
+  companion updates over USB and paired BLE. Hardware testing is pending.
 * **Experimental even within this fork**: the images come with every
   release (see the warning above) and have no second bank and no automatic
   rollback. A bad firmware that boots keeps running until you push the next

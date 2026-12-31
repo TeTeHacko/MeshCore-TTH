@@ -2,8 +2,7 @@
 //
 // C++ file on purpose: `helpers/*.cpp` is in every nRF52 env's build_src_filter,
 // a .c file would need a filter entry in each of them. detools compiles as C++
-// unchanged. Only nRF52 and the native test build it (ARDUINO without
-// NRF52_PLATFORM = ESP32/RP2040/STM32, nothing to do there).
+// unchanged. ESP32 OTA builds use the dry sink to write a second slot.
 //
 // This translation unit compiles the vendored detools + heatshrink decoder
 // (src/helpers/fwpatch/detools, unmodified, see README.tth.md there) together
@@ -12,7 +11,7 @@
 // single instruction or table of the real run lives in the flash it rewrites
 // (tools/ota_check_ramfunc.sh checks the result).
 
-#if defined(NRF52_PLATFORM) || !defined(ARDUINO)
+#if defined(NRF52_PLATFORM) || !defined(ARDUINO) || (defined(ESP32_PLATFORM) && defined(FW_OTA))
 
 // --- vendored code, configured here instead of editing it ------------------------
 #define HEATSHRINK_CONFIG_H                   // skip the vendored config, these values win

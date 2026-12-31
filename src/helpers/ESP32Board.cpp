@@ -16,6 +16,12 @@ RTC_NOINIT_ATTR uint32_t _rtc_backup_magic;
 #include <SPIFFS.h>
 
 bool ESP32Board::startOTAUpdate(const char* id, char reply[]) {
+#ifdef FW_OTA
+  if (!FwEsp32::wifi()) {
+    strcpy(reply, "ERR: firmware update busy");
+    return false;
+  }
+#endif
   inhibit_sleep = true;   // prevent sleep during OTA
   WiFi.softAP("MeshCore-OTA", NULL);
 

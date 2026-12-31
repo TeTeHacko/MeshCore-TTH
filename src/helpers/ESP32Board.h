@@ -2,6 +2,9 @@
 
 #include <MeshCore.h>
 #include <Arduino.h>
+#ifdef FW_OTA
+#include "FwEsp32.h"
+#endif
 
 #ifndef USER_BTN_PRESSED
 #define USER_BTN_PRESSED LOW
@@ -26,6 +29,9 @@ protected:
 public:
   void begin() {
     // for future use, sub-classes SHOULD call this from their begin()
+#ifdef FW_OTA
+    FwEsp32::begin();
+#endif
     startup_reason = BD_STARTUP_NORMAL;    
 
   #ifdef ESP32_CPU_FREQ

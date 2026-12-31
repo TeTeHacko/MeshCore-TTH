@@ -136,6 +136,9 @@ void NodeMaintenance::loop(int tx_queued, int tx_due, uint16_t err_flags,
   pwrTick();
   txStallTick(tx_queued, tx_due, err_flags, tx_budget_ms, next_tx_ms, tx_expired);
 #ifdef FW_OTA
+#ifdef ESP32_PLATFORM
+  FwEsp32::tick(_radio.isInRecvMode());
+#endif
   _fw.loop();
 #endif
   switch (_silence.poll(millis(), radioActivity())) {

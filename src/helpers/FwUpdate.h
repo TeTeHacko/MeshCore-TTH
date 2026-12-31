@@ -3,6 +3,8 @@
 // CUSTOM (TeTeHacko): firmware update pushed by an admin, no bootloader change.
 // Design and the reasons behind it: docs/ota.md.
 //
+// ESP32-S3 uses both formats with a PSRAM stage and writes the inactive
+// slot on verify. See docs/esp32-ota.md. On nRF52:
 // Two package formats, one signed 256 B manifest:
 //   1  deflate-compressed full image, staged in the free flash above the running
 //      one, inflated over it by a RAM routine;
@@ -31,6 +33,9 @@
 
 #include <Arduino.h>
 #include <Mesh.h>
+#if defined(ESP32_PLATFORM) && defined(FW_OTA)
+#include "FwEsp32.h"
+#endif
 
 #ifndef FW_OTA_CHUNK
 #define FW_OTA_CHUNK 96 // base64 = 128 chars, fits the 160 B CLI line
@@ -77,6 +82,9 @@ public:
   // length, 0 = no reply. The caller checks that the sender is an admin.
   int handleBinary(const uint8_t *req, int len, uint8_t *reply, int reply_max);
   void loop();
+#if defined(ESP32_PLATFORM) && defined(FW_OTA)
+  int companion(const uint8_t *frame, size_t len, uint8_t *reply, bool trusted);
+#endif
 
 private:
   enum State : uint8_t { IDLE, RECEIVING, READY, FAILED };
@@ -137,6 +145,17 @@ private:
   unsigned long _apply_at = 0;
   bool _apply_force = false;
   char _apply_err[40] = { 0 }; // why loop() refused the queued apply
+#if defined(ESP32_PLATFORM) && defined(FW_OTA)
+  uint8_t *_have = nullptr; // reserved at setup in PSRAM
+  uint16_t _sampleMin;
+  uint8_t _samples;
+  uint8_t _id[8] = {};
+  uint32_t _haveBytes = 0;
+  bool _companion = false, _writing = false;
+  uint8_t reason() const;
+  uint32_t limit() const;
+#else
   static constexpr uint32_t MAX_UNITS = (0xED000 - 0x27000) / FW_OTA_UNIT + 1; // whole stage
   uint8_t _have[(MAX_UNITS + 7) / 8];
+#endif
 };

@@ -220,6 +220,15 @@ public:
     return iface.instance && iface.type == InterfaceType::Bluetooth && iface.instance->isConnectionSecure();
   }
 
+#if defined(FW_OTA) && defined(ESP32_PLATFORM)
+  bool firmwareLink() const {
+    if (_last_rx < 0) return false;
+    const auto& iface = _interfaces[_last_rx];
+    return iface.instance && (iface.type == InterfaceType::USB ||
+        (iface.type == InterfaceType::Bluetooth && iface.instance->isConnected() && isConnectionSecure()));
+  }
+#endif
+
   size_t writeReplyFrame(const uint8_t src[], size_t len) override {
     if (!_enabled || len == 0 || _last_rx < 0) return 0;
     auto* iface = _interfaces[_last_rx].instance;
