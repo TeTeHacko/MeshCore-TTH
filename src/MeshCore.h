@@ -64,6 +64,9 @@ public:
   virtual uint8_t getStartupReason() const = 0;
   virtual bool getBootloaderVersion(char* version, size_t max_len) { return false; }
   virtual bool startOTAUpdate(const char* id, char reply[]) { return false; }   // not supported
+  // `start ldfu ota [MHz] [token]`: hand over to an LDFU bootloader (radio DFU). Fills reply
+  // (at most 80 characters) and returns true when the board handled the command.
+  virtual bool startLdfuOTA(const char* args, char reply[]) { return false; }   // not supported
 
   // Power management interface (boards with power management override these)
   virtual bool isPwrMgtInitialised() const { return false; }

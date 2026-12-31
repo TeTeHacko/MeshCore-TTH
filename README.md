@@ -100,6 +100,10 @@ Repeater, room server i senzor (všechno s textovou konzolí) mají:
     po hodinách za posledních 24 h; jedno pole se vejde do odpovědi přes mesh.
 * `dfu [uf2|serial|ota]` – spolehlivý reboot do bootloaderu (jen z lokální
   konzole); `i2c` – sken sběrnice.
+* `start ldfu ota [MHz] [token]` (nRF52, i přes mesh jako admin) – předá uzel
+  bootloaderu [LDFU](https://github.com/mesh-cz/LDFU), který přijme celý obraz
+  rádiem z LDFU updateru; jinému bootloaderu odpoví `ERR`.
+  Podrobnosti: [docs/tth-commands.md](docs/tth-commands.md).
 
 Repeater navíc:
 
@@ -554,6 +558,11 @@ Repeater, room server and sensor (everything with a text console) have:
     airtime per hour over the last 24 h; one field fits a reply over the mesh.
 * `dfu [uf2|serial|ota]` -- a deterministic reboot into the bootloader (local
   console only); `i2c` -- bus scan.
+* `start ldfu ota [MHz] [token]` (nRF52, also over the mesh as admin) -- hands
+  the node over to the [LDFU](https://github.com/mesh-cz/LDFU) bootloader, which
+  takes a whole image over the radio from an LDFU updater; with another
+  bootloader the reply is `ERR`. Details:
+  [docs/tth-commands.md](docs/tth-commands.md).
 
 The repeater also has:
 

@@ -54,6 +54,7 @@ public:
   virtual void powerOff() override;
   virtual bool getBootloaderVersion(char* version, size_t max_len) override;
   virtual bool startOTAUpdate(const char *id, char reply[]) override;
+  virtual bool startLdfuOTA(const char *args, char reply[]) override;
   virtual void sleep(uint32_t secs) override;
   virtual void loop() override;
   bool isExternalPowered() override;
