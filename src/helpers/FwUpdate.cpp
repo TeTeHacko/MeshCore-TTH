@@ -1369,10 +1369,7 @@ bool FwUpdate::handleCommand(uint32_t, const char *command, char *reply) {
   strcpy(reply, "ERR: not an nRF52 board");
   return true;
 }
-void FwUpdate::loop() {
-#ifdef ESP32_PLATFORM
-  if (_job != JOB_NONE || _apply_at) FwEsp32::activity();
-#endif}
+void FwUpdate::loop() {}
 
 #endif
 
