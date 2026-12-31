@@ -100,7 +100,8 @@ its radio DFU, and `fw apply` protects it: the reply ends with
 `LDFU token <16 hex>`, and only an LDFU updater with that token may write the
 node. Over the mesh, where a reply can get lost, give your own
 (`fw apply <16 hex>`, not all zero). The new image drops the token at its first
-start.
+start. Our [bootloader with every way](nrf52-rollback.md#one-bootloader-with-every-way)
+does the same, but puts the previous image back first when it has it.
 `tools/ota_mesh_push.py`, `tools/ota_push.py` and the Ansible module do that on
 their own: `fw bl` of such a node ends with `ldfu-token`, they save a token of
 their own first (`~/.local/state/meshcore-ota/ldfu-tokens/`, `--token-dir`),

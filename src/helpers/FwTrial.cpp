@@ -127,8 +127,7 @@ static uint32_t s_pos;          // next offset; from `size` on, the second pass
 
 const char *unavailable() {
   if (s_why && !*s_why) {
-    const fwr_caps *caps = (const fwr_caps *)FWR_CAPS_ADDR;
-    if (caps->magic != FWR_CAPS_MAGIC || caps->api != FWR_CAPS_API || !(caps->caps & FWR_CAP_ROLLBACK)) {
+    if (!(fwr_caps_of((const fwr_caps *)FWR_CAPS_ADDR) & FWR_CAP_ROLLBACK)) {
       s_why = "bootloader";
     } else {
       s_why = fwr_ext_open() ? NULL : "no flash chip";

@@ -18,6 +18,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "FwRollback.h"
+
 namespace Ldfu {
 
 static const uint32_t PARAMS_ADDR     = 0x20007F80u;   // bootloader NOINIT RAM
@@ -283,6 +285,20 @@ inline bool takesFlashRequest(const char* version) {
   p += 3;
   if (*p < '0' || *p > '9') return false;
   return atoi(p) >= 9;
+}
+
+// Two kinds of bootloader have radio DFU: LDFU's own (version "ldfu-...", nothing
+// but radio and USB) and ours, which says so in its capability marker
+// (FwRollback.h) next to BLE DFU. caps: fwr_caps_of(), 0 without a marker;
+// version may be nullptr (a locked bootloader does not contain it).
+inline bool hasRadioDfu(uint32_t caps, const char* version) {
+  return (caps & FWR_CAP_LDFU) || isLdfuBootloader(version);
+}
+inline bool hasOnlyRadioDfu(uint32_t caps, const char* version) {
+  return isLdfuBootloader(version) && !(caps & FWR_CAP_BLE_DFU);
+}
+inline bool takesFlashRequest(uint32_t caps, const char* version) {
+  return (caps & FWR_CAP_LDFU) || takesFlashRequest(version);
 }
 
 // "OK: LDFU id 1A2B3C4D f 869.525 token 7F3A9C01D2E4B5F6" - id as in the beacons

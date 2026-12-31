@@ -37,7 +37,7 @@ constexpr size_t TOKEN_LEN = 8;
 constexpr size_t NONCE_LEN = 8;
 constexpr size_t MAC_LEN = 16;
 constexpr size_t SHA_LEN = 32;
-constexpr size_t INIT_MAX = 64;
+constexpr size_t INIT_MAX = 116;             // a signed init packet; a plain one has 14
 constexpr size_t BUF_LEN = LDFU_BUF_CHUNKS * CHUNK_LEN;
 // A window of 1 only ever sends the node's first missing chunk, so a small buffer
 // does; a wider one may resend any of the WINDOW_MAX chunks after it.
