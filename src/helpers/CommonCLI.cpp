@@ -309,7 +309,7 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
       } else {
         strcpy(reply, "ERR: clock cannot go backwards");
       }
-    } else if (const char* ldfu_args = Ldfu::commandArgs(command)) {   // start ldfu ota [MHz] [token]  HW-UNVERIFIED: radio transfer through the LDFU bootloader
+    } else if (const char* ldfu_args = Ldfu::commandArgs(command)) {   // start ldfu ota [MHz] [token]
       if (!_board->startLdfuOTA(ldfu_args, reply)) {
         strcpy(reply, "ERR: LDFU is not supported on this board");
       }

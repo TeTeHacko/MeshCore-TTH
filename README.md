@@ -102,7 +102,8 @@ Repeater, room server i senzor (všechno s textovou konzolí) mají:
   konzole); `i2c` – sken sběrnice.
 * `start ldfu ota [MHz] [token]` (nRF52, i přes mesh jako admin) – předá uzel
   bootloaderu [LDFU](https://github.com/mesh-cz/LDFU), který přijme celý obraz
-  rádiem z LDFU updateru; jinému bootloaderu odpoví `ERR`.
+  rádiem z LDFU updateru; jinému bootloaderu odpoví `ERR`. Padající, ale platný
+  obraz tím nezachráníš a po přerušeném `fw apply` přijme kterýkoli updater v dosahu.
   Podrobnosti: [docs/tth-commands.md](docs/tth-commands.md).
 
 Repeater navíc:
@@ -561,7 +562,8 @@ Repeater, room server and sensor (everything with a text console) have:
 * `start ldfu ota [MHz] [token]` (nRF52, also over the mesh as admin) -- hands
   the node over to the [LDFU](https://github.com/mesh-cz/LDFU) bootloader, which
   takes a whole image over the radio from an LDFU updater; with another
-  bootloader the reply is `ERR`. Details:
+  bootloader the reply is `ERR`. It does not rescue a crashing but valid image,
+  and after an interrupted `fw apply` any updater in range is accepted. Details:
   [docs/tth-commands.md](docs/tth-commands.md).
 
 The repeater also has:

@@ -141,6 +141,11 @@ in order of preference:
 - With your own token (for example from the LDFU updater's page), a reply lost on the way does not matter. Use a new token for every update.
 - `start ota` on an LDFU bootloader replies `ERR: LDFU bootloader, use: start ldfu ota`.
 
+**Limits of the LDFU bootloader 1.1.0** (measured on XIAO nRF52840 boards with this firmware):
+- It recovers only an image it considers invalid. A valid image that crashes at start never enters radio DFU (a hung one neither, going by the bootloader code): that node needs physical access.
+- A node whose application became invalid without a radio update in progress (an interrupted `fw apply`) holds no token and accepts **any** LDFU updater in range. An interrupted radio update still asks for its token.
+- A reset during a radio transfer drops the progress: the node waits in radio DFU and the transfer starts over.
+
 ---
 
 ### Erase/Factory Reset
