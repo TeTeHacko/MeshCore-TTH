@@ -403,9 +403,10 @@ The ones that change what a node does; set in `platformio.ini` /
 | `DISABLE_PACKET_LOG` | observer variants | `log start` answers `Err - no packet log in this build: rxlog, pktlog, stats-hourly` and the repeater writes no `/packet_log`. Upstream's text log adds ~100 B per frame heard or sent to InternalFS (28 kB on nRF52): a mast with ~1,100 frames an hour fills it in about a quarter of an hour, and then prefs no longer save. `log` still prints and `log erase` still removes a file left from an older build |
 | `BOT_CHANNEL_PSK`, `BOT_COMMANDS` | unset | channel bot |
 | `RADIO_DIAG`, `PIN_DIAG`, `LORA_POLL_IRQ` | unset | radio diagnostics, DIO1-less operation |
-| `FW_OTA` | nRF52 `-ota` and XIAO S3 `_ota` images | signed firmware updates, [ESP32 details](esp32-ota.md) |
+| `FW_OTA` | released nRF52 `-ota` images and `Xiao_S3_repeater-ota` | signed firmware updates, [ESP32 details](esp32-ota.md) |
 | `FW_OTA_TEST_CRASH` | undefined | ESP32 bench only, panic on a pending trial to test rollback |
-| `FW_ROLLBACK` | unset (bench builds `*_rollback` only) | nRF52840, on top of `FW_OTA`: the previous image comes back when the new one does not confirm itself; needs a bootloader built with `APP_ROLLBACK`. See [nrf52-rollback.md](nrf52-rollback.md) |
+| `FW_ROLLBACK` | unset; on in the released `-ota` images of the XIAO repeater, room server, sensor and the SenseCAP Solar repeater | nRF52840, on top of `FW_OTA`: the previous image comes back when the new one does not confirm itself; needs a bootloader built with `APP_ROLLBACK` (`0.11.0-tth5`). See [nrf52-rollback.md](nrf52-rollback.md) |
+| `FWR_EXT_FLASH` | set by `Xiao_nrf52` and `SenseCap_Solar` | the board has the flash chip `FW_ROLLBACK` drives on P0.20-P0.25; without it the build stops |
 | `WITH_LDFU_SENDER` | unset (in no environment) | companion with an SX1262: sends a firmware image to a node in LDFU radio DFU, command `0x70`. ~12 kB of RAM, 7 kB of flash. See [ldfu-companion.md](ldfu-companion.md) |
 | `PATH_HASH_MODE_DEFAULT` | `1` (2 B per hop) | path hash width for a node without prefs |
 | `ACL_TS_MAX_AHEAD` | `86400` (s) | a client timestamp further ahead of the node's clock is not stored as the replay floor |

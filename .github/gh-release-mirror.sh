@@ -7,7 +7,8 @@
 #
 # Converges instead of copying "the one new release": every run brings the
 # newest $KEEP releases of Gitea over -- creates what is missing, uploads
-# assets a failed run left out -- so a GitHub outage is mended by the next
+# assets a failed run left out, replaces a SHA256SUMS(.sig) that changed
+# (tth-pub/fw-signing adds the .blsigned.zip packages after the release) -- so a GitHub outage is mended by the next
 # run. GitHub is the ARCHIVE: Gitea keeps $KEEP, GitHub the newest $GH_KEEP
 # (older ones are deleted, their tags stay), so an older build stays
 # downloadable for a rollback over USB/BLE. Their notes' links to Gitea
@@ -115,9 +116,22 @@ while read -r rel; do
 	have=$(jq -r '.assets[]? | (.label // "" | select(. != "")) // .name' <<<"$ghrel" | sort)
 	n=0
 	while read -r name url; do
-		grep -qxF "$name" <<<"$have" && continue
+		stale=""
+		if grep -qxF "$name" <<<"$have"; then
+			case "$name" in SHA256SUMS | SHA256SUMS.sig) ;; *) continue ;; esac
+			read -r stale digest ghurl < <(jq -r --arg n "$name" '.assets[]?
+				| select(((.label // "" | select(. != "")) // .name) == $n)
+				| "\(.id) \(.digest // "-") \(.browser_download_url)"' <<<"$ghrel")
+			curl -sSfL --retry 3 -o "$tmp/asset" "$url"
+			if [ "$digest" = - ]; then
+				curl -sSfL --retry 3 -o "$tmp/ghasset" "$ghurl"
+				digest="sha256:$(sha256sum <"$tmp/ghasset" | cut -d' ' -f1)"
+			fi
+			[ "$digest" = "sha256:$(sha256sum <"$tmp/asset" | cut -d' ' -f1)" ] && continue
+		fi
 		n=$((n + 1))
 		[ "$DRY" = 1 ] && continue
+		[ -n "$stale" ] && ghapi -f -X DELETE "$gh/releases/assets/$stale" >/dev/null
 		curl -sSfL --retry 3 -o "$tmp/asset" "$url"
 		ghapi -f -X POST -H 'Content-Type: application/octet-stream' --data-binary "@$tmp/asset" \
 			"$up/releases/$id/assets?name=$(enc "$name")&label=$(enc "$name")" >/dev/null

@@ -13,19 +13,26 @@ works the same (it reports version 0.11.0 in its beacons).
 
 ## Build
 
-Off in every environment of the repository. Turn it on with a local
-environment (`platformio.local.ini`):
+On in the released BLE companions of the XIAO nRF52840, SenseCAP Solar, RAK4631 and
+Heltec T114. Only the XIAO has sent an image, on the other three it is compiled only. The
+T1000-E has an LR1110, which the sender does not drive.
+
+For another environment add the two lines of `[ldfu_sender]` (`platformio.ini`), e.g. in
+`platformio.local.ini`:
 
 ```ini
-[env:ldfu_companion_ble]
-extends = env:Xiao_nrf52_companion_radio_ble
+[env:ldfu_companion]
+extends = env:<an SX1262 companion>
 build_flags =
-  ${env:Xiao_nrf52_companion_radio_ble.build_flags}
-  -D WITH_LDFU_SENDER=1
+  ${env:<an SX1262 companion>.build_flags}
+  ${ldfu_sender.build_flags}
 build_src_filter =
-  ${env:Xiao_nrf52_companion_radio_ble.build_src_filter}
-  +<helpers/ldfu/*.cpp>
+  ${env:<an SX1262 companion>.build_src_filter}
+  ${ldfu_sender.build_src_filter}
 ```
+
+The app needs no change to carry on: a companion without the sender and one with it look the
+same until it gets `CMD_LDFU`.
 
 On an ESP32-S3 it also builds together with [signed companion updates](companion-fw-update.md)
 (`0x71`; compiled only, never run): a running LDFU session refuses `0x71`, a trial

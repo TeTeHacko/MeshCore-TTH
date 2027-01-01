@@ -1,2 +1,6 @@
 # SPDX-License-Identifier: MIT
+# Signers whose releases verify. The first is the key of tth/meshcore-tth (secret
+# FW_SIGNING_KEY there until 12/2026); scripts/keys-init.sh appends the key of this repo.
 meshcore-fw@tth namespaces="meshcore-fw" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAOJAwaP/iddhVlx07ZUlaE2+Ygl0yGTpiaHEe74f/+Q
+# 2026-12-07: signer of tth-pub/fw-signing (secret FW_SIGNING_KEY, scripts/keys-init.sh)
+meshcore-fw@tth namespaces="meshcore-fw" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFPgaRg8N9foYxMBzbWPsyPrI2KYi+o9rAo0CLXofy6L

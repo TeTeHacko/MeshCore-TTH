@@ -3,6 +3,9 @@
 #ifndef FW_OTA
 #error "FW_ROLLBACK is a part of FW_OTA"
 #endif
+#ifndef FWR_EXT_FLASH
+#error "FW_ROLLBACK drives the external flash on P0.20-25: only boards with -D FWR_EXT_FLASH=1 (their variant platformio.ini)"
+#endif
 
 #include "FwTrial.h"
 

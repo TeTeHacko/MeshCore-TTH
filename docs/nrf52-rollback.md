@@ -1,4 +1,4 @@
-# Return to the previous firmware on nRF52840 (prototype)
+# Return to the previous firmware on nRF52840
 
 An update pushed with `fw apply` ([ota.md](ota.md)) that crashes, hangs or never gets its
 receiver running is taken back by the node itself: the previous image is kept in the
@@ -6,9 +6,24 @@ external flash chip and the **bootloader** puts it back. The new firmware does n
 cooperate, not even to reach `main()`.
 
 > [!WARNING]
-> A prototype. It is off in every released image and in every release of the bootloader.
-> The two builds that have it (`Xiao_nrf52_repeater_rollback`,
-> `SenseCap_Solar_repeater_rollback` in `variants/tth_fleet`) are for the bench.
+> New and little tried ([what was](#tried-on-the-bench)): each case once on the bench, never with
+> a real power cut, never on a mast. No promise of stability.
+
+## Where it is
+
+| | |
+|---|---|
+| firmware | released `-ota` and `-observer-ota` images of the XIAO nRF52840 repeater, room server and sensor and of the SenseCAP Solar repeater |
+| bootloader | our releases from `0.11.0-tth5` on (XIAO, XIAO Sense, SenseCAP Solar) |
+
+It takes both. On any other bootloader the images behave as before: `fw apply` is the same and
+`fw status` only ends with `, no rollback: bootloader`.
+
+The other boards do not get it: the flash chip driver drives P0.20-P0.25, and on the RAK4631,
+the Heltec T114 and the T1000-E those pins are wired to something else.
+
+Your own build: `-D FW_ROLLBACK=1 -Wl,--wrap=flash_nrf5x_event_cb` on top of `FW_OTA`, in an
+env of a board that says `FWR_EXT_FLASH`.
 
 It needs three things, and `fw status` says beforehand which one is missing:
 
@@ -83,18 +98,18 @@ hand, no peripheral, no DMA). `src/helpers/FwTrial.cpp` is the application's sid
 
 ## One bootloader with every way
 
-The bootloader built with `APP_WRITES_SETTINGS=1 APP_ROLLBACK=1 LDFU=1 LTO=1` (branch
-`all-ota` of our nRF52 bootloader, in no release yet) has USB, BLE DFU, radio DFU
+The bootloader built with `APP_WRITES_SETTINGS=1 APP_ROLLBACK=1 LDFU=1 LTO=1` (our nRF52
+bootloader, released as `0.11.0-tth5`) has USB, BLE DFU, radio DFU
 ([LDFU](https://github.com/mesh-cz/LDFU) 1.1.0) and the rollback in one image. Its version
 stays `0.11.0-tthN`; the firmware recognises it by the bits in the structure at `0xFD900`:
 
 | bootloader | `start ota` | `start ldfu ota` | `fw apply` |
 |---|---|---|---|
-| ours of today (`0.11.0-tth4`) | BLE DFU | `ERR: bootloader is not LDFU` | no token, no rollback |
+| ours up to `0.11.0-tth4` | BLE DFU | `ERR: bootloader is not LDFU` | no token, no rollback |
 | LDFU 1.1.0 (`ldfu-1.1.0`) | `ERR: LDFU bootloader, use: start ldfu ota` | radio DFU | token |
-| with every way | BLE DFU | radio DFU | token and rollback |
+| with every way (`0.11.0-tth5`) | BLE DFU | radio DFU | token and rollback |
 
-Older firmware on it runs as on today's: `start ldfu ota` says it is not LDFU, `fw apply`
+Older firmware on it runs as on `0.11.0-tth4`: `start ldfu ota` says it is not LDFU, `fw apply`
 gives no token.
 
 **Without a valid application** the bootloader first restores the previous image if it can.
@@ -167,11 +182,16 @@ has no other way back without SWD; there the locked build refused an unsigned bo
   locked bootloader that matters.
 - A companion that uses the external flash through QSPI may need a power cycle to find the
   chip again after it was put to sleep.
+- The backup overwrites the external flash from 1 MB up. A XIAO that used to be a companion
+  still has its filesystem there: switched back to a companion later, it may find it damaged.
+  Export what you want to keep first, and expect to format it.
+- The OTA tools count the update done once the node answers with the new version, which is
+  during the trial. Ask `fw status` again some 3 minutes later: `took back` says it came back.
 - An updater that retries by itself has to skip a version the node reports as taken back.
 
 ## Cost
 
-Measured on `Xiao_nrf52_repeater_rollback` and the XIAO bootloader (gcc of each build):
+Measured on a XIAO repeater built with `FW_ROLLBACK` and the XIAO bootloader (gcc of each build):
 
 | | |
 |---|---|
@@ -214,8 +234,8 @@ packages, each case once:
 | room server: good image | confirmed, settings kept |
 | room server: image that crashes before `main()` | back 56 s after `fw apply`, `crash or reboot` |
 
-There is no sensor build for this board; the sensor with `FW_ROLLBACK` is only compiled
-(`Xiao_nrf52_sensor`), never run.
+The sensor with `FW_ROLLBACK` is only compiled (`Xiao_nrf52_sensor`), never run; there is no
+sensor build for the SenseCAP Solar. The SenseCAP room server was tried but is not released.
 
 ### Putting the bootloader in over USB
 

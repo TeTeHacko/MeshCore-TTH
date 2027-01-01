@@ -70,7 +70,7 @@ How it works: [docs/ota.md](../docs/ota.md).
 
 | tool | what |
 |---|---|
-| `ldfu_send.py` | send a DFU package to a node with an LDFU bootloader through a `WITH_LDFU_SENDER` companion, over USB (`--port`) or BLE (`--ble`); `--status`, `--cancel`. Test: `.tth/tools/test_ldfu_send.py` |
+| `ldfu_send.py` | send a DFU package to a node with an LDFU bootloader through a `WITH_LDFU_SENDER` companion (the released BLE companions of the nRF52840 SX1262 boards), over USB (`--port`) or BLE (`--ble`); `--status`, `--cancel`. Test: `.tth/tools/test_ldfu_send.py` |
 
 How it works: [docs/ldfu-companion.md](../docs/ldfu-companion.md).
 
