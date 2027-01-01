@@ -387,6 +387,7 @@ Co stáhnout (`<deska>`: `Xiao_nrf52`, `SenseCap_Solar`, `RAK_4631`, `t1000e`,
 | senzor | `Xiao_nrf52_sensor-ota-…` | XIAO |
 | companion | `<deska>_companion_radio_ble-…` | všech pět nRF52, `Heltec_v3` |
 | Heltec V3 | `Heltec_v3_repeater-…` | ESP32 |
+| repeater XIAO ESP32-S3 | `Xiao_S3_repeater-ota-…` | ESP32-S3 s Wio-SX1262 na pinových lištách (ne sada s B2B konektorem); [první nahrání](docs/esp32-ota.md#moving-a-node-to-it) |
 | Waveshare RP2040-LoRa | `waveshare_rp2040_lora_{repeater,room_server,companion_radio_usb}-…` | RP2040 |
 
 Repeater, room server a senzor na nRF52 se vydávají **jen s aktualizací od
@@ -465,8 +466,8 @@ rádiem a chce token, který `fw apply` vypsal (nebo vlastní: `fw apply <16 hex
   aplikace [meshcore-open](https://git.rfa.cz/tth-pub/meshcore-open), správa
   repeateru → Firmware update (OTA), deltu si najde v releasu sám.
   Postup a čísla: [docs/ota.md](docs/ota.md).
-  Pro XIAO ESP32-S3 jsou zvlášť [testovací sestavení se dvěma sloty](docs/esp32-ota.md)
-  včetně aktualizace companionu přes USB a spárované BLE. Čekají na zkoušku na desce.
+  Repeater XIAO ESP32-S3 se vydává jako `Xiao_S3_repeater-ota` se
+  [dvěma sloty a návratem](docs/esp32-ota.md) (nové, vyzkoušené jen na lavici).
 * **Experimentální i v rámci tohoto forku**: obrazy přicházejí s každým
   releasem (viz upozornění nahoře) a stabilitu neslibujeme. Repeater, room
   server a senzor na XIAO nRF52840 a repeater na SenseCAP Solar umí s naším
@@ -895,6 +896,7 @@ What to download (`<board>`: `Xiao_nrf52`, `SenseCap_Solar`, `RAK_4631`,
 | sensor | `Xiao_nrf52_sensor-ota-…` | XIAO |
 | companion | `<board>_companion_radio_ble-…` | all five nRF52, `Heltec_v3` |
 | Heltec V3 | `Heltec_v3_repeater-…` | ESP32 |
+| XIAO ESP32-S3 repeater | `Xiao_S3_repeater-ota-…` | ESP32-S3 with a Wio-SX1262 on the header pins (not the B2B connector kit); [first flash](docs/esp32-ota.md#moving-a-node-to-it) |
 | Waveshare RP2040-LoRa | `waveshare_rp2040_lora_{repeater,room_server,companion_radio_usb}-…` | RP2040 |
 
 The nRF52 repeater, room server and sensor are published **only with
@@ -974,8 +976,8 @@ an LDFU bootloader it comes back over the radio and asks for the token
   fork, repeater management → Firmware update (OTA), which finds the delta in
   the release by itself. How it works and bench numbers:
   [docs/ota.md](docs/ota.md).
-  Separate [dual-slot XIAO ESP32-S3 builds](docs/esp32-ota.md) include
-  companion updates over USB and paired BLE. Hardware testing is pending.
+  The XIAO ESP32-S3 repeater is released as `Xiao_S3_repeater-ota` with
+  [two slots and a rollback](docs/esp32-ota.md) (new, tried on the bench only).
 * **Experimental even within this fork**: the images come with every
   release (see the warning above), no promise of stability. The XIAO nRF52840
   repeater, room server and sensor and the SenseCAP Solar repeater [take a bad

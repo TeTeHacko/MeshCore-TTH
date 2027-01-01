@@ -35,10 +35,12 @@
 # update, FwUpdate), as <env>-ota and, for OBS_ENVS, <env>-observer-ota -- no
 # image of these without it (31. 12. 2026). The suffix is part of the image's
 # FW_OTA_TARGET: renaming it would make nodes refuse their next package. ENVS
-# holds only what has no OTA build (companions, ESP32, RP2040). Each -ota image
-# comes with its .uf2/.zip (the first flash, over USB or BLE), a
-# full .mcfw package and a delta from the same image of every kept earlier
-# release (its zip's firmware.bin, checked against that release's SHA256SUMS);
+# holds only what has no OTA build (companions, other ESP32, RP2040). The XIAO
+# ESP32-S3 repeater is an OTA_ENVS env too (dual slot, docs/esp32-ota.md). Each
+# -ota image comes with its .uf2/.zip (ESP32: .bin and -merged.bin), a full
+# .mcfw package and a delta from the same image of every kept earlier release
+# (the zip's firmware.bin or the ESP32 .bin, checked against that release's
+# SHA256SUMS);
 # over the mesh a node takes only deltas, and none older than itself.
 # Packages and SHA256SUMS are signed with OTA_SIGNING_KEY (meshcore-ota@tth-pub,
 # tools/ota_allowed_signers); manifest.json lists what is there.
@@ -135,10 +137,12 @@ env:
   # release, which builds the same observer image). RAM 37-39 %, flash 41-58 %.
   OBS_ENVS: >-
     Xiao_nrf52_repeater SenseCap_Solar_repeater RAK_4631_repeater t1000e_repeater Heltec_t114_repeater
-  # nRF52 envs with a text console: released only as experimental -ota images
+  # envs with a text console and an admin-pushed update: released only as
+  # experimental -ota images (ESP32-S3: dual slot, docs/esp32-ota.md)
   OTA_ENVS: >-
     Xiao_nrf52_repeater Xiao_nrf52_room_server Xiao_nrf52_sensor SenseCap_Solar_repeater
     RAK_4631_repeater RAK_4631_room_server t1000e_repeater Heltec_t114_repeater
+    Xiao_S3_repeater
   PUB_REPO: tth-pub/meshcore-tth   # where delta bases come from, dry run or not
   # the signing tools (tth-pub/fw-signing), pinned: a new commit there is a
   # reviewed change here
@@ -305,26 +309,32 @@ jobs:
             'include "release-keep"; map(select(.tag_name != $t)) | keep($n; $w) | .[]' \
             "$bases/all.json" >"$bases/releases.jsonl" || : >"$bases/releases.jsonl"
           asset() { jq -r --arg n "$2" '.assets[] | select(.name == $n) | .browser_download_url' <<<"$1"; }
-          # ota_package <env> <artifact>: full package + deltas from earlier releases
+          # ota_package <env> <artifact> <zip|bin>: full package + deltas from
+          # earlier releases. zip: nRF52, the application is inside the DFU zip.
+          # bin: ESP32, the released .bin is the application itself.
           ota_package() {
-            local env=$1 art=$2 b=".pio/build/$1" tags img rel ptag url dir out
-            tools/ota_check_ramfunc.sh "$env"
+            local env=$1 art=$2 ext=$3 b=".pio/build/$1" tags img rel ptag url dir out
+            [ "$ext" = bin ] || tools/ota_check_ramfunc.sh "$env"
             tags=$(grep -aoE 'MCFW-TAGS target=[!-~]+ epoch=[0-9]+' "$b/firmware.elf" | head -1)
             img=$(sha256sum <"$b/firmware.bin" | cut -d' ' -f1)
             python3 tools/ota_pack.py pack "$env" --unsigned --out "$dist/$art-$TAG.mcfw"
-            jq --arg a "$art" --arg z "$art-$TAG.zip" --arg f "$art-$TAG.mcfw" --arg i "$img" --arg t "${tags#MCFW-TAGS }" \
-              '.envs[$a] = {zip: $z, ota: {image_sha256: $i, tags: $t, full: $f, deltas: {}}}' \
+            jq --arg a "$art" --arg e "$ext" --arg z "$art-$TAG.$ext" --arg f "$art-$TAG.mcfw" --arg i "$img" --arg t "${tags#MCFW-TAGS }" \
+              '.envs[$a] = {($e): $z, ota: {image_sha256: $i, tags: $t, full: $f, deltas: {}}}' \
               "$dist/manifest.json" >"$dist/m.tmp" && mv "$dist/m.tmp" "$dist/manifest.json"
             while read -r rel; do
               ptag=$(jq -r .tag_name <<<"$rel")
-              url=$(asset "$rel" "$art-$ptag.zip")
+              url=$(asset "$rel" "$art-$ptag.$ext")
               [ -n "$url" ] || continue  # that release had no such -ota image yet
               dir="$bases/$ptag"
               mkdir -p "$dir"
               [ -f "$dir/SHA256SUMS" ] || curl -sSfL --config - -o "$dir/SHA256SUMS" "$(asset "$rel" SHA256SUMS)" <<<"$auth"
-              curl -sSfL --config - -o "$dir/$art-$ptag.zip" "$url" <<<"$auth"
-              (cd "$dir" && grep " $art-$ptag.zip\$" SHA256SUMS | sha256sum -c --quiet -)
-              unzip -p "$dir/$art-$ptag.zip" firmware.bin >"$dir/$art.bin"
+              curl -sSfL --config - -o "$dir/$art-$ptag.$ext" "$url" <<<"$auth"
+              (cd "$dir" && grep " $art-$ptag.$ext\$" SHA256SUMS | sha256sum -c --quiet -)
+              if [ "$ext" = zip ]; then
+                unzip -p "$dir/$art-$ptag.zip" firmware.bin >"$dir/$art.bin"
+              else
+                cp "$dir/$art-$ptag.bin" "$dir/$art.bin"
+              fi
               out="$art-$TAG.from-$ptag.mcfw"
               if python3 tools/ota_pack.py diff "$env" --base "$dir/$art.bin" --unsigned --out "$dist/$out"; then
                 jq --arg a "$art" --arg p "$ptag" --arg f "$out" --arg s "$(sha256sum <"$dir/$art.bin" | cut -d' ' -f1)" \
@@ -461,7 +471,7 @@ jobs:
                 rm -rf ".pio/build/$env"
                 ln -s "$b" ".pio/build/$env"
                 unzip -p "$b/firmware.zip" firmware.bin >"$b/firmware.bin"
-                ota_package "$env" "$env$suffix"
+                ota_package "$env" "$env$suffix" zip
               fi
             elif [ -f "$b/firmware.uf2" ]; then  # RP2040
               cp "$b/firmware.uf2" "$dist/$env$suffix-$TAG.uf2"
@@ -470,6 +480,13 @@ jobs:
             else                                # ESP32
               cp "$b/firmware.bin" "$dist/$env$suffix-$TAG.bin"
               cp "$b/firmware-merged.bin" "$dist/$env$suffix-$TAG-merged.bin"
+              if [ -n "$variant" ]; then
+                v=$(grep -m1 -aoE 'v[0-9]+\.[0-9]+\.[0-9]+-tth[0-9a-f]+\+?' "$b/firmware.elf" || true)
+                case "$v" in *+) echo "::error::$env is dirty ($v)"; exit 1 ;; esac
+                rm -rf ".pio/build/$env"
+                ln -s "$b" ".pio/build/$env"
+                ota_package "$env" "$env$suffix" bin
+              fi
             fi
             echo "::endgroup::"
           done
@@ -579,6 +596,7 @@ jobs:
           auth="header = \"Authorization: token $TOKEN\""
           readme="$GITEA/$GITHUB_REPOSITORY#o-tomto-forku-meshcore-tth"
           rbdoc="$GITEA/$GITHUB_REPOSITORY/src/commit/$SHA/docs/nrf52-rollback.md"
+          espdoc="$GITEA/$GITHUB_REPOSITORY/src/commit/$SHA/docs/esp32-ota.md"
           note=$(cat <<EOF
           - **BLE PIN \`123456\` a admin heslo \`password\` jsou zástupné.** Po nahrání je změň: \`password <nové>\` (nejvýš 15
             znaků), \`ble pin <6 číslic>\`.
@@ -591,6 +609,9 @@ jobs:
             a repeater na SenseCAP Solar vezmou po \`fw apply\` zpátky obraz, který nenaběhne. Jen s naším bootloaderem
             \`0.11.0-tth5\` a novějším, jinak se nic nemění ([popis]($rbdoc)). \`fw status\` končí \`, rollback\`; po
             aktualizaci se za 3 minuty zeptej znovu.
+          - **\`Xiao_S3_repeater-ota\`** (nové, experimentální): XIAO ESP32-S3 s Wio-SX1262 na pinových lištách (ne sada
+            s B2B konektorem), podepsané aktualizace do druhého slotu s návratem. Poprvé nahrej \`-merged.bin\` přes USB bez
+            mazání celé flash ([popis]($espdoc)).
           - **\`*-observer-ota\`**: repeater s BLE konzolí a buffery \`rxlog\` / \`pktlog\` pro repeater observer. BLE je po
             nahrání vypnuté: nejdřív \`ble pin\`, pak \`ble on\`.
           - **RX duty cycle** (\`set radio.rxps\`, jen SX1262) je zabudovaný a vypnutý.
@@ -616,6 +637,9 @@ jobs:
             and the SenseCAP Solar repeater restore the previous one when an image installed by \`fw apply\` does not come
             up. Only on our bootloader \`0.11.0-tth5\` or newer, nothing changes otherwise ([how]($rbdoc)). \`fw status\`
             ends with \`, rollback\`; ask again 3 minutes after an update.
+          - **\`Xiao_S3_repeater-ota\`** (new, experimental): XIAO ESP32-S3 with a Wio-SX1262 on the header pins (not the
+            B2B connector kit), signed updates into the second slot with a rollback. First flash \`-merged.bin\` over USB
+            without erasing the flash ([how]($espdoc)).
           - **\`*-observer-ota\`**: repeater with a BLE console and the \`rxlog\` / \`pktlog\` rings for the repeater
             observer. BLE is off after flashing: \`ble pin\` first, then \`ble on\`.
           - **RX duty cycle** (\`set radio.rxps\`, SX1262 only) is built in and off.

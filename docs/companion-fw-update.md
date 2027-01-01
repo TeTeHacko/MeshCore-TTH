@@ -38,7 +38,7 @@ offsets refer to the **whole package**, including its 256-byte manifest.
 | 28 | 4 | maximum package bytes, 0 if unavailable |
 | 32 | 4 | INFO only, running build Unix epoch |
 | 36 | 32 | running app SHA256 including esptool trailer, raw bytes |
-| 68 | 48 | target (board and role, e.g. Xiao_S3_companion_ota), NUL-padded ASCII |
+| 68 | 48 | target (board and role, e.g. Xiao_S3_companion_radio_ble-ota), NUL-padded ASCII |
 | 116 | 20 | running version, NUL-padded ASCII |
 | 136 | 4 | running app size |
 | 140 | 4 | capabilities, bit 0 full, bit 1 delta, bit 2 resume, bit 3 boot rollback, bit 4 independent power confirmation |

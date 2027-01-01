@@ -1,20 +1,54 @@
-# Signed updates on the XIAO ESP32-S3 (bench only)
+# Signed updates on the XIAO ESP32-S3 (experimental)
 
-**HW-UNVERIFIED.** Build from source. No release artifacts or automatic
-deployments. Existing environments keep their settings.
+A signed package goes into the other application slot, and an image that does not come up is
+rolled back by the ESP-IDF bootloader. New and little tried ([results](#bench-results-31-december-2026),
+[not tried](#not-tried)), no promise of stability.
 
-The environments below are bench ones and live in `variants/tth_fleet/platformio.ini`,
-which the public repository does not carry. Elsewhere the same image is the
-upstream environment plus `-D FW_OTA=1`, `-D FW_OTA_PUBKEY='"${ota.pubkey}"'` and
-`pre:tools/build_version.py` in `extra_scripts` (the companion also takes
-`-D ENABLE_USB_INTERFACE`).
+## What is released
 
-| PlatformIO environment | Transfer |
+`Xiao_S3_repeater-ota`: a repeater on a XIAO ESP32-S3 with a Wio-SX1262 on the **header pins**
+(`variants/xiao_s3`). The kit with the B2B connector (`Xiao_S3_WIO`) has the radio on other
+pins and this image does not drive it. The room server, the sensor and the companion are
+not released; build them yourself.
+
+### Moving a node to it
+
+Once over USB, with the **merged** image, which brings the bootloader the updater insists on:
+
+```sh
+esptool.py --chip esp32s3 --port <port> write_flash 0x0 Xiao_S3_repeater-ota-<release>-merged.bin
+```
+
+* The partition table is the board's default_8MB.csv, the same as in upstream's XIAO S3 images.
+* Name, keys and settings live in SPIFFS, which this write does not reach. NVS (BLE bonds,
+  saved Wi-Fi) is erased.
+* Do not use "erase flash" or a full wipe: that takes SPIFFS along.
+* Check: `fw bl` answers `> dual slot, rollback`. If not, the bootloader or the partitions are
+  others and the updater refuses every package.
+
+Later releases come as packages, see [ota.md](ota.md). The plain `.bin` is for the
+application slot only; after an earlier Wi-Fi `start ota` the node may be running from the
+second slot, where writing the first one changes nothing.
+
+## Your own build
+
+Any XIAO S3 environment of `variants/xiao_s3` takes the signed updates with two settings
+in the environment of the shell; the companion also needs `-D ENABLE_USB_INTERFACE`:
+
+```sh
+PLATFORMIO_BUILD_FLAGS="-D FW_OTA=1" FW_OTA_VARIANT=ota pio run -e Xiao_S3_room_server
+```
+
+`FW_OTA_VARIANT` makes the target name (`Xiao_S3_room_server-ota`), which a node compares
+with the package's. Keep it: an image with another name takes no package built for this one.
+Packages are checked against `[ota] pubkey`.
+
+| Environment | Transfer |
 |---|---|
-| Xiao_S3_repeater_ota | admin CLI and binary mesh chunks, USB console |
-| Xiao_S3_room_server_ota | same |
-| Xiao_S3_sensor_ota | same |
-| Xiao_S3_companion_ota | [companion update v1](companion-fw-update.md), paired BLE and physical USB on the same image |
+| Xiao_S3_repeater | admin CLI and binary mesh chunks, USB console |
+| Xiao_S3_room_server | same, compiled and one update on the bench |
+| Xiao_S3_sensor | same, compiled and one update on the bench |
+| Xiao_S3_companion_radio_ble | [companion update v1](companion-fw-update.md), paired BLE and physical USB on the same image |
 
 The companion accepts update frames only on USB or its authenticated BLE
 interface. The ESP32 NUS RX characteristic requires encrypted MITM writes.
@@ -97,8 +131,8 @@ With the pinned tools the direct and merged paths both produce header
 reproduction with PlatformIO in ~/.platformio:
 
 ```sh
-pio run -e Xiao_S3_companion_ota -t mergebin
-python test/esp32_ota/run.py --bootloader-dir .pio/build/Xiao_S3_companion_ota
+pio run -e Xiao_S3_companion_radio_ble -t mergebin
+python test/esp32_ota/run.py --bootloader-dir .pio/build/Xiao_S3_companion_radio_ble
 ```
 
 * PlatformIO espressif32 6.11.0 builder/main.py and the Seeed board JSON
@@ -227,7 +261,7 @@ Power cuts (only chip resets over USB), the BATTERY refusal with
 the 180 s deadline without a working receiver, remote refusal of oversized or
 older packages and of `fw apply force`, the Wi-Fi `start ota` path, a mesh
 update over one or more hops, a full image over BLE, a delta between
-different sources, heap and PSRAM headroom. The HW-UNVERIFIED marker stays.
+different sources, heap and PSRAM headroom. The repeater is released with these open.
 
 ## Bench procedure
 
@@ -236,7 +270,7 @@ failure**. Steps 1-3 use the repeater, which has a console and packet
 counters. BLE comes only after flashing, writing and rollback hold up.
 
 Use a dedicated board with a working SX1262 and an antenna in RF isolation.
-The OTA environments carry the normal radio defaults and repeat on: keep
+The builds carry the normal radio defaults and repeat on: keep
 every node off the live mesh, and right after the first boot send
 `set repeat off`, `set advert.interval 0` and
 `set flood.advert.interval 0`. Set PORT to the board's exact
@@ -259,7 +293,8 @@ work=$(mktemp -d)
 key="$work/test.key"
 pub=$(python tools/ota_pack.py keygen --key "$key")
 (set -C && printf '[ota]\npubkey = %s\n' "$pub" > platformio.local.ini) || exit 1
-env=Xiao_S3_repeater_ota
+env=Xiao_S3_repeater
+export PLATFORMIO_BUILD_FLAGS="-D FW_OTA=1" FW_OTA_VARIANT=ota
 epoch=$(git log -1 --format=%ct)
 esptool="$HOME/.platformio/penv/bin/python $HOME/.platformio/packages/tool-esptoolpy/esptool.py"
 ```
@@ -334,7 +369,8 @@ breaking the radio; only the host test covers it.
 
 ### 4. Companion over USB
 
-Set `env=Xiao_S3_companion_ota`, build A and upload it over USB as in step 1,
+Set `env=Xiao_S3_companion_radio_ble` (with `-D ENABLE_USB_INTERFACE` added to
+`PLATFORMIO_BUILD_FLAGS`), build A and upload it over USB as in step 1,
 then build B and B.full as in step 2 and a delta:
 `python tools/ota_pack.py diff "$env" --key "$key" --base "$work/A.bin" --out "$work/B.delta"`.
 `python tools/ota_companion.py --port "$PORT"` must show capacity 2097120 and
@@ -369,5 +405,4 @@ with an authorized admin and a known direct route, run
 `python tools/ota_mesh_push.py "$COMPANION" "$NODE" "$work/B.delta" --apply`.
 Expect B and normal RX after reboot. Verify remote refusal of
 `fw begin 57345`, older packages and `fw apply force`. Check that `start ota`
-still starts the Wi-Fi service when idle. Reboot to exit. Remove the
-HW-UNVERIFIED marker only after all of the above.
+still starts the Wi-Fi service when idle. Reboot to exit.
