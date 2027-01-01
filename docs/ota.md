@@ -112,10 +112,11 @@ nodes update as before.
 
 ## When an update goes wrong
 
-No second bank, no automatic rollback (a prototype for the bench:
-[nrf52-rollback.md](nrf52-rollback.md)). The checks above stop a *corrupt* package,
-but firmware that passes them and still boots into a broken state keeps running.
-Two watchdogs catch that. The deaf-receiver one is **off by default** -- turn it
+No second bank. The XIAO repeater, room server and sensor and the SenseCAP Solar repeater
+take a bad image back by themselves, on a bootloader from `0.11.0-tth5` on
+([nrf52-rollback.md](nrf52-rollback.md); new and little tried). Everywhere else there is no
+rollback: the checks above stop a *corrupt* package, but firmware that passes them and still
+boots into a broken state keeps running. Two watchdogs catch that. The deaf-receiver one is **off by default** -- turn it
 on for nodes you push to; the TX stall one is on in repeaters:
 
     set radio.silence <min>   re-arm the receiver, then reboot, if it hears nothing

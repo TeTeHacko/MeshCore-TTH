@@ -347,8 +347,8 @@ jobs:
             spec[$1$3]="$1|$2|$3|${4:-}"
           }
           for env in $ENVS; do add "$env" "" ""; done
-          for env in $OTA_ENVS; do add "$env" "-D FW_OTA=1" "-ota" ota; done
-          for env in $OBS_ENVS; do add "$env" "$OBS_FLAGS -D FW_OTA=1" "-observer-ota" observer-ota; done
+          for env in $OTA_ENVS; do add "$env" "$(ota_flags "$env")" "-ota" ota; done
+          for env in $OBS_ENVS; do add "$env" "$OBS_FLAGS $(ota_flags "$env")" "-observer-ota" observer-ota; done
           # Builds run PARALLEL at a time: one by one they took 38 of the run's
           # 40 minutes on a 24-core runner that sat mostly idle.
           bdir="$RUNNER_TEMP/build" logs="$RUNNER_TEMP/logs"
@@ -578,6 +578,7 @@ jobs:
           api="$GITEA/api/v1/repos/$GITHUB_REPOSITORY"
           auth="header = \"Authorization: token $TOKEN\""
           readme="$GITEA/$GITHUB_REPOSITORY#o-tomto-forku-meshcore-tth"
+          rbdoc="$GITEA/$GITHUB_REPOSITORY/src/commit/$SHA/docs/nrf52-rollback.md"
           note=$(cat <<EOF
           - **BLE PIN \`123456\` a admin heslo \`password\` jsou zástupné.** Po nahrání je změň: \`password <nové>\` (nejvýš 15
             znaků), \`ble pin <6 číslic>\`.
@@ -586,6 +587,10 @@ jobs:
             regiony \`cz\` a \`cs\`. **Platí jen pro nový nebo smazaný uzel** – nové nahrání ponechá uložené nastavení.
           - **Repeater, room server a senzor na nRF52 se vydávají jen s aktualizací firmwaru od admina (\`*-ota\`)**, obrazy
             bez ní už nejsou. Máš obraz bez OTA? Jednou nahraj \`-ota\` své desky a role přes USB nebo BLE, nastavení zůstane.
+          - **Návrat vadného obrazu** (nové, vyzkoušené jen na lavici): repeater, room server a senzor na XIAO nRF52840
+            a repeater na SenseCAP Solar vezmou po \`fw apply\` zpátky obraz, který nenaběhne. Jen s naším bootloaderem
+            \`0.11.0-tth5\` a novějším, jinak se nic nemění ([popis]($rbdoc)). \`fw status\` končí \`, rollback\`; po
+            aktualizaci se za 3 minuty zeptej znovu.
           - **\`*-observer-ota\`**: repeater s BLE konzolí a buffery \`rxlog\` / \`pktlog\` pro repeater observer. BLE je po
             nahrání vypnuté: nejdřív \`ble pin\`, pak \`ble on\`.
           - **RX duty cycle** (\`set radio.rxps\`, jen SX1262) je zabudovaný a vypnutý.
@@ -605,6 +610,10 @@ jobs:
           - **nRF52 repeater, room server and sensor are published only with admin-pushed firmware update (\`*-ota\`)**;
             the images without it are gone. Running one? Flash the \`-ota\` image of your board and role once over USB or BLE,
             settings are kept.
+          - **A bad image is taken back** (new, tried on the bench only): the XIAO nRF52840 repeater, room server and sensor
+            and the SenseCAP Solar repeater restore the previous one when an image installed by \`fw apply\` does not come
+            up. Only on our bootloader \`0.11.0-tth5\` or newer, nothing changes otherwise ([how]($rbdoc)). \`fw status\`
+            ends with \`, rollback\`; ask again 3 minutes after an update.
           - **\`*-observer-ota\`**: repeater with a BLE console and the \`rxlog\` / \`pktlog\` rings for the repeater
             observer. BLE is off after flashing: \`ble pin\` first, then \`ble on\`.
           - **RX duty cycle** (\`set radio.rxps\`, SX1262 only) is built in and off.

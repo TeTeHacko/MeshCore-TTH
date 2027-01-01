@@ -464,9 +464,12 @@ rádiem a chce token, který `fw apply` vypsal (nebo vlastní: `fw apply <16 hex
   Pro XIAO ESP32-S3 jsou zvlášť [testovací sestavení se dvěma sloty](docs/esp32-ota.md)
   včetně aktualizace companionu přes USB a spárované BLE. Čekají na zkoušku na desce.
 * **Experimentální i v rámci tohoto forku**: obrazy přicházejí s každým
-  releasem (viz upozornění nahoře) a nemají druhou banku ani automatický
-  návrat. Vadný firmware, který nabootuje, běží, dokud nepošlete další;
-  takový, který nenabootuje, chce USB/BLE DFU v ruce. Vyzkoušeno na lavici
+  releasem (viz upozornění nahoře) a stabilitu neslibujeme. Repeater, room
+  server a senzor na XIAO nRF52840 a repeater na SenseCAP Solar umí s naším
+  bootloaderem `0.11.0-tth5` a novějším [vzít vadný obraz
+  zpátky](docs/nrf52-rollback.md) (nové, vyzkoušené jen na lavici). Jinde druhá
+  banka ani automatický návrat nejsou: vadný firmware, který nabootuje, běží,
+  dokud nepošlete další; takový, který nenabootuje, chce USB/BLE DFU v ruce. Vyzkoušeno na lavici
   (XIAO, USB, mesh, vedlejší kanál) a od 13. 11. 2026 na dvou našich
   stožárech. Proti obrazu, který nabootuje s mrtvým rádiem, jsou watchdogy
   rádia (viz Diagnostika a provoz): pro uzly, kam posíláte OTA, zapněte
@@ -965,9 +968,12 @@ an LDFU bootloader it comes back over the radio and asks for the token
   Separate [dual-slot XIAO ESP32-S3 builds](docs/esp32-ota.md) include
   companion updates over USB and paired BLE. Hardware testing is pending.
 * **Experimental even within this fork**: the images come with every
-  release (see the warning above) and have no second bank and no automatic
-  rollback. A bad firmware that boots keeps running until you push the next
-  one; one that does not boot needs USB/BLE DFU in hand. Tried on the bench
+  release (see the warning above), no promise of stability. The XIAO nRF52840
+  repeater, room server and sensor and the SenseCAP Solar repeater [take a bad
+  image back](docs/nrf52-rollback.md) on our bootloader `0.11.0-tth5` or newer
+  (new, tried on the bench only). Elsewhere there is no second bank and no
+  automatic rollback: a bad firmware that boots keeps running until you push
+  the next one; one that does not boot needs USB/BLE DFU in hand. Tried on the bench
   (XIAO, USB, mesh, side channel) and on two of our masts since 13. 11. 2026.
   The radio watchdogs (see Diagnostics and operations) catch an image that
   boots with a dead radio: switch `set radio.silence` on for nodes you push

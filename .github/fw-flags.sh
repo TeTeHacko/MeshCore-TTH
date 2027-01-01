@@ -29,3 +29,19 @@ OBS_FLAGS='-D BLE_PIN_CODE=123456 -D RPT_BLE_DEFAULT_OFF=1
 PUB_FLAGS=${PUB_FLAGS//$'\n'/ }
 OBS_FLAGS=${OBS_FLAGS//$'\n'/ }
 export PUB_FLAGS OBS_FLAGS
+
+# Flags of an -ota image (admin-pushed update), by env. FW_ROLLBACK (the previous
+# firmware comes back when a new one does not confirm itself,
+# docs/nrf52-rollback.md) only on boards with the 2 MB flash chip the backup goes
+# to: it is bit-banged on P0.20-25, which RAK4631, T114 and T1000-E wire to other
+# things (on the T114 to the radio). FwTrial.cpp refuses to build without
+# -D FWR_EXT_FLASH of the variant. The --wrap keeps the SoftDevice event of the
+# one-word confirmation away from the framework's flash driver.
+ROLLBACK_ENVS='Xiao_nrf52_repeater Xiao_nrf52_room_server Xiao_nrf52_sensor SenseCap_Solar_repeater'
+ota_flags() {
+	local f='-D FW_OTA=1'
+	case " $ROLLBACK_ENVS " in
+	*" $1 "*) f="$f -D FW_ROLLBACK=1 -Wl,--wrap=flash_nrf5x_event_cb" ;;
+	esac
+	echo "$f"
+}
