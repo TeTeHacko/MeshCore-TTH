@@ -302,6 +302,10 @@ Kolik to dá pro váš uzel (deska, firmware, nastavení, provoz, baterie, panel
   0x76; `ENV_INCLUDE_BMP3XX`, výchozí adresa `TELEM_BMP3XX_ADDRESS`). Měří jen na
   vyžádání a mezi čteními spí; první měření po startu, které je u tohoto čipu
   nesmyslné, se zahodí už při inicializaci.
+* Companion s SX1262 (vydávané BLE obrazy XIAO nRF52840, SenseCAP Solar, RAK4631
+  a Heltec T114): **pošle celý obraz uzlu s bootloaderem LDFU**, z počítače
+  `tools/ldfu_send.py`. Experimentální, odeslání vyzkoušeno jen na XIAO; během
+  přenosu companion není na meshi: [docs/ldfu-companion.md](docs/ldfu-companion.md).
 * Companion: `gps duty` přežije reboot, kopie data sestavení má hlídanou
   délku. Export privátního klíče, čtení BLE PINu a jeho změna (i přes CLI
   `set pin`) jdou jen přes spárované BLE, ne přes USB, UART ani WiFi/TCP,
@@ -804,6 +808,11 @@ panel): [power calculator](docs/power-calculator.md).
   0x76 with SDO to GND; `ENV_INCLUDE_BMP3XX`, default address
   `TELEM_BMP3XX_ADDRESS`). It measures on demand and sleeps between reads; the
   first conversion after boot, which this chip gets wrong, is spent during init.
+* Companion with an SX1262 (released BLE images of the XIAO nRF52840, SenseCAP
+  Solar, RAK4631 and Heltec T114): **sends a whole image to a node on an LDFU
+  bootloader**, from a PC with `tools/ldfu_send.py`. Experimental, sending tried
+  on the XIAO only; the companion is off the mesh during a transfer:
+  [docs/ldfu-companion.md](docs/ldfu-companion.md).
 * Companion: `gps duty` persists, bounded build-date copy. Private key
   export, reading the BLE PIN and changing it (CLI `set pin` included) work
   only over paired BLE, never over USB, a UART or WiFi/TCP, and the reply that

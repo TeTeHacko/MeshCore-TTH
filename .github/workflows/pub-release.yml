@@ -594,6 +594,8 @@ jobs:
           - **\`*-observer-ota\`**: repeater s BLE konzolí a buffery \`rxlog\` / \`pktlog\` pro repeater observer. BLE je po
             nahrání vypnuté: nejdřív \`ble pin\`, pak \`ble on\`.
           - **RX duty cycle** (\`set radio.rxps\`, jen SX1262) je zabudovaný a vypnutý.
+          - **BLE companion** XIAO nRF52840, SenseCAP Solar, RAK4631 a T114 umí poslat celý obraz uzlu s bootloaderem
+            LDFU (\`tools/ldfu_send.py\`). Experimentální, vyzkoušeno jen na XIAO.
           - **Aktualizace od admina je EXPERIMENTÁLNÍ** (\`fw ...\`, i přes
             mesh). Ke každému \`-ota\` obrazu je plný balíček \`.mcfw\` (USB/BLE) a delta \`.from-<vydání>.mcfw\` od předchozích vydání –
             přes mesh uzel přijme jen deltu a nikdy starší verzi. Balíčky i \`SHA256SUMS\` jsou podepsané klíčem
@@ -617,6 +619,8 @@ jobs:
           - **\`*-observer-ota\`**: repeater with a BLE console and the \`rxlog\` / \`pktlog\` rings for the repeater
             observer. BLE is off after flashing: \`ble pin\` first, then \`ble on\`.
           - **RX duty cycle** (\`set radio.rxps\`, SX1262 only) is built in and off.
+          - **BLE companions** of the XIAO nRF52840, SenseCAP Solar, RAK4631 and T114 can send a whole image to a node on an
+            LDFU bootloader (\`tools/ldfu_send.py\`). Experimental, tried on the XIAO only.
           - **The admin-pushed update is EXPERIMENTAL** (\`fw ...\`, over the
             mesh too). Each \`-ota\` image with a full \`.mcfw\` package (USB/BLE) and a delta \`.from-<release>.mcfw\` from earlier
             releases -- over the mesh a node takes only a delta and never an older version. Packages and \`SHA256SUMS\`
