@@ -245,7 +245,9 @@ async def phase2_dfu(mac, fw_bin, fw_dat, chunk=None):
         log("   START ok")
         # INIT packet
         await c.write_gatt_char(CP_UUID, bytes([INIT_DFU, 0x00]), response=True)
-        await c.write_gatt_char(PKT_UUID, fw_dat, response=False)
+        # a signed init packet has 116 B, an MTU of 23 takes 20 at a time; the bootloader joins them
+        for i in range(0, len(fw_dat), 20):
+            await c.write_gatt_char(PKT_UUID, fw_dat[i:i + 20], response=False)
         await c.write_gatt_char(CP_UUID, bytes([INIT_DFU, 0x01]), response=True)
         await expect_resp(nf, INIT_DFU)
         log("   INIT ok")
