@@ -100,9 +100,10 @@ gives no token.
 **Without a valid application** the bootloader first restores the previous image if it can.
 Otherwise the ways take turns, with a reset between them: USB when there is USB power (5 s
 to enumerate; not on a SenseCAP Solar), BLE DFU for 60 s (`AdaDFU`, at the node's address
-+ 1), LDFU for 60 s. A way somebody uses goes on. After 20 rounds without USB power each
-round is followed by 10 minutes of sleep, so a node on a battery can be reached for 2
-minutes out of 12.
++ 1), LDFU for 60 s. A way somebody uses goes on. After a BLE
+DFU that was cut off the node first stays in BLE for up to 12 minutes (the 6 minute inactivity
+timer, twice), then the ways take turns. After 20 rounds without USB power each round is
+followed by 10 minutes of sleep, so a node on a battery can be reached for 2 minutes out of 12.
 
 > [!WARNING]
 > A node without an application and without a token takes an application from **any** LDFU
@@ -130,6 +131,26 @@ companion as the sender ([ldfu-companion.md](ldfu-companion.md)):
 | nRESET once / twice within 0.3 s | application / USB DFU |
 | on a second XIAO (Sense), from LDFU 1.1.0: UF2 self-update of the bootloader | application and settings kept |
 | the same board: application as UF2, over USB serial from `dfu serial`, after a 1200 Bd touch | taken each time |
+
+The same day on one **SenseCAP Solar P1** (on USB, with its cell), each once, the bootloader
+built with `DEFAULT_TO_OTA_DFU` + `OTA_DFU_ONLY_WITHOUT_APP`, repeater images of 515 kB:
+
+| case (SenseCAP Solar) | result |
+|---|---|
+| `0.11.0-tth4` with rollback replaced over BLE from a bonded host, as on a mast | 93 s; the application is gone then |
+| application over BLE onto it | 2.5 min, settings kept |
+| BLE DFU of the whole application, LDFU of it after `start ldfu ota` | 3 min; 176 s, 88 s on the air; settings kept |
+| `fw apply` of a delta | confirmed |
+| image that crashes before `main()` | back 63 s after `fw apply`, `crash or reboot` |
+| reset in the middle of the rewrite (from the firmware, page 60) | back 20 s after `fw apply`, `apply interrupted` |
+| no application (after the bootloader swap) | BLE and LDFU take turns of 60 s, USB does not show up; application taken over BLE |
+| BLE DFU cut off at 28 % | back to taking turns after about 12 min, then the application taken over LDFU without a token |
+| locked build, in over BLE | unsigned application refused (START has erased the one on the node by then), signed one taken over BLE and over LDFU (178 s) |
+| locked build, signed plain bootloader over BLE | taken, unlocked again; unsigned application taken after it |
+
+Not tried here: the pause (skipped on USB power), running from the cell alone, `fw apply` and
+a rollback on the locked build. The unlock over BLE was tried on a XIAO first, as this board
+has no other way back without SWD; there the locked build refused an unsigned bootloader, too.
 
 ## Limits
 
@@ -212,7 +233,7 @@ Still to do, the riskiest first:
 1. A **real power cut**: during the backup, the rewrite, the restore and in the first
    second of the trial, ten times each. On a board with a cell that means cell **and** USB
    off, or the cell out and the USB cable pulled.
-2. The locked bootloader, and the sensor on a board.
+2. The sensor on a board, and a locked bootloader with the rollback (`fw apply`, a bad image).
 3. An update over the mesh with an admin who sees the trial and the outcome.
 4. A day of running after a confirmed update (180 s watchdog, sleep), and 20 updates in a
    row, good and bad ones mixed.
