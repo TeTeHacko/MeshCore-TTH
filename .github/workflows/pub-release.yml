@@ -44,6 +44,9 @@
 # over the mesh a node takes only deltas, and none older than itself.
 # Packages and SHA256SUMS are signed with OTA_SIGNING_KEY (meshcore-ota@tth-pub,
 # tools/ota_allowed_signers); manifest.json lists what is there.
+# The <name>.blsigned.zip packages for a locked bootloader are not built here:
+# tth-pub/fw-signing alone holds BL_SIGNING_KEY and signs the published .zip
+# files (docs/locked-bootloader.md).
 #
 # Three jobs, so the OTA key never sits next to build code (7. 12. 2026). This
 # repository gets upstream code automatically, and `pio run` executes it
@@ -614,6 +617,8 @@ jobs:
             mazání celé flash ([popis]($espdoc)).
           - **\`*-observer-ota\`**: repeater s BLE konzolí a buffery \`rxlog\` / \`pktlog\` pro repeater observer. BLE je po
             nahrání vypnuté: nejdřív \`ble pin\`, pak \`ble on\`.
+          - **Zamčený bootloader:** \`*.blsigned.zip\` ke každému \`.zip\` pro nRF52 podepisuje zvlášť
+            [tth-pub/fw-signing]($GITEA/tth-pub/fw-signing/releases) (vydání stejného jména, přibývá až po tomto).
           - **RX duty cycle** (\`set radio.rxps\`, jen SX1262) je zabudovaný a vypnutý.
           - **BLE companion** XIAO nRF52840, SenseCAP Solar, RAK4631 a T114 umí poslat celý obraz uzlu s bootloaderem
             LDFU (\`tools/ldfu_send.py\`). Experimentální, vyzkoušeno jen na XIAO.
@@ -642,6 +647,8 @@ jobs:
             without erasing the flash ([how]($espdoc)).
           - **\`*-observer-ota\`**: repeater with a BLE console and the \`rxlog\` / \`pktlog\` rings for the repeater
             observer. BLE is off after flashing: \`ble pin\` first, then \`ble on\`.
+          - **Locked bootloader:** the \`*.blsigned.zip\` of every nRF52 \`.zip\` is signed separately by
+            [tth-pub/fw-signing]($GITEA/tth-pub/fw-signing/releases) (release of the same name, later than this one).
           - **RX duty cycle** (\`set radio.rxps\`, SX1262 only) is built in and off.
           - **BLE companions** of the XIAO nRF52840, SenseCAP Solar, RAK4631 and T114 can send a whole image to a node on an
             LDFU bootloader (\`tools/ldfu_send.py\`). Experimental, tried on the XIAO only.

@@ -1,5 +1,8 @@
-# P-256 public key of the signed (SIGNED_FW) Adafruit bootloader of a locked node,
-# X || Y big-endian hex = SIGNED_FW_QX, SIGNED_FW_QY (docs/locked-bootloader.md).
-# The private half is the CI secret BL_SIGNING_KEY of tth/meshcore-tth, generated
-# straight into it on 19. 11. 2026; nobody has seen it.
-debd215fe1d6442c968ef6b8c5ed26f48ad7f6ce2062a10bb80c8de72acb94788bd377ed041046c1974c401fea07c2ac660a8dcd0dec213c721f570e118f3937
+# P-256 public key of the locked (SIGNED_FW) Adafruit bootloader, X || Y big-endian
+# hex = SIGNED_FW_QX, SIGNED_FW_QY (docs/locked-bootloader.md). The same file as
+# keys/bl_allowed_key of tth-pub/fw-signing, which holds the private half (secret
+# BL_SIGNING_KEY, generated there on 7. 12. 2026; nobody has seen it).
+# Packages of releases up to 7. 12. 2026 (fw-* with .blsigned.zip, bl-1b12a485) were
+# signed with the retired key debd215f…: pass it to bl_verify_pkg.py as the 2nd argument
+# (this file in git history). No locked node was ever built with it.
+3f29c2f3eb7f3977504cde2148afbdeb656c6ab1bb77d33cf16868bdb79cae203d43bea9105eebf120a0ec447476e93f2ffd36c85535ee92358c77f8f481053d
